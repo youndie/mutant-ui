@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.components.MutantBadge
@@ -33,7 +34,7 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun Queue(
     s: SampleStrings,
-    queue: MutableList<Cassette>,
+    queue: SnapshotStateList<Cassette>,
     nav: DemoNav,
     tapes: List<Cassette>,
     bar: @Composable BoxScope.() -> Unit,
