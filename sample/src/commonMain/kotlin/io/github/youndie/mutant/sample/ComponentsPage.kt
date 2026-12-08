@@ -21,9 +21,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
@@ -128,6 +131,9 @@ private fun Spec(
     rows: @Composable () -> Unit,
 ) {
     val colors = MutantTheme.colors
+    // The rows keep their state when the page crosses [WIDE] and they move from beside the head to under it.
+    val currentRows by rememberUpdatedState(rows)
+    val movableRows = remember { movableContentOf { currentRows() } }
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
@@ -139,12 +145,12 @@ private fun Spec(
         if (wide) {
             Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) {
                 Head(id, s, Modifier.width(HEAD_WIDTH))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ROW_GAP)) { rows() }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ROW_GAP)) { movableRows() }
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
                 Head(id, s, Modifier.fillMaxWidth())
-                rows()
+                movableRows()
             }
         }
     }

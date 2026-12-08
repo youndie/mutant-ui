@@ -19,9 +19,11 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -203,6 +205,8 @@ private fun ScreenBox(
     content: @Composable () -> Unit,
 ) {
     val colors = MutantTheme.colors
+    val currentContent by rememberUpdatedState(content)
+    val app = remember { movableContentOf { currentContent() } }
     Box(
         frame
             .background(colors.background)
@@ -213,9 +217,9 @@ private fun ScreenBox(
         // The engine loses one screen's keyframe at a time; the sample gives the loss to its first screen, and tells it
         // which of the app's screens it shows (B-198).
         if (keyframeLoss) {
-            MutantKeyframeLoss(Modifier.fillMaxSize(), colors.background, screen = shows) { content() }
+            MutantKeyframeLoss(Modifier.fillMaxSize(), colors.background, screen = shows) { app() }
         } else {
-            content()
+            app()
         }
     }
 }

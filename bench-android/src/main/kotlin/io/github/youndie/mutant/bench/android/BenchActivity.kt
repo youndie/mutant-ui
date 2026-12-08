@@ -30,6 +30,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -368,6 +369,7 @@ private fun TenCards() {
 private fun List100(scrolled: (Long) -> Unit) {
     val state = rememberLazyListState()
     val pxPerNs = with(LocalDensity.current) { SCROLL_DP_PER_S.dp.toPx() } / 1e9f
+    val currentScrolled by rememberUpdatedState(scrolled)
     LaunchedEffect(Unit) {
         var down = true
         var last = 0L
@@ -376,7 +378,7 @@ private fun List100(scrolled: (Long) -> Unit) {
                 if (last != 0L) {
                     val by = (now - last) * pxPerNs * (if (down) 1 else -1)
                     val moved = state.dispatchRawDelta(by)
-                    scrolled(abs(moved).toLong())
+                    currentScrolled(abs(moved).toLong())
                     if (abs(moved) < abs(by) / 2) down = !down
                 }
                 last = now

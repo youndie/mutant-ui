@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -229,5 +232,7 @@ private fun VenomPickTwins(
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
-    if (stacked) Column(modifier) { content() } else Row(modifier) { content() }
+    val current by rememberUpdatedState(content)
+    val twins = remember { movableContentOf { current() } }
+    if (stacked) Column(modifier) { twins() } else Row(modifier) { twins() }
 }
