@@ -199,7 +199,8 @@ private fun Alone(
 private fun TenCards8(cards: Boolean = true) {
     var frame by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) { while (true) withFrameNanos { frame = it } }
-    val read = { frame }
+    // Reads the frame time and drops it: called from a draw, it makes every frame draw, and nothing shows the value.
+    val read: () -> Unit = { frame.let { } }
     MutantTheme(reduceMotion = false) {
         Box(Modifier.fillMaxSize().background(MutantTheme.colors.background).mutantTape()) {
             Column(

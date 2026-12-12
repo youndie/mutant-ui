@@ -1,4 +1,4 @@
-@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
+@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class, kotlin.wasm.ExperimentalWasmInterop::class)
 
 package io.github.youndie.mutant.surface
 
