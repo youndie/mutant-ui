@@ -351,7 +351,7 @@ class DialogBehaviourTest {
             val title = onAllNodesWithText("Стереть запись?", useUnmergedTree = true).fetchSemanticsNodes().first()
             assertTrue(SemanticsProperties.Heading in title.config, "the title is a heading")
             assertTrue(SemanticsProperties.IsDialog in window.config, "a dialog")
-            window.config[SemanticsActions.Dismiss].action?.invoke()
+            val _ = window.config[SemanticsActions.Dismiss].action?.invoke()
             mainClock.advanceTimeByFrame()
             assertEquals(3, dismissals, "the reader's dismiss")
         }

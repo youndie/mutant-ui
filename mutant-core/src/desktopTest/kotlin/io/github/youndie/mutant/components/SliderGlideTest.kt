@@ -104,7 +104,7 @@ class SliderGlideTest {
                 .fetchSemanticsNodes()
                 .single { n ->
                     val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-                    n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+                    val _ = n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
                     val t =
                         results
                             .single()

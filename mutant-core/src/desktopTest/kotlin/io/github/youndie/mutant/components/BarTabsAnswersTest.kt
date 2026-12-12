@@ -174,7 +174,7 @@ class BarTabsAnswersTest {
                         }
                         val t = part(text = title)
                         val layouts = mutableListOf<TextLayoutResult>()
-                        t.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+                        val _ = t.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
                         val whole =
                             layouts
                                 .single()

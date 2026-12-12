@@ -300,7 +300,7 @@ class SnackbarBehaviourTest {
             assertTrue(message.boundsInRoot.right <= word.left, "the message cut before the action")
             assertTrue(message.boundsInRoot.bottom <= bar.bottom, "inside the bar")
             val layouts = mutableListOf<TextLayoutResult>()
-            message.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            val _ = message.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
             assertEquals(TextOverflow.Ellipsis, layouts.single().layoutInput.overflow)
         }
 }

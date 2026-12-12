@@ -80,6 +80,12 @@ class BodiesTuneInTest {
         val lag: Int = 0,
         /** When it has left the composition, ms: the snackbar's ride down (200 ms) outlasts its 160 ms of steps. */
         val goneBy: Int = 176,
+        /**
+         * It stands in a popup. Since Compose 1.13 a popup lays its content out at alpha 0 in its first frame and shows it
+         * from the next, once it has been placed (`PopupLayout`), so the body tunes in unseen at 0 ms and is first seen at
+         * 16, on the same steps.
+         */
+        val popup: Boolean = false,
         val height: Int = 160,
         val content: @Composable (on: Boolean) -> Unit,
     )
@@ -126,7 +132,15 @@ class BodiesTuneInTest {
         }
 
     private val tooltip =
-        Case("tooltip", listOf("ЗАПИСЬ"), { listOf(it.onNoSignal) }, single = true, rows = 88, lag = 1) { on ->
+        Case(
+            "tooltip",
+            listOf("ЗАПИСЬ"),
+            { listOf(it.onNoSignal) },
+            single = true,
+            rows = 88,
+            lag = 1,
+            popup = true,
+        ) { on ->
             val f = remember { FocusRequester() }
             val focus = LocalFocusManager.current
             LaunchedEffect(on) { if (on) f.requestFocus() else focus.clearFocus() }
@@ -343,11 +357,14 @@ class BodiesTuneInTest {
         colors: MutantColors,
         d: Float,
     ) = runComposeUiTest {
-        val (shown, left) = strip(case, colors, d)
+        val (all, left) = strip(case, colors, d)
+        val tag = "${case.name} at density $d"
+        val unseen = if (case.popup) all.take(1) else emptyList()
+        for (s in unseen) assertEquals(0, paintShare(s.px, colors).first, "$tag: the popup's first frame is not shown")
+        val shown = all.drop(unseen.size)
         val coarse = shown.filter { it.ms <= 96 }
         val fine = shown.filter { it.ms in 112..208 }
         val whole = shown.filter { it.ms >= 224 }
-        val tag = "${case.name} at density $d"
         for (s in coarse + fine) {
             assertEquals(0, s.glyphs, "$tag: no glyph before the third step, ${s.ms} ms")
             val (n, share) = paintShare(s.px, colors)

@@ -303,11 +303,12 @@ class ButtonBehaviourTest {
 
     private fun overflowOf(node: androidx.compose.ui.semantics.SemanticsNode): TextOverflow? {
         val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-        node.config
-            .getOrNull(
-                androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult,
-            )?.action
-            ?.invoke(results)
+        val _ =
+            node.config
+                .getOrNull(
+                    androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult,
+                )?.action
+                ?.invoke(results)
         return results.firstOrNull()?.layoutInput?.overflow
     }
 

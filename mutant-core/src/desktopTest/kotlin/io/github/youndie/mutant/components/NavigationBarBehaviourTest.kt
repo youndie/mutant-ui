@@ -457,7 +457,7 @@ class NavigationBarBehaviourTest {
                     "label $b in its cell",
                 )
                 val layouts = mutableListOf<TextLayoutResult>()
-                node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+                val _ = node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
                 assertEquals(TextOverflow.Ellipsis, layouts.single().layoutInput.overflow)
             }
         }

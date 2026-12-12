@@ -242,7 +242,7 @@ class SegmentedBehaviourTest {
                     .fetchSemanticsNodes()
                     .flatMap { n ->
                         val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-                        n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+                        val _ = n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
                         results.filter { it.didOverflowHeight }.map { it.layoutInput.text.text }
                     }
             assertEquals(emptyList(), cut)

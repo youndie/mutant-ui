@@ -88,7 +88,7 @@ class FontScaleDensityTest {
             for (n in allNodes()) {
                 val get = n.config.getOrElseNullable(SemanticsActions.GetTextLayoutResult) { null } ?: continue
                 val results = mutableListOf<TextLayoutResult>()
-                get.action?.invoke(results)
+                val _ = get.action?.invoke(results)
                 // Cut top or bottom: a box shorter than its text. Compose's own flag counts a line ended by an ellipsis
                 // too, which is the kit's rule for a word that does not fit its width; an empty text has nothing to cut
                 // (an empty single-line field's box can be a pixel under its empty line) (B-61).

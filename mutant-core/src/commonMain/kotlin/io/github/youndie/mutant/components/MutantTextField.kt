@@ -2,6 +2,7 @@ package io.github.youndie.mutant.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -13,13 +14,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActionScope
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -42,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.text.style.TextDirection
@@ -63,6 +75,8 @@ import io.github.youndie.mutant.tokens.MutantBody
 import io.github.youndie.mutant.type.LocalMutantTextRaster
 import io.github.youndie.mutant.type.MutantFaceMetrics
 import io.github.youndie.mutant.type.cssLine
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -132,6 +146,8 @@ internal fun TextFieldBody(
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val isFocused by source.collectIsFocusedAsState()
     val focused = focusedAs ?: isFocused
+    // The field hears only its own interactions: one the caller emits, a picture's held focus, does not focus it.
+    val fieldSource = remember(source) { FieldInteractions(source) }
     val fonts = LocalMutantFonts.current
 
     fun tint(c: Color) = if (hidden) Color.Transparent else c
@@ -159,8 +175,15 @@ internal fun TextFieldBody(
     val line = remember { ValueLine() }
     // The cursor is the field's own, kept here so a press on the body can place it; a value changed from outside puts
     // it at the end. Focus by Tab finds it at the end too.
-    var held by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
-    val field = if (held.text == value) held else TextFieldValue(value, TextRange(value.length))
+    val state = remember { TextFieldState(value, TextRange(value.length)) }
+    val currentOnValueChange = rememberUpdatedState(onValueChange)
+    // Every edit reaches the caller inside the edit, and the caller's value is written back where it differs: an edit
+    // the caller refuses or rewrites is undone on the next frame, as it was with the value-based field.
+    val report = remember { ReportValue(currentOnValueChange) }
+    val shown = state.text.toString()
+    SideEffect { if (shown != value) state.setTextAndPlaceCursorAtEnd(value) }
+    val field =
+        if (shown == value) TextFieldValue(shown, state.selection) else TextFieldValue(value, TextRange(value.length))
     val own = remember { FocusRequester() }
     val requester = focusRequester ?: own
     var textBox by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -185,7 +208,7 @@ internal fun TextFieldBody(
                     val local = t.localPositionOf(b, at)
                     val n = l.layoutInput.text.length
                     val offset = l.getOffsetForPosition(Offset(local.x, l.size.height / 2f)).coerceIn(0, n)
-                    held = field.copy(selection = TextRange(offset))
+                    state.edit { selection = TextRange(offset) }
                 }
             }.semantics { if (isError) error(errorDescription) },
         state =
@@ -234,21 +257,18 @@ internal fun TextFieldBody(
                 Layout(
                     content = {
                         BasicTextField(
-                            field,
-                            {
-                                held = it
-                                if (it.text != value) onValueChange(it.text)
-                            },
-                            Modifier.focusRequester(requester).onGloballyPositioned { textBox = it },
+                            state = state,
+                            modifier = Modifier.focusRequester(requester).onGloballyPositioned { textBox = it },
                             enabled = enabled,
+                            inputTransformation = report,
                             textStyle = valueStyle.copy(textDirection = TextDirection.Content),
                             keyboardOptions = keyboardOptions,
-                            keyboardActions = keyboardActions,
-                            singleLine = true,
-                            interactionSource = source,
+                            onKeyboardAction = keyboardActionHandler(keyboardActions, keyboardOptions.imeAction),
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            interactionSource = fieldSource,
                             // The design's caret is a block after the text, drawn below; the field's own is hidden.
                             cursorBrush = SolidColor(Color.Transparent),
-                            onTextLayout = { line.layout = it },
+                            onTextLayout = { result -> line.read = result },
                         )
                         // The caret starts its blink over at every change of the value or the cursor; it enters the
                         // composition, lit, with focus.
@@ -271,9 +291,77 @@ internal fun TextFieldBody(
 
 /** The value's line as its last measure left it: the text's layout and how far the line is scrolled, px. */
 private class ValueLine {
-    var layout: TextLayoutResult? = null
+    /** The field's own reader of its layout: read in the measure, it is the layout the text has just made. */
+    var read: (() -> TextLayoutResult?)? = null
+    val layout: TextLayoutResult? get() = read?.invoke()
     var scroll = 0
 }
+
+/**
+ * The inner field's interactions: each one the field emits reaches [caller] at once, as when the field emitted into it,
+ * but the field collects only its own. The state-based field takes its focus from the interactions it collects, so with
+ * the caller's own it took a focus the caller only showed (a held `FocusInteraction`, the sample's focused specimen) for
+ * focus, and brought its cursor into view, scrolling the page to it; the value-based field took focus from the focus
+ * system alone.
+ */
+private class FieldInteractions(
+    private val caller: MutableInteractionSource,
+) : MutableInteractionSource {
+    private val own =
+        MutableSharedFlow<Interaction>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    override val interactions = own
+
+    override suspend fun emit(interaction: Interaction) {
+        own.emit(interaction)
+        caller.emit(interaction)
+    }
+
+    override fun tryEmit(interaction: Interaction): Boolean {
+        val mine = own.tryEmit(interaction)
+        return caller.tryEmit(interaction) && mine
+    }
+}
+
+/** The caller hears each edit in the edit itself, before anything recomposes. */
+private class ReportValue(
+    private val onValueChange: State<(String) -> Unit>,
+) : InputTransformation {
+    override fun TextFieldBuffer.transformInput() {
+        val next = asCharSequence().toString()
+        if (next != originalText.toString()) onValueChange.value(next)
+    }
+}
+
+/**
+ * [actions] as the state-based field takes them: the one for [imeAction] runs, and its `defaultKeyboardAction` is the
+ * field's own default; with none for that action, the default runs.
+ */
+private fun keyboardActionHandler(
+    actions: KeyboardActions,
+    imeAction: ImeAction,
+): KeyboardActionHandler =
+    KeyboardActionHandler { performDefault ->
+        val action =
+            when (imeAction) {
+                ImeAction.Done -> actions.onDone
+                ImeAction.Go -> actions.onGo
+                ImeAction.Next -> actions.onNext
+                ImeAction.Previous -> actions.onPrevious
+                ImeAction.Search -> actions.onSearch
+                ImeAction.Send -> actions.onSend
+                else -> null
+            }
+        if (action == null) {
+            performDefault()
+        } else {
+            val scope =
+                object : KeyboardActionScope {
+                    override fun defaultKeyboardAction(imeAction: ImeAction) = performDefault()
+                }
+            scope.action()
+        }
+    }
 
 /**
  * The value's line (B-168): the text field measured as wide as its text, scrolled by the line itself so the caret stays

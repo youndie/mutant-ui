@@ -1,4 +1,4 @@
-@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
+@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class, kotlin.wasm.ExperimentalWasmInterop::class)
 
 package io.github.youndie.mutant.surface
 
@@ -10,6 +10,8 @@ import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.ImageInfo
 import kotlin.wasm.unsafe.UnsafeWasmMemoryApi
+import kotlin.wasm.unsafe.WebAssembly
+import kotlin.wasm.unsafe.wasmMemory
 import kotlin.wasm.unsafe.withScopedMemoryAllocator
 
 internal actual val lossBandInMemory: Boolean = true
@@ -42,7 +44,7 @@ internal actual fun readImagePixels(
     val n = minOf(into.size, b.width * b.height)
     withScopedMemoryAllocator { allocator ->
         val target = allocator.allocate(n * 4)
-        copyFromSkiko(loadedWasm, source, target.address.toInt(), n * 4)
+        copyFromSkiko(loadedWasm, wasmMemory, source, target.address.toInt(), n * 4)
         if (type == ColorType.BGRA_8888) {
             for (i in 0 until n) {
                 val v = (target + 4 * i).loadInt()
@@ -71,7 +73,7 @@ internal actual fun imageOfPixels(
         withScopedMemoryAllocator { allocator ->
             val source = allocator.allocate(n * 4)
             for (i in 0 until n) (source + 4 * i).storeInt(px[i])
-            copyIntoSkiko(loadedWasm, source.address.toInt(), target, n * 4)
+            copyIntoSkiko(loadedWasm, wasmMemory, source.address.toInt(), target, n * 4)
         }
         bitmap.notifyPixelsChanged()
     }
@@ -79,12 +81,14 @@ internal actual fun imageOfPixels(
     return bitmap.asComposeImageBitmap()
 }
 
+/** [size] bytes from [source] in Skiko's memory to [target] in this module's memory [own] (see [copyIntoSkiko]). */
 @JsFun(
-    "(skiko, source, target, size) => new Uint8Array(wasmExports.memory.buffer, target, size)" +
+    "(skiko, own, source, target, size) => new Uint8Array(own.buffer, target, size)" +
         ".set(new Uint8Array(skiko._.memory.buffer, source, size))",
 )
 private external fun copyFromSkiko(
     skiko: JsAny,
+    own: WebAssembly.Memory,
     source: Int,
     target: Int,
     size: Int,

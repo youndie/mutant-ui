@@ -168,7 +168,7 @@ class DateTimePickerBehaviourTest {
             assertEquals(0 to 30, hour to minute)
             val minutes = onNode(hasContentDescription("Минуты"))
             minutes.performClick()
-            minutes.performSemanticsAction(SemanticsActions.SetProgress) { it(45f) }
+            minutes.performSemanticsAction(SemanticsActions.SetProgress) { assertTrue(it(45f)) }
             mainClock.advanceTimeByFrame()
             assertEquals(0 to 45, hour to minute)
             assertEquals(

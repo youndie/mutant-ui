@@ -129,7 +129,7 @@ class SampleLayoutTest {
     private fun ComposeUiTest.lineWidth(text: String): Int {
         val layouts = ArrayList<TextLayoutResult>()
         onNode(hasText(text), useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
-            it(layouts)
+            check(it(layouts)) { "no text layout for $text" }
         }
         return layouts.single().size.width
     }

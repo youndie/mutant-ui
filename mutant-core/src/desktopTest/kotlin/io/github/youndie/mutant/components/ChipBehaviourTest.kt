@@ -23,6 +23,7 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.theme.MutantTheme
 import io.github.youndie.mutant.tokens.MutantPalettes
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -59,14 +61,23 @@ class ChipBehaviourTest {
             onNodeWithTag("c").assertIsSelected()
         }
 
-    /** The darkest pixel of the label's band: the ink once the label has turned, the text's light colour before. */
-    private fun ComposeUiTest.labelInk(): Float =
-        onNodeWithTag("c").captureToImage().toPixelMap().let { px ->
-            (0 until px.width)
+    /**
+     * The darkest pixel of the label's band, across the label's own width: the ink once the label has turned, the text's
+     * light colour before. The body's outline beside the label is ink too, and its wobble, seeded by the chip's key (by
+     * default its place in the composition), can reach into the band at the chip's edge.
+     */
+    private fun ComposeUiTest.labelInk(): Float {
+        val chip = onNodeWithTag("c").fetchSemanticsNode().boundsInRoot
+        val word = onNodeWithText("Избранное", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val from = (word.left - chip.left).roundToInt()
+        val to = (word.right - chip.left).roundToInt()
+        return onNodeWithTag("c").captureToImage().toPixelMap().let { px ->
+            (from until to)
                 .flatMap { x ->
                     (20 until 28).map { y -> px[x, y] }
                 }.minOf { it.red + it.green + it.blue }
         }
+    }
 
     private fun turns(reduceMotion: Boolean): List<Float> {
         val inks = ArrayList<Float>()

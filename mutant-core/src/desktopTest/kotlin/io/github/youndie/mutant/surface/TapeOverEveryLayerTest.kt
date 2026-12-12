@@ -166,15 +166,20 @@ class TapeOverEveryLayerTest {
             stray * 20 <= over.coerceAtLeast(1),
             "the part over the popup is in register with the one under it — $what",
         )
-        // Beside the popup the window's Tape shows once: the popup's own is drawn over the popup's pixels only.
+        // Beside the popup the window's Tape shows once: the popup's own is drawn over the popup's pixels only. A pixel the
+        // popup paints itself is not beside it: its outline wobbles past its slot by as much as its body's overhang lets it
+        // (the menu's 18 dp), as its seed has it, and a strip at a fixed distance caught it with one seed and not another.
         var twice = 0
         var all = 0
         for (y in s.beside.top.roundToInt() until s.beside.bottom.roundToInt()) {
             for (x in s.beside.left.roundToInt() until s.beside.right.roundToInt()) {
+                if (changed(s.popupBare, s.groundBare, x, y)) continue
                 all++
                 if (changed(s.popupTaped, s.groundTaped, x, y)) twice++
             }
         }
+        val strip = (s.beside.width * s.beside.height).roundToInt()
+        assertTrue(all * 2 >= strip, "$name: most of the strip beside the popup is clear of it, $all of $strip px")
         assertTrue(twice * 100 <= all, "$name: beside the popup $twice of $all px differ from the ground's Tape")
     }
 

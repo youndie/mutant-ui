@@ -1,11 +1,13 @@
 [versions]
 # The shared build conventions. The compiler, AGP and Compose Multiplatform are NOT here: they come
 # from `wip`, the catalog a sborka release publishes. The same build plakat-ui runs on.
-sborka = "0.5.0.140"
+sborka = "0.5.0.142"
 # The system back gesture for overlays (a dialog), as plakat-ui takes it.
 navigationevent = "1.1.0"
 # 37 is forced by the AndroidX Compose 1.12 AAR metadata (kvadrant-ui measured 36 failing).
 android-compileSdk = "37"
+# The androidx artefacts under Compose 1.13.0 (animation, foundation-layout) ask for 37.1 in their aar-metadata.
+android-compileSdkMinor = "1"
 android-minSdk = "24"
 # The frame benchmark's host on a phone (B-49), never a dependency of the library.
 activity-compose = "1.13.0"

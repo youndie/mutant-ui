@@ -83,10 +83,11 @@ class TooltipEdgesTest {
     private fun ComposeUiTest.layouts(text: String): List<TextLayoutResult> =
         onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().map { node ->
             val out = mutableListOf<TextLayoutResult>()
-            node.config
-                .getOrNull(SemanticsActions.GetTextLayoutResult)
-                ?.action
-                ?.invoke(out)
+            val _ =
+                node.config
+                    .getOrNull(SemanticsActions.GetTextLayoutResult)
+                    ?.action
+                    ?.invoke(out)
             out.single()
         }
 

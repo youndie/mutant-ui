@@ -166,6 +166,7 @@ internal class FrameAhead {
      * prepared for that very instance and time is waited for here instead of being missed while its thread is late.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
+    @Suppress("ktlint:kapkan:swallowed-failure", "the wait's outcome is read from the job itself on the next line")
     fun take(
         g: Instance,
         t: Double,
@@ -173,7 +174,14 @@ internal class FrameAhead {
         wait: Boolean = false,
     ): Ahead? {
         val j = job
-        if (wait && j != null && !j.isCompleted && instance === g && at == t) runCatching { j.awaitHere() }
+        if (wait && j != null && !j.isCompleted && instance === g && at == t) {
+            try {
+                j.awaitHere()
+            } catch (notWaited: Throwable) {
+                // Only a wait: how the build ended is read from the job just below, and the browser, which
+                // cannot wait at all, throws here by design.
+            }
+        }
         val done = j != null && j.isCompleted && j.getCompletionExceptionOrNull() == null
         if (done && instance === g && (at == t || (orEarlier && at <= t))) {
             // A frame cut at its grid's edge is built again in the frame, where the grid grows (B-97).

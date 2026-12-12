@@ -54,7 +54,7 @@ class ScreenClockTest {
             mainClock.advanceTimeBy(500)
             val start = listOf(c.theme.nowMs, c.under.nowMs, c.beside.nowMs)
             mainClock.advanceTimeBy(2_000)
-            listOf(c.theme.nowMs, c.under.nowMs, c.beside.nowMs).zip(start) { a, b -> moved += a - b }
+            listOf(c.theme.nowMs, c.under.nowMs, c.beside.nowMs).zip(start).forEach { (a, b) -> moved += a - b }
         }
         return moved
     }

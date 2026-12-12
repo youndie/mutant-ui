@@ -161,7 +161,7 @@ class SliderBehaviourTest {
             assertEquals(3f, range.current)
             assertEquals(-10f..10f, range.range)
             assertEquals("+3", node.config[SemanticsProperties.StateDescription])
-            onNodeWithTag("s").performSemanticsAction(SemanticsActions.SetProgress) { it(-4f) }
+            onNodeWithTag("s").performSemanticsAction(SemanticsActions.SetProgress) { assertTrue(it(-4f)) }
             assertEquals(-4, value())
         }
 
@@ -296,7 +296,7 @@ class SliderBehaviourTest {
             val cut =
                 onAllNodes(hasGetTextLayoutResult(), useUnmergedTree = true).fetchSemanticsNodes().flatMap { n ->
                     val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-                    n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+                    val _ = n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
                     results
                         // Compose's own width flag compares the box with the paragraph, which is as wide as the
                         // constraint: the text's own width against its box is what says it is cut.
@@ -329,7 +329,7 @@ class SliderBehaviourTest {
                 val texts =
                     onAllNodes(hasGetTextLayoutResult(), useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { n ->
                         val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-                        n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+                        val _ = n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
                         results.firstOrNull()?.let { it to n.positionInRoot.x }
                     }
                 val (range, rangeX) =
@@ -395,7 +395,7 @@ class SliderBehaviourTest {
             val texts =
                 onAllNodes(hasGetTextLayoutResult(), useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { n ->
                     val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-                    n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+                    val _ = n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
                     results.firstOrNull()
                 }
             for (t in texts.filter { it.layoutInput.text.text != "T" }) {

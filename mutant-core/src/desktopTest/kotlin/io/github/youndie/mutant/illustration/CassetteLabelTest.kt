@@ -37,10 +37,11 @@ class CassetteLabelTest {
     private fun ComposeUiTest.sizeOf(word: String): Float {
         val results = mutableListOf<TextLayoutResult>()
         val node = onNodeWithText(word, useUnmergedTree = true).fetchSemanticsNode()
-        node.config
-            .getOrNull(SemanticsActions.GetTextLayoutResult)
-            ?.action
-            ?.invoke(results)
+        val _ =
+            node.config
+                .getOrNull(SemanticsActions.GetTextLayoutResult)
+                ?.action
+                ?.invoke(results)
         return results
             .single()
             .layoutInput.style.fontSize.value

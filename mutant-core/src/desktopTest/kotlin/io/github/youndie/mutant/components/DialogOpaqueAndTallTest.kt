@@ -411,7 +411,7 @@ class DialogOpaqueAndTallTest {
         onNode(
             SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy),
         ).performSemanticsAction(SemanticsActions.ScrollBy) {
-            it(0f, 100_000f)
+            assertTrue(it(0f, 100_000f))
         }
         mainClock.advanceTimeBy(1000)
         val scrolled = bounds("Плёнку можно")

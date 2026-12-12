@@ -83,7 +83,7 @@ class DefaultKeysByPlaceTest {
                             // A new click handler each tick: the card itself recomposes.
                             MutantCard(
                                 Modifier.width(150.dp),
-                                onClick = { tick.hashCode() },
+                                onClick = { val _ = tick.hashCode() },
                             ) { MutantCardTitle("Кассета") }
                         }
                         Box(Modifier.padding(12.dp).testTag("b")) {
@@ -118,7 +118,7 @@ class DefaultKeysByPlaceTest {
                         movableContentOf { n: Int ->
                             MutantCard(
                                 Modifier.width(150.dp),
-                                onClick = { n.hashCode() },
+                                onClick = { val _ = n.hashCode() },
                             ) { MutantCardTitle("Кассета") }
                         }
                     }
