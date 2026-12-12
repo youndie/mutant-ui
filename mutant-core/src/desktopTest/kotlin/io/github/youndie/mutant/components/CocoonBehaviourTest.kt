@@ -28,7 +28,6 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /** B-22: the cocoon's mosaic, its flicker on the scene's tick, the pause, and what a consumer gives it. */
@@ -178,9 +177,12 @@ class CocoonBehaviourTest {
             assertEquals(0f, none.width)
             assertEquals(0f, none.height)
             pixels("all")
-            // Rounded to 10: the corner pixel stays the ground, the middle of the edge is painted.
+            // Rounded to 10: the corner pixel stays the ground, and the edge between the corners is painted. Along it, not at
+            // one point: an edge block is drawn four times in five, which of them by the seed, and the seed is the cocoon's
+            // place in the composition, which a new compiler or runtime may hash anew.
             val px = onNodeWithTag("box").captureToImage().toPixelMap()
             assertEquals(0f, px[0, 0].alpha, "the corner")
-            assertNotEquals(0f, px[50, 0].alpha + px[50, 1].alpha, "the top edge")
+            val edge = (10 until 90).count { px[it, 0].alpha + px[it, 1].alpha > 0f }
+            assertTrue(edge >= 40, "the top edge: $edge of 80 px painted")
         }
 }
