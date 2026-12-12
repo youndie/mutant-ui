@@ -2,6 +2,7 @@ package io.github.youndie.mutant.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -74,6 +75,8 @@ import io.github.youndie.mutant.tokens.MutantBody
 import io.github.youndie.mutant.type.LocalMutantTextRaster
 import io.github.youndie.mutant.type.MutantFaceMetrics
 import io.github.youndie.mutant.type.cssLine
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -143,6 +146,8 @@ internal fun TextFieldBody(
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val isFocused by source.collectIsFocusedAsState()
     val focused = focusedAs ?: isFocused
+    // The field hears only its own interactions: one the caller emits, a picture's held focus, does not focus it.
+    val fieldSource = remember(source) { FieldInteractions(source) }
     val fonts = LocalMutantFonts.current
 
     fun tint(c: Color) = if (hidden) Color.Transparent else c
@@ -260,7 +265,7 @@ internal fun TextFieldBody(
                             keyboardOptions = keyboardOptions,
                             onKeyboardAction = keyboardActionHandler(keyboardActions, keyboardOptions.imeAction),
                             lineLimits = TextFieldLineLimits.SingleLine,
-                            interactionSource = source,
+                            interactionSource = fieldSource,
                             // The design's caret is a block after the text, drawn below; the field's own is hidden.
                             cursorBrush = SolidColor(Color.Transparent),
                             onTextLayout = { result -> line.read = result },
@@ -290,6 +295,32 @@ private class ValueLine {
     var read: (() -> TextLayoutResult?)? = null
     val layout: TextLayoutResult? get() = read?.invoke()
     var scroll = 0
+}
+
+/**
+ * The inner field's interactions: each one the field emits reaches [caller] at once, as when the field emitted into it,
+ * but the field collects only its own. The state-based field takes its focus from the interactions it collects, so with
+ * the caller's own it took a focus the caller only showed (a held `FocusInteraction`, the sample's focused specimen) for
+ * focus, and brought its cursor into view, scrolling the page to it; the value-based field took focus from the focus
+ * system alone.
+ */
+private class FieldInteractions(
+    private val caller: MutableInteractionSource,
+) : MutableInteractionSource {
+    private val own =
+        MutableSharedFlow<Interaction>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    override val interactions = own
+
+    override suspend fun emit(interaction: Interaction) {
+        own.emit(interaction)
+        caller.emit(interaction)
+    }
+
+    override fun tryEmit(interaction: Interaction): Boolean {
+        val mine = own.tryEmit(interaction)
+        return caller.tryEmit(interaction) && mine
+    }
 }
 
 /** The caller hears each edit in the edit itself, before anything recomposes. */
