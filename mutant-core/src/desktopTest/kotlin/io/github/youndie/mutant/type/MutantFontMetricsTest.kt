@@ -71,7 +71,7 @@ class MutantFontMetricsTest {
 
     @Test
     fun `the instances are static and weigh 400, 600, 400 and 500`() {
-        assertEquals(listOf(400, 600, 400, 500), BundledFonts.all.map { it.fontStyle.weight })
+        assertEquals(listOf(400, 600, 400, 500), BundledFonts.all.map { it.fontStyle.weight.value })
         // A static instance draws its weight with no axis setting, which is the point on Android 24.
         assertTrue(
             ink(BundledFonts.handjetSemiBold) > ink(BundledFonts.handjetRegular) * 1.15f,

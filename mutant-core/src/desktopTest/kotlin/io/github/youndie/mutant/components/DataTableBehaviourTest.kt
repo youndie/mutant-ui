@@ -159,7 +159,7 @@ class DataTableBehaviourTest {
                 for (name in listOf("ЗАПИСЬ") + rows.map { it.first }) {
                     val node = onNode(hasText(name), useUnmergedTree = true).fetchSemanticsNode()
                     val laid = mutableListOf<TextLayoutResult>()
-                    node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(laid)
+                    val _ = node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(laid)
                     assertTrue(node.boundsInRoot.width > 0f, "$name is ${node.boundsInRoot.width} wide")
                     assertTrue(!laid.single().hasVisualOverflow, "$name is cut at ${node.boundsInRoot.width}")
                 }

@@ -134,7 +134,7 @@ class DataTableFitTest {
                 for (word in headers.drop(1) + rows.flatMap { it.drop(1) }) {
                     for (node in onAllNodes(hasText(word), useUnmergedTree = true).fetchSemanticsNodes()) {
                         val laid = mutableListOf<TextLayoutResult>()
-                        node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(laid)
+                        val _ = node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(laid)
                         val whole =
                             laid
                                 .single()
@@ -151,7 +151,7 @@ class DataTableFitTest {
                 for (row in rows) {
                     val node = onAllNodes(hasText(row[0]), useUnmergedTree = true).fetchSemanticsNodes().first()
                     val laid = mutableListOf<TextLayoutResult>()
-                    node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(laid)
+                    val _ = node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(laid)
                     val layout = laid.single()
                     assertEquals(TextOverflow.Ellipsis, layout.layoutInput.overflow, row[0])
                     if (layout.multiParagraph.intrinsics.maxIntrinsicWidth > layout.size.width) cut++
@@ -202,7 +202,7 @@ class DataTableFitTest {
             // At rest: the names keep their room, ellipsised, and the header word over them whole.
             val record = onAllNodes(hasText("ЗАПИСЬ"), useUnmergedTree = true).fetchSemanticsNodes().first()
             val laid = mutableListOf<TextLayoutResult>()
-            record.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(laid)
+            val _ = record.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(laid)
             assertTrue(
                 record.boundsInRoot.width > 0f && !laid.single().hasVisualOverflow,
                 "ЗАПИСЬ: ${record.boundsInRoot}",

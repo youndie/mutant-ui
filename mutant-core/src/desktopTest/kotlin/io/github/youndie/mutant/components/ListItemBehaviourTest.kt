@@ -381,7 +381,7 @@ class ListItemBehaviourTest {
                 if (b.top < r.top) continue
                 assertTrue(b.right <= badge.left && b.bottom <= r.bottom, "words $b before the badge, inside $r")
                 val layouts = mutableListOf<TextLayoutResult>()
-                node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+                val _ = node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
                 assertEquals(TextOverflow.Ellipsis, layouts.single().layoutInput.overflow)
             }
         }

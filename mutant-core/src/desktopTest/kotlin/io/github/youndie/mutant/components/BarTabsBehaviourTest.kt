@@ -305,12 +305,13 @@ class BarTabsBehaviourTest {
             val title = onAllNodesWithText(long, useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
             assertTrue(title.right <= status.left, "the title cut before the status: $title")
             val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-            onAllNodesWithText(long, useUnmergedTree = true)
-                .fetchSemanticsNodes()
-                .first()
-                .config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult]
-                .action
-                ?.invoke(layouts)
+            val _ =
+                onAllNodesWithText(long, useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .first()
+                    .config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult]
+                    .action
+                    ?.invoke(layouts)
             assertEquals(
                 androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 layouts.single().layoutInput.overflow,
@@ -351,7 +352,10 @@ class BarTabsBehaviourTest {
                 if (b.top < row.top) continue
                 assertTrue(b.right <= row.right + .5f && b.bottom <= row.bottom, "label $b inside $row")
                 val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-                node.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+                val _ =
+                    node.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult]
+                        .action
+                        ?.invoke(layouts)
                 assertEquals(
                     androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     layouts.single().layoutInput.overflow,

@@ -204,7 +204,10 @@ class EmptyStateBehaviourTest {
             assertEquals(2, measured.size, "the title and the text of the 240 dp one")
             for (node in measured) {
                 val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-                node.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+                val _ =
+                    node.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult]
+                        .action
+                        ?.invoke(layouts)
                 val layout = layouts.single()
                 assertTrue(layout.lineCount >= 2, "wrapped: ${layout.lineCount} lines")
                 val w = layout.size.width.toFloat()

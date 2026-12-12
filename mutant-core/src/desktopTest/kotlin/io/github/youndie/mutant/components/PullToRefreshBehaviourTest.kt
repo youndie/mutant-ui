@@ -159,7 +159,7 @@ class PullToRefreshBehaviourTest {
         runComposeUiTest {
             val s = screen()
             val node = onNodeWithTag("ptr").fetchSemanticsNode()
-            node.config[SemanticsActions.CustomActions].single { it.label == "ОБНОВЛЯЕМ" }.action()
+            val _ = node.config[SemanticsActions.CustomActions].single { it.label == "ОБНОВЛЯЕМ" }.action()
             assertEquals(1, s.refreshes())
         }
 }

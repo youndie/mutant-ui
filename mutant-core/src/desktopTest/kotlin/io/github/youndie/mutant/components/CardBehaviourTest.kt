@@ -225,10 +225,11 @@ class CardBehaviourTest {
             // Cut with an ellipsis, not drawn on past the card (a node's bounds cannot show that).
             for (node in onAllNodesWithText(long, useUnmergedTree = true).fetchSemanticsNodes()) {
                 val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-                node.config
-                    .getOrNull(SemanticsActions.GetTextLayoutResult)
-                    ?.action
-                    ?.invoke(results)
+                val _ =
+                    node.config
+                        .getOrNull(SemanticsActions.GetTextLayoutResult)
+                        ?.action
+                        ?.invoke(results)
                 assertEquals(TextOverflow.Ellipsis, results.single().layoutInput.overflow)
             }
         }
