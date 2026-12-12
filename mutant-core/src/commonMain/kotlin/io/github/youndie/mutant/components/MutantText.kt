@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalLocaleList
 import androidx.compose.ui.semantics.getTextLayoutResult
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,7 +92,8 @@ internal fun MutantText(
     color: ColorProducer? = null,
 ) {
     val direction = LocalLayoutDirection.current
-    val measurer = sharedMeasurer(LocalFontFamilyResolver.current, LocalDensity.current, direction)
+    val measurer =
+        sharedMeasurer(LocalFontFamilyResolver.current, LocalLocaleList.current, LocalDensity.current, direction)
     val held = remember { arrayOfNulls<TextLayoutResult>(1) }
     val measured = remember(style, direction) { style.withoutColour().inOwnDirection(direction) }
     val policy =
@@ -253,16 +256,27 @@ private class TextPolicy(
     ): Int = layout(Constraints(maxWidth = width)).size.height
 }
 
-/** One measurer, and so one cache of layouts, a density, direction and font resolver: every label of the kit's shares it. */
-private val measurers = HashMap<Triple<FontFamily.Resolver, Density, LayoutDirection>, TextMeasurer>()
+/**
+ * One measurer, and so one cache of layouts, per font resolver, locales, density and direction: every label of the
+ * kit's shares it.
+ */
+private val measurers = HashMap<MeasurerKey, TextMeasurer>()
+
+private data class MeasurerKey(
+    val resolver: FontFamily.Resolver,
+    val locales: LocaleList,
+    val density: Density,
+    val direction: LayoutDirection,
+)
 
 private fun sharedMeasurer(
     resolver: FontFamily.Resolver,
+    locales: LocaleList,
     density: Density,
     direction: LayoutDirection,
 ): TextMeasurer =
-    measurers.getOrPut(Triple(resolver, density, direction)) {
-        TextMeasurer(resolver, density, direction, cacheSize = MEASURED)
+    measurers.getOrPut(MeasurerKey(resolver, locales, density, direction)) {
+        TextMeasurer(resolver, locales, density, direction, cacheSize = MEASURED)
     }
 
 /** B-164: the layouts kept, about two screens' labels several widths each. */
