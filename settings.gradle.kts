@@ -23,7 +23,7 @@ pluginManagement {
 plugins {
     // Repositories with their filters, the `wip` catalog (the compiler, AGP and Compose
     // Multiplatform come from it, so a compiler bump is a sborka bump), and the `.editorconfig` check.
-    id("io.github.youndie.sborka.settings") version "0.5.0.140"
+    id("io.github.youndie.sborka.settings") version "0.5.0.142"
 }
 
 rootProject.name = "mutant-ui"
