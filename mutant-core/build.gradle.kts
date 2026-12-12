@@ -71,12 +71,14 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
+            // A host for the tests that make an ImageBitmap: off Android, Compose 1.13 makes one only once a host has
+            // registered its graphics.
+            implementation(wip.compose.ui.test)
         }
         getByName("desktopTest").dependencies {
             // The host's skia. Never in a published source set: the POM would pin the machine
             // that published.
             implementation(compose.desktop.currentOs)
-            implementation(wip.compose.ui.test)
             // The tokens' second reading (B-08) parses mutant-tokens.json on its own.
             implementation(wip.kotlinx.serialization.json)
         }

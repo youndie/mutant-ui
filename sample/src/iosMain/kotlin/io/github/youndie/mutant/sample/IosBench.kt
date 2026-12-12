@@ -189,7 +189,7 @@ private fun TenCards8(
             Box(Modifier.fillMaxSize().graphicsLayer { }) {
                 Box(
                     Modifier.fillMaxSize().graphicsLayer { }.drawBehind {
-                        read()
+                        val _ = read()
                         if (burnMs > 0) busyWait(burnMs)
                     },
                 )
