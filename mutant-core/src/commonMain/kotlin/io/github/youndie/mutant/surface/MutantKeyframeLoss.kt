@@ -166,6 +166,8 @@ internal fun CacheDrawScope.moshBehind(
         // Kept with or without a scene: a body off the screen draws it again rather than build a frame (B-87).
         body.draw = block
         body.snapshot = snapshot
+        // B-214: every body draws through here, the first in the window before anything clips by a path.
+        warmClipPrograms(body.coords)
         if (scene == null) return@onDrawBehind block()
         // B-163: the band less its holes is one path in the scene's pixels, made once while it stands; a body moves the
         // canvas to the scene's origin to clip by it, where each body combined its own copy at every frame.
@@ -225,6 +227,9 @@ internal class MoshScene(
     private var frozen = false
     private var tries = 0
     private val tinted = HashSet<MoshRun>()
+
+    // B-214: the loss window this scene's bodies were last warmed for, or that they were at its first draw.
+    private var warmedFor = NEVER
 
     // B-163: the band less its holes in the scene's pixels, and the band and holes it was made for.
     private var cut: Path? = null
@@ -322,7 +327,10 @@ internal class MoshScene(
         } else {
             val t = clock.restTimeMs()
             if (live) {
-                if (lossBandInMemory && plan == null) prepareAhead(scope, t)
+                if (lossBandInMemory && plan == null) {
+                    warmUp(scope, t)
+                    prepareAhead(scope, t)
+                }
                 val win = floor(t / EVERY_MS).toLong()
                 if (plan == null && win != window && t - win * EVERY_MS > OFFSET_MS && t >= quietUntil) {
                     window = win
@@ -519,6 +527,73 @@ internal class MoshScene(
         }
     }
 
+    /**
+     * B-214: the GPU programs this scene's loss draws its bodies with, compiled ahead of it. While a loss runs each body
+     * that meets the band is drawn under [cutPath], a band as wide as 10⁵ px less its blocks, which Skia masks on the CPU:
+     * a body drawn by the shader (B-131) and its still layers' image take programs of their own there, four on the Library
+     * screen, compiled in the loss's first frame and never again. [warmClipPrograms] cannot draw them for it: they are the
+     * bodies'. Here the bodies that meet the next loss's band are drawn under its cut, with the band drawn as the loss draws
+     * it, into a layer composited at 1/255 — at the first draw where every body has drawn, and again as the pieces are
+     * asked for (bodies drawn by then for the first time); only while the scene is in the window, where Skia draws it: a
+     * layer out of the window is dropped with everything in it, and a loss there compiles nothing either.
+     */
+    private fun warmUp(
+        ds: DrawScope,
+        t: Double,
+    ) {
+        if (!warmsClipPrograms) return
+        val win = floor(t / EVERY_MS).toLong()
+        val next = if (win != window && t - win * EVERY_MS <= OFFSET_MS) win else win + 1
+        val inLead = next * EVERY_MS + OFFSET_MS - t <= LEAD_MS
+        val due = if (inLead) warmedFor != next else warmedFor == NEVER
+        if (!due) return
+        val me = coords ?: return
+        if (bodies.isEmpty() || bodies.any { it.draw == null }) return
+        val d = ds.density
+        val w = (ds.size.width / d).toInt()
+        val h = (ds.size.height / d).toInt()
+        if (w < 16 || h < 16) return
+        val inWindow = me.localToWindow(Offset.Zero)
+        val root = rootOf(me).size
+        if (inWindow.x >= root.width || inWindow.x + ds.size.width <= 0f) return
+        if (inWindow.y >= root.height || inWindow.y + ds.size.height <= 0f) return
+        warmedFor = if (inLead) next else WARMED_AT_FIRST_DRAW
+        val plan = moshPlan(cassette, count, w, h)
+        val y0 = plan.y0 * d
+        val y1 = (plan.y0 + plan.rows * ROW) * d
+        // At least one block, as a loss's cut has: a band with none is a rectangle, which Skia clips without a mask.
+        val holesPath =
+            Path().apply {
+                val gone = plan.runs.filter { it.gone }
+                if (gone.isEmpty()) addRect(Rect(0f, y0, ROW * d, y0 + ROW * d))
+                for (r in gone) addRect(Rect(r.x * d, r.y * d, (r.x + r.w) * d, (r.y + r.h) * d))
+            }
+        val cut = Path.combine(PathOperation.Difference, Path().apply { addRect(Rect(-HUGE, y0, HUGE, y1)) }, holesPath)
+        // Left transparent: the program that draws it does not read its pixels.
+        val band = BandPixels(ds.size.width.roundToInt(), floor(y0).toInt(), ceil(y1).toInt())
+        val reach = HOLE_REACH * d
+        val canvas = ds.drawContext.canvas
+        canvas.saveLayer(
+            Rect(Offset.Zero, ds.size),
+            androidx.compose.ui.graphics
+                .Paint()
+                .apply { alpha = WARM_ALPHA },
+        )
+        ds.clipRect(0f, y0, ds.size.width, ds.size.height) { band.draw(this) }
+        for (b in bodies) {
+            val draw = b.draw ?: continue
+            val c = b.coords ?: continue
+            val at = me.offsetOf(c) ?: continue
+            if (at.y - reach >= y1 || at.y + c.size.height + reach <= y0) continue
+            val saved = ds.drawContext.size
+            ds.drawContext.size = c.size.toSize()
+            ds.clipPath(cut, ClipOp.Difference) { translate(at.x, at.y) { draw() } }
+            ds.drawContext.size = saved
+        }
+        ds.clipPath(holesPath) { band.draw(this) }
+        canvas.restore()
+    }
+
     private fun startFrozen(
         scope: DrawScope,
         p: Double,
@@ -694,6 +769,13 @@ private const val TINT_ALPHA = .3f
 
 /** How many frames a frozen loss waits for its bodies to draw. */
 private const val MAX_TRIES = 8
+
+/** B-214: [MoshScene.warmUp] not run yet, or run at the scene's first draw, as windows are counted from 0. */
+private const val NEVER = Long.MIN_VALUE
+private const val WARMED_AT_FIRST_DRAW = Long.MIN_VALUE + 1
+
+/** B-214: the warm-up's layer is composited at this alpha, a level of a pixel at most, once. */
+private const val WARM_ALPHA = 1f / 255f
 
 /** Far enough to cut the band across any body. */
 private const val HUGE = 1e5f
