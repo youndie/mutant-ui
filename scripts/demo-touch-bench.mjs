@@ -26,9 +26,9 @@
 import { execSync, spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync, statSync, mkdtempSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
-import { tmpdir } from 'node:os';
+import { tempChromeProfile } from './chrome-profile.mjs';
 
 const [out, roundsArg, loadMsArg, kindsArg] = process.argv.slice(2);
 if (!out) throw new Error('usage: demo-touch-bench.mjs <out-dir> [rounds] [load-ms] [tabs,scroll,blank]');
@@ -69,10 +69,11 @@ for (const a of ARMS) a.origin = await serve(a.dir);
 
 // The proxy's Chrome on a port of its own: 9336 is the phone's (B-151: a profiler there took over a phone's run).
 const DEBUG = PHONE ? 9339 : 9336;
-const chrome = PHONE ? spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new',
+const chromeProfile = PHONE ? tempChromeProfile('b151') : null;
+const chrome = PHONE ? chromeProfile.own(spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new',
   '--window-size=390,844', '--force-device-scale-factor=3', `--remote-debugging-port=${DEBUG}`,
-  `--user-data-dir=${mkdtempSync(join(tmpdir(), 'b151-'))}`, '--no-first-run', '--no-default-browser-check',
-  '--disable-background-timer-throttling', '--disable-renderer-backgrounding', 'about:blank'], { stdio: 'ignore' }) : null;
+  `--user-data-dir=${chromeProfile.dir}`, '--no-first-run', '--no-default-browser-check',
+  '--disable-background-timer-throttling', '--disable-renderer-backgrounding', 'about:blank'], { stdio: 'ignore' })) : null;
 if (!PHONE) {
   sh(`${ADB} shell am start -a android.intent.action.VIEW -d about:blank -n com.android.chrome/com.google.android.apps.chrome.Main`);
   sh(`${ADB} forward tcp:${DEBUG} localabstract:chrome_devtools_remote`);
@@ -255,7 +256,7 @@ for (const [name, rows] of Object.entries(pooled)) {
   console.log(`${name.padEnd(9)} ${String(rows.length).padStart(3)} gestures  latency p50 ${q(lat, .5).toFixed(0).padStart(4)} p95 ${q(lat, .95).toFixed(0).padStart(4)} max ${Math.max(...lat).toFixed(0).padStart(4)} ms  longest p50 ${q(longest, .5).toFixed(0).padStart(4)} p95 ${p95.toFixed(0).padStart(4)} max ${max.toFixed(0).padStart(4)} ms  over 50 ms in ${rows.filter(r => r.longest > 50).length}  missed ${(100 * missed).toFixed(1)} %  ${failed.length ? `NOT HELD (${failed.join(', ')})` : 'HELD'}`);
 }
 ws.close();
-if (PHONE) chrome.kill();
+if (PHONE) await chromeProfile.close();
 else {
   await fetch(`http://127.0.0.1:${DEBUG}/json/close/${page.id}`).catch(() => null);
   sh(`${ADB} forward --remove tcp:${DEBUG}`);
