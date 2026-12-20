@@ -21,9 +21,9 @@
 import { spawn, execSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync, statSync, mkdtempSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
-import { tmpdir } from 'node:os';
+import { tempChromeProfile } from './chrome-profile.mjs';
 
 const [out, roundsArg, sceneMsArg, scenesArg] = process.argv.slice(2);
 if (!out) throw new Error('usage: frame-bench-browser.mjs <out-dir> [rounds] [scene-ms] [Scene,Scene]');
@@ -88,11 +88,11 @@ if (DEVICE) {
   sh(`${ADB} shell am start -a android.intent.action.VIEW -d about:blank -n com.android.chrome/com.google.android.apps.chrome.Main`);
   sh(`${ADB} forward tcp:${DEBUG} localabstract:chrome_devtools_remote`);
 }
-const profile = DEVICE ? null : mkdtempSync(join(tmpdir(), 'b73-'));
-const chrome = DEVICE ? null : spawn(CHROME, ['--headless=new', `--window-size=${WIDTH},${HEIGHT}`, `--force-device-scale-factor=${SCALE}`,
-  '--remote-debugging-port=9335', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
+const chromeProfile = DEVICE ? null : tempChromeProfile('b73');
+const chrome = DEVICE ? null : chromeProfile.own(spawn(CHROME, ['--headless=new', `--window-size=${WIDTH},${HEIGHT}`, `--force-device-scale-factor=${SCALE}`,
+  '--remote-debugging-port=9335', `--user-data-dir=${chromeProfile.dir}`, '--no-first-run', '--no-default-browser-check',
   '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
-  'about:blank'], { stdio: 'ignore' });
+  'about:blank'], { stdio: 'ignore' }));
 let version;
 for (let i = 0; i < 50 && !version; i++) {
   await new Promise(r => setTimeout(r, 200));
@@ -310,5 +310,5 @@ if (DEVICE) {
   await fetch(`http://127.0.0.1:${DEBUG}/json/close/${page.id}`).catch(() => null);
   sh(`${ADB} forward --remove tcp:${DEBUG}`);
   sh(`${ADB} reverse --remove-all`);
-} else chrome.kill();
+} else await chromeProfile.close();
 process.exit(0);

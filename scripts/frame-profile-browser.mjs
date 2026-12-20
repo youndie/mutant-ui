@@ -11,9 +11,9 @@
 // Needs `./gradlew :sample:wasmJsBrowserDistribution` first. Not part of `make check`.
 import { spawn, execSync } from 'node:child_process';
 import { createServer } from 'node:http';
-import { existsSync, readFileSync, statSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, extname } from 'node:path';
-import { tmpdir } from 'node:os';
+import { tempChromeProfile } from './chrome-profile.mjs';
 
 const [scene, outFile, msArg, topArg] = process.argv.slice(2);
 if (!scene || !outFile) throw new Error('usage: frame-profile-browser.mjs <scene> <out.txt> [ms] [top]');
@@ -43,9 +43,10 @@ if (DEVICE) {
 // B-151: the local Chrome on 9338, as 9336 is where the device benches forward the phone's Chrome: on 9336 this profiled,
 // and navigated, a phone's bench tab while a device run was measuring in it.
 const DEBUG = DEVICE ? 9337 : 9338;
-const chrome = DEVICE ? null : spawn(CHROME, ['--headless=new', '--window-size=1280,814', '--force-device-scale-factor=2',
-  '--remote-debugging-port=9338', `--user-data-dir=${mkdtempSync(join(tmpdir(), 'b73p-'))}`, '--no-first-run',
-  '--disable-background-timer-throttling', '--disable-renderer-backgrounding', 'about:blank'], { stdio: 'ignore' });
+const chromeProfile = DEVICE ? null : tempChromeProfile('b73p');
+const chrome = DEVICE ? null : chromeProfile.own(spawn(CHROME, ['--headless=new', '--window-size=1280,814', '--force-device-scale-factor=2',
+  '--remote-debugging-port=9338', `--user-data-dir=${chromeProfile.dir}`, '--no-first-run',
+  '--disable-background-timer-throttling', '--disable-renderer-backgrounding', 'about:blank'], { stdio: 'ignore' }));
 let up;
 for (let i = 0; i < 50 && !up; i++) {
   await new Promise(r => setTimeout(r, 200));
@@ -166,6 +167,6 @@ if (DEVICE) {
   await fetch(`http://127.0.0.1:${DEBUG}/json/close/${target.id}`).catch(() => null);
   sh(`${ADB} forward --remove tcp:${DEBUG}`);
   sh(`${ADB} reverse --remove tcp:8763`);
-} else chrome.kill();
+} else await chromeProfile.close();
 server.close();
 process.exit(0);
