@@ -1,7 +1,7 @@
 [versions]
 # The shared build conventions. The compiler, AGP and Compose Multiplatform are NOT here: they come
 # from `wip`, the catalog a sborka release publishes. The same build plakat-ui runs on.
-sborka = "0.5.0.144"
+sborka = "0.5.0.155"
 # The system back gesture for overlays (a dialog), as plakat-ui takes it.
 navigationevent = "1.1.0"
 # 37 is forced by the AndroidX Compose 1.12 AAR metadata (kvadrant-ui measured 36 failing).
@@ -19,3 +19,4 @@ navigationevent-compose = { module = "org.jetbrains.androidx.navigationevent:nav
 [plugins]
 sborkaKmp = { id = "io.github.youndie.sborka.kmp", version.ref = "sborka" }
 sborkaLint = { id = "io.github.youndie.sborka.lint", version.ref = "sborka" }
+sborkaMutation = { id = "io.github.youndie.sborka.mutation", version.ref = "sborka" }

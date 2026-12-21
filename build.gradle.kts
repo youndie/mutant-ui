@@ -9,4 +9,5 @@ plugins {
     alias(wip.plugins.androidApplication) apply false
     alias(libs.plugins.sborkaKmp) apply false
     alias(libs.plugins.sborkaLint) apply false
+    alias(libs.plugins.sborkaMutation) apply false
 }
