@@ -58,7 +58,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (5)
+## Open (6)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -67,6 +67,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
 | [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P3 | M | - |
 | [B-139](docs/backlog/B-139-the-sample-under-the-status-bar-on-ios.md) `[ ]` | The sample under the status bar on iOS | P3 | S | - |
+| [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 
 ## Closed (209)
 
