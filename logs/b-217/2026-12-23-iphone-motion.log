@@ -1,0 +1,21 @@
+# phone: iPhone 17 (iPhone18,3), iOS 27.2.1 (24B156)
+# commit 98a4236a-dirty; binary sha256 03a8879a57f917a9
+2026-12-23 18:04:06.757 MutantSample[18420:3746844] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x10f4b8000>.
+2026-12-23 18:04:08.842 MutantSample[18420:3746844] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x10f4b8000>.
+2026-12-23 18:04:10.347 MutantSample[18420:3746844] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x10f4b8000>.
+2026-12-23 18:04:13.088 MutantSample[18420:3746844] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x10f4b8000>.
+visit 1 of 3, 72 s, 49 gestures
+2026-12-23 18:05:19.625 MutantSample[18420:3746844] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x10f4b8000>.
+2026-12-23 18:05:21.712 MutantSample[18420:3746844] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x10f4b8000>.
+2026-12-23 18:05:23.216 MutantSample[18420:3746844] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x10f4b8000>.
+2026-12-23 18:05:25.949 MutantSample[18420:3746844] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x10f4b8000>.
+visit 2 of 3, 145 s, 98 gestures
+2026-12-23 18:06:32.478 MutantSample[18420:3746844] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x10f4b8000>.
+2026-12-23 18:06:34.566 MutantSample[18420:3746844] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x10f4b8000>.
+2026-12-23 18:06:36.071 MutantSample[18420:3746844] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x10f4b8000>.
+2026-12-23 18:06:38.804 MutantSample[18420:3746844] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x10f4b8000>.
+visit 3 of 3, 218 s, 147 gestures
+DONE
+Launched application with io.github.youndie.mutant.sample bundle identifier.
+Waiting for the application to terminate...
+App terminated due to signal 15.

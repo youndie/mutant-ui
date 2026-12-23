@@ -67,7 +67,7 @@ for path in glob.glob(os.path.join(glob.escape(folder), "*.mobileprovision")):
         continue
     p = plistlib.loads(raw)
     ends = p["ExpirationDate"]
-    if p["Entitlements"].get("application-identifier") != app or ends < datetime.datetime.utcnow():
+    if p["Entitlements"].get("application-identifier") != app or ends < datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None):
         continue
     if best is None or ends > best[0]:
         best = (ends, path, hashlib.sha1(p["DeveloperCertificates"][0]).hexdigest().upper())
@@ -177,7 +177,7 @@ case "${1:-}" in
     phone="$(device)"
     bundle "$(team)"
     xcrun devicectl device install app --device "$phone" "$APP" > /dev/null
-    xcrun devicectl device process launch --device "$phone" --terminate-existing "$ID" ${2:+-page "$2"}
+    xcrun devicectl device process launch --device "$phone" --terminate-existing -- "$ID" ${2:+-page "$2"}
     ;;
   run|motion)
     log="${2:?a log to write}"
@@ -204,8 +204,9 @@ PY
       echo "# commit $(commit); binary sha256 $(shasum -a 256 "$APP/MutantSample" | cut -c1-16)"
     } > "$log"
     rm -f "$info"
+    # `--`, or devicectl reads -motion as its own -t.
     # The app never exits: read until DONE, then end the console, which ends the app with it.
-    xcrun devicectl device process launch --device "$phone" --terminate-existing --console "$ID" "${args[@]}" >> "$log" 2>&1 &
+    xcrun devicectl device process launch --device "$phone" --terminate-existing --console -- "$ID" "${args[@]}" >> "$log" 2>&1 &
     console=$!
     trap 'kill "$console" 2>/dev/null || true' EXIT
     until grep -q '^DONE' "$log"; do

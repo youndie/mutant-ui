@@ -1,7 +1,7 @@
 ---
 id: B-217
 title: "The sample on a real iPhone, at 120 Hz"
-status: question
+status: done
 priority: P0
 size: M
 stage: stage-7-smooth
@@ -50,13 +50,35 @@ Everything short of the phone, which was not connected.
   **Not checked:** asking Apple for this app's profile, installing, the console and the copy of `frames.csv` off a phone.
 - None of the acceptance criteria is met yet: all three are about the phone.
 
-## Question
+## Result, 2026-12-23
 
-For the owner. Two things only they can give:
+The owner connected the iPhone 17 and said yes to the registration. `scripts/iphone-bench.sh profile`, `show`, `run` and `motion`
+all ran on it, iOS 27.2.1; the phone only had to be unlocked. The profile runs out on 30 December 2026, and `profile` is run
+again then.
 
-1. The iPhone 17 connected by cable and unlocked, for about ten minutes. After the first install a free team's app is also
-   trusted by hand: Settings, General, VPN & Device Management.
-2. A yes to registering `io.github.youndie.mutant.sample` with their Apple developer team, which `profile` does through
-   Xcode. On a free team the profile lives seven days and is asked for again after that.
+- **One command opens it, another brings the frames back**: `show`, and `run <log>` or `motion <log>`.
+- **The blank scene reads 120 frames a second**, 8.33 ms by the display link; heat nominal and low power mode off before and after.
+- **Looked at**: the Components and the Demo page, under the status bar, with both fonts, the bodies with their outlines, the
+  Tape, and a keyframe loss under way in the Demo.
+- **A fault of the script, found here**: `devicectl` read `-motion` as its own `-t`. The app's arguments now follow `--`.
 
-Then: `scripts/iphone-bench.sh profile`, `show`, `show Demo`, `run logs/b-217/<date>-iphone.log`.
+**The pages at rest**, 4 rounds of 5 s, the first left out ([`logs/b-217/`](../../logs/README.md)):
+
+| Scene | Frames a second | Work p50 / p95, ms | Interval p95, ms |
+|---|---|---|---|
+| Blank | 120.0 | 0.6 / 0.6 | 8.3 |
+| Ten cards | 119.7 | 0.5 / 6.7 | 10.3 |
+| `ComponentsRest` | 112.0 | 1.0 / 10.5 | 13.6 |
+| Components, clean signal | 119.1 | 0.0 / 9.5 | 10.1 |
+| Components, reduce motion | 120.0 | 0.0 / 0.0 | 8.3 |
+| `DemoPage` | 115.3 | 0.6 / 9.3 | 14.9 |
+| Demo, Library / Recording / Settings | 113.5 / 119.1 / 120.0 | p95 8.8 / 5.7 / 1.3 | 13.7 / 10.7 / 8.3 |
+| Control, 10 ms of busy-waiting | 90.0 | 10.0 / 10.0 | 13.2 |
+
+The p95 of the work on the two fullest pages is over the 8.3 ms a frame has at 120 Hz: the ticks that rebuild the paths.
+
+**The gestures**, [B-216](B-216-one-motion-bench-for-every-host.md)'s bench, 3 visits in one process, so no cell of D27's matrix. The
+blank page holds, the late frame is called missed 3 of 3, every touch that can be checked landed. Not held at 120 Hz: venom (42.5 ms
+at worst), sheet (49.9), drawer (41.6), menu (34.5 and 39.1 the first time), carousel (33.3 the first time), scroll, a screen change,
+melt, tooltip, a card tuning in, drawer dragged and the keyframe loss (23 to 25 ms, 3 T). The baseline is
+[B-219](B-219-the-baseline-on-every-platform.md).
