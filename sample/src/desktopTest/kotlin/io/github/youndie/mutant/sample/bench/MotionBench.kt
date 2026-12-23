@@ -63,8 +63,8 @@ private class JvmMotionHost(
                 "machine ${System.getProperty("os.name")} ${System.getProperty("os.version")} " +
                     "${System.getProperty("os.arch")}, ${Runtime.getRuntime().availableProcessors()} cores",
                 "jvm ${System.getProperty("java.vm.name")} ${System.getProperty("java.runtime.version")}",
-                "display ${display.width}x${display.height} at ${display.refreshRate} Hz, window ${window.width}x${window.height}, " +
-                    "render ${window.renderApi}",
+                "display ${display.width}x${display.height} at ${display.refreshRate} Hz, " +
+                    "window ${window.width}x${window.height}, render ${window.renderApi}",
                 "interval from one frame callback to the next, on the event thread; a frame handed to Skia's render " +
                     "thread in time and shown late is not seen",
                 "collector the collectors' own count of stopped time, whole milliseconds",

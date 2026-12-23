@@ -200,6 +200,7 @@ private fun choicesPage(host: MotionHost): MotionPage {
     var place by mutableIntStateOf(0)
     var card by mutableStateOf(false)
     val pager = PagerState { 5 }
+    val shown = { pager.currentPage }
     return MotionPage(
         listOf(
             MotionPart(MotionKind.Venom, "segmented", { speed }) { tap(segmented, x = 300f) },
@@ -207,8 +208,8 @@ private fun choicesPage(host: MotionHost): MotionPage {
             MotionPart(MotionKind.Tabs, "back", { tab }) { tap(tabs, x = 40f) },
             MotionPart(MotionKind.Melt, "table row", { marked }) { tap(table, x = 24f) },
             MotionPart(MotionKind.Slide, "navigation pill", { place }) { tap(bar, x = 300f) },
-            MotionPart(MotionKind.Carousel, "forth", { pager.currentPage }) { drag(carousel, -200f, 0f, 150, x = 260f) },
-            MotionPart(MotionKind.Carousel, "back", { pager.currentPage }) { drag(carousel, 200f, 0f, 150, x = 60f) },
+            MotionPart(MotionKind.Carousel, "forth", shown) { drag(carousel, -200f, 0f, 150, x = 260f) },
+            MotionPart(MotionKind.Carousel, "back", shown) { drag(carousel, 200f, 0f, 150, x = 60f) },
             MotionPart(MotionKind.CardTunesInAndOut, "in") { app { card = true } },
             MotionPart(MotionKind.CardTunesInAndOut, "out") { app { card = false } },
         ),
@@ -404,7 +405,12 @@ private fun windowsPage(host: MotionHost): MotionPage {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MutantButton("Лист", { sheetOpen = true }, Modifier.aim(host, sheetOpens), key = "motion-sheet-by")
                 MutantButton("Каналы", { drawerOpen = true }, Modifier.aim(host, drawerOpens), key = "motion-drawer-by")
-                MutantButton("Стереть", { dialogOpen = true }, Modifier.aim(host, dialogOpens), key = "motion-dialog-by")
+                MutantButton(
+                    "Стереть",
+                    { dialogOpen = true },
+                    Modifier.aim(host, dialogOpens),
+                    key = "motion-dialog-by",
+                )
             }
             Under()
         }
@@ -416,7 +422,11 @@ private fun windowsPage(host: MotionHost): MotionPage {
             MutantNavigationDrawer(
                 drawerOpen,
                 { drawerOpen = false },
-                listOf(MutantDrawerItem("CH 01", "Эфир"), MutantDrawerItem("CH 02", "Шум"), MutantDrawerItem("CH 03", "Снег")),
+                listOf(
+                    MutantDrawerItem("CH 01", "Эфир"),
+                    MutantDrawerItem("CH 02", "Шум"),
+                    MutantDrawerItem("CH 03", "Снег"),
+                ),
                 channel,
                 { channel = it },
                 Modifier.aim(host, drawer),

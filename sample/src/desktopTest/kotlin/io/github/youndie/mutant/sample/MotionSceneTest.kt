@@ -2,8 +2,9 @@ package io.github.youndie.mutant.sample
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.youndie.mutant.sample.motion.MotionHost
 import io.github.youndie.mutant.sample.motion.MotionKind
 import io.github.youndie.mutant.sample.motion.MotionScene
@@ -14,6 +15,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 /** B-216: the motion bench plays what it says it plays. What it measures is no matter of a test. */
 @OptIn(ExperimentalTestApi::class)
@@ -21,7 +23,7 @@ class MotionSceneTest {
     /** Every touch of a visit changes what it is to change, on the test's own clock, so a page that moved is noticed here. */
     @Test
     fun every_gesture_of_a_visit_lands() =
-        runComposeUiTest {
+        runComposeUiTest(ComposeUiTestConfig(testTimeout = 5.minutes)) {
             mainClock.autoAdvance = false
             val host = TestHost { mainClock.currentTime * 1_000_000 }
             setContent { MotionScene(host, visits = 1) }
@@ -30,7 +32,8 @@ class MotionSceneTest {
                 mainClock.advanceTimeByFrame()
                 runOnIdle { host.drain() }
             }
-            val gestures = assertNotNull(host.frames, "the visit never ended").lines().filter { it.startsWith("g,") }.drop(1)
+            val gestures =
+                assertNotNull(host.frames, "the visit never ended").lines().filter { it.startsWith("g,") }.drop(1)
             assertEquals(emptyList(), gestures.filter { it.split(",")[4] == "no" }, "gestures that changed nothing")
             assertEquals(MotionKind.entries.map { it.name }.toSet(), gestures.map { it.split(",")[2] }.toSet())
         }

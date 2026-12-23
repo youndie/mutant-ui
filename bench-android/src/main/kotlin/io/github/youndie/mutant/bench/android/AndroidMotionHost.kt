@@ -34,12 +34,12 @@ internal class AndroidMotionHost(
             return listOf(
                 "host android",
                 "commit $commit",
-                "device ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}, API ${Build.VERSION.SDK_INT}, " +
-                    "build ${Build.ID}",
+                "device ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}, " +
+                    "API ${Build.VERSION.SDK_INT}, build ${Build.ID}",
                 "display ${shown?.mode?.physicalWidth}x${shown?.mode?.physicalHeight} at ${shown?.refreshRate} Hz, " +
                     "density ${activity.resources.displayMetrics.density}",
-                "interval from one Choreographer callback to the next, on the main thread; a frame RenderThread or the GPU " +
-                    "shows late is not seen",
+                "interval from one Choreographer callback to the next, on the main thread; a frame RenderThread or " +
+                    "the GPU shows late is not seen",
                 "collector the runtime's blocking collections, whole milliseconds",
             )
         }

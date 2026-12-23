@@ -147,7 +147,10 @@ private class MotionRun(
                 pageFrom = log.count
                 for (part in page.script) play(part)
             }
-            host.say("visit $visit of $visits, ${(host.nowNs() - started) / 1_000_000_000} s, ${log.played.size} gestures")
+            host
+                .say(
+                    "visit $visit of $visits, ${(host.nowNs() - started) / 1_000_000_000} s, ${log.played.size} gestures",
+                )
         }
         show(null)
         recording = false

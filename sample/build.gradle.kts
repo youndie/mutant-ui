@@ -57,7 +57,10 @@ compose.desktop.application {
 // B-72: `./gradlew :sample:frameBench --args="$(git rev-parse --short HEAD) $PWD/logs/b-72/<date>"`, stdout beside
 // frames.csv: the sample at rest, per scene.
 // B-216: `./gradlew :sample:motionBench --args="$(git rev-parse --short HEAD) $PWD/<frames.csv> [visits]"`: every gesture.
-for ((name, measures) in mapOf("frameBench" to "the sample's frame, per scene", "motionBench" to "every gesture's frames")) {
+for ((name, measures) in mapOf(
+    "frameBench" to "the sample's frame, per scene",
+    "motionBench" to "every gesture's frames",
+)) {
     tasks.register<JavaExec>(name) {
         group = "verification"
         description = "Measures $measures, in a real window; not part of check."
@@ -72,7 +75,9 @@ for ((name, measures) in mapOf("frameBench" to "the sample's frame, per scene", 
         notCompatibleWithConfigurationCache("a measurement, run by hand")
         // `-Pjfr=<file>`: a sampling profile of the run. The recording holds the process's environment, so it stays out of
         // the repository; only the samples' aggregate is kept.
-        providers.gradleProperty("jfr").orNull?.let { jvmArgs("-XX:StartFlightRecording=filename=$it,settings=profile") }
+        providers.gradleProperty("jfr").orNull?.let {
+            jvmArgs("-XX:StartFlightRecording=filename=$it,settings=profile")
+        }
     }
 }
 

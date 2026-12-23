@@ -44,8 +44,8 @@ internal object BrowserMotionHost : MotionHost {
             listOf(
                 "host browser",
                 "page ${browser()}",
-                "interval from one requestAnimationFrame callback to the next, by performance.now(); a frame the compositor " +
-                    "shows late is not seen",
+                "interval from one requestAnimationFrame callback to the next, by performance.now(); a frame the " +
+                    "compositor shows late is not seen",
                 "collector the browser does not say",
             )
 
