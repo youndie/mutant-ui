@@ -63,6 +63,10 @@ private external fun hiddenMs(): Int
 )
 private external fun means(): String
 
+/** Keeps a phone's screen lit: nobody touches it during a run. Only a page of 127.0.0.1 or of https may ask. */
+@JsFun("() => { navigator.wakeLock?.request('screen').catch(() => {}); }")
+private external fun stayLit()
+
 @JsFun("(line) => { console.log(line); fetch('say', { method: 'POST', body: line }).catch(() => {}); }")
 private external fun tell(line: String)
 
@@ -78,6 +82,10 @@ private external fun hand(frames: String)
  * blank one, so no tab goes on drawing; a server that does not take them finds them in `window.__motion`.
  */
 internal object BrowserMotionHost : MotionHost {
+    init {
+        stayLit()
+    }
+
     override val about: List<String>
         get() =
             listOf(

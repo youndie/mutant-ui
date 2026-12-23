@@ -125,6 +125,7 @@ if (where === 'headless' || where === 'chrome') {
   sh('open', '-a', 'Safari', at('127.0.0.1'));
 } else if (where === 'android') {
   sh(ADB, 'reverse', `tcp:${port}`, `tcp:${port}`);
+  sh(ADB, 'shell', 'input keyevent KEYCODE_WAKEUP');
   // The shell on the phone reads the address once more: its & has to stay inside quotes.
   sh(ADB, 'shell', `am start -a android.intent.action.VIEW -d '${at('127.0.0.1')}' com.android.chrome`);
 } else if (where === 'windows') {
