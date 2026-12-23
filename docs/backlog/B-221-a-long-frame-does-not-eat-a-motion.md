@@ -1,7 +1,7 @@
 ---
 id: B-221
 title: "A long frame does not eat a motion"
-status: open
+status: wip
 priority: P0
 size: S
 stage: stage-7-smooth
