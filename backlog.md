@@ -70,7 +70,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (35)
+## Open (34)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -78,7 +78,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-217](docs/backlog/B-217-the-sample-on-a-real-iphone.md) `[ ]` | The sample on a real iPhone, at 120 Hz | P0 | M | - |
 | [B-218](docs/backlog/B-218-the-browser-bench-in-safari-and-on-windows.md) `[ ]` | The browser bench in Safari and in Chrome on Windows | P0 | M | B-216 |
 | [B-219](docs/backlog/B-219-the-baseline-on-every-platform.md) `[ ]` | The motion baseline on every platform | P0 | M | B-216, B-217, B-218 |
-| [B-220](docs/backlog/B-220-a-release-shows-the-picture-before-the-press.md) `[~]` | In the browser, a released body steps back to its picture from before the press | P0 | S | - |
 | [B-221](docs/backlog/B-221-a-long-frame-does-not-eat-a-motion.md) `[ ]` | A long frame does not eat a motion | P0 | S | - |
 | [B-228](docs/backlog/B-228-the-continuity-gate.md) `[ ]` | A gate that fails when anything drawn jumps, flicks or comes from nowhere | P0 | M | B-220, B-221 |
 | [B-230](docs/backlog/B-230-two-bodies-as-one-field.md) `[ ]` | Two bodies as one field: how surfaces join and part, a spike | P0 | M | - |
@@ -110,7 +109,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-139](docs/backlog/B-139-the-sample-under-the-status-bar-on-ios.md) `[ ]` | The sample under the status bar on iOS | P3 | S | - |
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 
-## Closed (210)
+## Closed (211)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -344,6 +343,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 **Every gesture on every host of B-245's matrix holds its bar, and the continuity gate is green**
 
+- [B-220](docs/backlog/B-220-a-release-shows-the-picture-before-the-press.md) `[x]` - In the browser, a released body steps back to its picture from before the press
 - [B-229](docs/backlog/B-229-which-steps-of-the-design-stay.md) `[x]` - Which of the design's own steps and cuts stay
 
 <!-- END INDEX -->

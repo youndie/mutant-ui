@@ -1,7 +1,7 @@
 ---
 id: B-220
 title: "In the browser, a released body steps back to its picture from before the press"
-status: wip
+status: done
 priority: P0
 size: S
 stage: stage-7-smooth
@@ -34,3 +34,25 @@ draws the right picture at once ([the run](../../logs/b-220/2026-12-23-press-rel
   - no resting tick is built in a frame (`TickFramesAheadTest` and its kin stay green)
 - Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/BodyAhead.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/MutantSurface.kt`
+
+## Result, 2026-12-23
+
+- **A body knows the time it last drew** (`FrameMemo.drawn`, `drawnAt`), whoever built that frame. `FrameAhead.take`
+  hands over no frame from before it. A body that has cooled goes on drawing its last hot frame, its fill at rest, until a
+  resting frame of a later time is there; that hot frame is already built, so nothing is built in the frame.
+- **The 42 ms step back is closed too**, on every platform. It was there at a press: in 42 ms of every 250 the hot tick's
+  time is the earlier one. The hot frame is then built for the time last drawn. The engine steps back there, so this is a
+  departure (research D22); no golden or parity cell sees it, as they draw at frozen times.
+- **A clock that stands** (the pause, a dialog's hold) has no next tick to wait for, so a body cooled under it gets its
+  finished resting frame at once, built in the frame.
+- **Pixels**, the probe of the finding on the fix ([the run](../../logs/b-220/2026-12-23-press-release-after.log)): in the
+  browser's way the two frames after cooling change 24 and 321 pixels, where they changed 926 and 983; at t = 4880 the
+  body is its unpressed twin to the pixel. The desktop's way is as it was: 335 and 318.
+- **Tests**, `DrawnTimeTest`: a press at 16 phases of the two ticks, a second's press at three, a hover, a dialog's hold
+  and a body scrolled off and back, each in both ways of drawing; the time drawn never goes back, and in the browser no
+  resting frame is built in a frame once the body has cooled. With the old candidate taken every one of them fails; with
+  the hot tick's own time the phases fail; without the kept frame the second's press fails.
+- **Seen and not changed**: a body back on the window after some time off it, one taken back from the pool (B-156), and one
+  going back to a recent instance (B-162) still draw their old frame first and the present one a tick later. The time
+  goes forward, but the picture changes more than a tick's worth. [B-228](B-228-the-continuity-gate.md) is to say how much.
+- **Not run**: a real browser. The browser's way is drawn here on the desktop test runtime.

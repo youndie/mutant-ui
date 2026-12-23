@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.MutantClock
 import io.github.youndie.mutant.clock.ProvideMutantClock
 import io.github.youndie.mutant.tokens.MutantBody
+import io.github.youndie.mutant.tokens.MutantMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.test.Test
@@ -110,42 +111,62 @@ class DrawnTimeTest {
     ) {
         assertTrue(drawn.size > 8, "$what: too few frames drawn to tell: ${drawn.size}")
         for ((a, b) in drawn.zipWithNext()) {
-            assertTrue(b.time >= a.time, "$what: at ${b.now} ms the body draws its frame of ${b.time}, after that of ${a.time}")
+            assertTrue(
+                b.time >= a.time,
+                "$what: at ${b.now} ms the body draws its frame of ${b.time}, after that of ${a.time}",
+            )
         }
     }
 
-    private fun pressed(browser: Boolean) {
-        // The two ticks meet every 250 ms: a press and a release at every phase between.
-        for (phase in 0 until 256 step 48) {
-            var from = 0
+    @Test
+    fun `a press at any phase of the two ticks steps nothing back`() {
+        // A rest tick is 125 ms and a hot one 83.3: a press in the 42 ms of every 250 where the hot tick is the earlier one
+        // used to step back to it. Two presses' worth of phases, a frame apart, in one run.
+        for (browser in listOf(true, false)) {
+            var earlier = 0
             val all =
                 drawn(browser) {
-                    run(phase)
-                    val p = PressInteraction.Press(Offset(80f, 30f))
-                    emit(p)
-                    run(1_000 + phase / 2)
-                    emit(PressInteraction.Release(p))
-                    run(440)
-                    from = drawn.size
-                    run(800)
+                    repeat(16) {
+                        if (clock.hotTimeMs() < clock.restTimeMs()) earlier++
+                        val p = PressInteraction.Press(Offset(80f, 30f))
+                        emit(p)
+                        run(32)
+                        emit(PressInteraction.Release(p))
+                        // Cooled from under a tenth of the heat, then at rest to a phase one frame on from the last.
+                        run(250 + 16 - 32 + 250)
+                    }
                 }
-            assertOnlyForward(all, "a press at phase $phase, browser $browser")
-            // Back at rest, the body is at its tick again, and in the browser no tick is built in the frame.
-            val end = all.last()
-            assertTrue(end.now - end.time < 260, "at rest the body keeps up: ${end.time} at ${end.now}")
-            if (browser) {
-                val cooled = all.drop(from).dropWhile { it.builtNow }
-                assertEquals(0, cooled.count { it.builtNow }, "ticks built in the frame once cooled, phase $phase")
-                assertTrue(cooled.size >= 4, "resting ticks seen at phase $phase: ${cooled.size}")
+            assertTrue(earlier > 0, "no press fell where the hot tick is the earlier one")
+            assertOnlyForward(all, "presses at every phase, browser $browser")
+        }
+    }
+
+    @Test
+    fun `a body pressed for a second and let go cools into a later frame, none built for it in the browser`() {
+        for (browser in listOf(true, false)) {
+            for (phase in listOf(0, 64, 128)) {
+                var cooledAt = 0.0
+                val all =
+                    drawn(browser) {
+                        val p = PressInteraction.Press(Offset(80f, 30f))
+                        emit(p)
+                        run(1_000 + phase)
+                        emit(PressInteraction.Release(p))
+                        // The release is seen within two frames of being let go.
+                        cooledAt = clock.nowMs + MutantMotion.BOIL_OVER_OUT_MS + 32
+                        run(1_000)
+                    }
+                assertOnlyForward(all, "a press let go at phase $phase, browser $browser")
+                val end = all.last()
+                assertTrue(end.now - end.time < 260, "at rest the body keeps up: ${end.time} at ${end.now}")
+                if (browser) {
+                    val cooled = all.filter { it.now >= cooledAt }
+                    assertTrue(cooled.size >= 3, "resting frames seen at phase $phase: ${cooled.size}")
+                    assertEquals(0, cooled.count { it.builtNow }, "resting frames built in the frame at phase $phase")
+                }
             }
         }
     }
-
-    @Test
-    fun `a pressed and released body never steps back in the browser`() = pressed(browser = true)
-
-    @Test
-    fun `a pressed and released body never steps back on the desktop`() = pressed(browser = false)
 
     @Test
     fun `a hovered and left body never steps back`() {

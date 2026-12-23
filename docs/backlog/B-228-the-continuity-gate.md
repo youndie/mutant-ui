@@ -26,6 +26,8 @@ looks for the next one. `MotionEveryFrameTest` holds that a move advances on eve
   ([B-229](B-229-which-steps-of-the-design-stay.md)); the list never grows without an item.
   It starts with the five kept there: a body's mosaics as it appears and leaves, the loss of signal, the badge, the cocoon
   giving way, and the boil on its ticks. The four that change (B-241 to B-244) are in it with their item until that lands.
+- To read in it: the first frames of a body back on the window, out of the pool or back at a recent instance, which are the
+  old picture and then the present one (B-220's result).
 - Rejected: goldens of whole animations: hundreds of pictures that say something changed, not that it jumped.
 
 - AC:
