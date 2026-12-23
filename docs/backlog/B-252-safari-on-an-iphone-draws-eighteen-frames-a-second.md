@@ -1,7 +1,7 @@
 ---
 id: B-252
 title: "Safari on an iPhone holds the display's pace"
-status: wip
+status: done
 priority: P0
 size: M
 stage: stage-7-smooth
@@ -52,4 +52,28 @@ so what it measured was an interpreter. The other places open `127.0.0.1`, by a 
   have it trust this Mac for every site; a budget a frame in `AheadDispatcher`, a cure for an illness the kit does not have.
 - **The way back goes by the Mac's `.local` name.** By its address two runs of three visits lost their frames: the phone has an HTTP
   proxy, which was handed the whole address, the frames in it, and hung. iOS asks a proxy for no `.local` name; 500 KB came through.
-- **Left**: the run on the phone by `https`, once the site has this page.
+- **A trap in the build**: after a change to a `@JsFun` alone, `:sample:wasmJsBrowserDistribution` left the old JavaScript in place, its
+  optimising task being up to date by the wasm; `:sample:compileProductionExecutableKotlinWasmJsOptimize --rerun` brings it in.
+
+## Result, 2026-12-23
+
+The published site on the iPhone 17, iOS 27.2, by `https`, three visits in one process, so no cell of D27's matrix. The blank page
+holds, the late frame is called missed in 3 of 3.
+
+- **The median interval inside gestures is 17 ms, one T**, 22 at the 95th percentile; it was 54 without the JIT. The main thread works 4 ms a
+  frame, 9 at the 95th percentile.
+- **13 gestures of 20 held.** Not held:
+
+| Gesture | Longest | Missed |
+|---|---|---|
+| Melt | 97 ms, once | 0.59 % |
+| DrawerDragged | 42 ms | 4.76 % |
+| SheetDragged | 29 ms | 4.24 % |
+| ScrollAndFling | 32 ms | 3.75 % |
+| KeyframeLossUnderAScroll | 36 ms | 3.52 % |
+| Sheet | 40 ms | 3.12 % |
+| Drawer | 31 ms | 2.21 % |
+
+Sheets fail on the M1 in Safari too, sheets and drawers on the Pixel in Chrome ([B-218](B-218-the-browser-bench-in-safari-and-on-windows.md)).
+[B-219](B-219-the-baseline-on-every-platform.md) says which of these stand over three processes. No component changed here, so Chrome and Safari
+on the Mac were not measured again.
