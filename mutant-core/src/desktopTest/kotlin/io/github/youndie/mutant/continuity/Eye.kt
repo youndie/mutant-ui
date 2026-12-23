@@ -75,7 +75,8 @@ internal class Eye(
 
     /**
      * The furthest an edge moved from [a] to [b]. With [heat], a flat fill turned another flat colour within [HEAT_STEP]
-     * is passed over: a hot body's colour steps on its tick until B-241.
+     * is passed over: a hot body's flicker, and its running mosaic's blocks, step on the hot tick. How far its colour
+     * itself may go in a frame is `HotColourTest`'s (B-241).
      */
     fun leap(
         a: IntArray,
@@ -177,7 +178,7 @@ internal class Eye(
         /** The brightest channel of the page, its scrim and an outline is under this; every fill's is over it. */
         const val GROUND = 54
 
-        /** The most a hot fill's channel changes in a tick: a quarter of the way to amber and the flicker's 0.2. */
+        /** The most a hot fill's channel changes in a tick: as it was before B-241, when the whole colour stepped on it. */
         const val HEAT_STEP = 125
 
         /** At most this many fills turn in one frame. */
