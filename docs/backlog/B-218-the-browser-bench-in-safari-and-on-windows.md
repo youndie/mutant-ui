@@ -1,7 +1,7 @@
 ---
 id: B-218
 title: "The browser bench in Safari and in Chrome on Windows"
-status: open
+status: wip
 priority: P0
 size: M
 stage: stage-7-smooth

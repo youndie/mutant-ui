@@ -24,19 +24,58 @@ private external fun afterTask(block: () -> Unit)
 @JsFun("() => `${'$'}{innerWidth}x${'$'}{innerHeight} at ${'$'}{devicePixelRatio}x, ${'$'}{navigator.userAgent}`")
 private external fun browser(): String
 
+/** The GPU by its driver's name, as WebGL gives it: Chrome on Windows draws through ANGLE's Direct3D, Safari says little. */
+@JsFun(
+    """() => {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      if (!gl) return 'no WebGL 2';
+      const more = gl.getExtension('WEBGL_debug_renderer_info');
+      return String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    }""",
+)
+private external fun gpu(): String
+
+/** For how long the page was hidden since its first frame, ms. A hidden page gets no frames, so its run is void. */
+@JsFun(
+    """(() => {
+      let hidden = 0, since = null;
+      const turn = () => {
+        if (document.hidden) since = since ?? performance.now();
+        else if (since !== null) { hidden += performance.now() - since; since = null; }
+      };
+      requestAnimationFrame(() => { turn(); hidden = 0; document.addEventListener('visibilitychange', turn); });
+      return () => { turn(); return Math.round(hidden + (since === null ? 0 : performance.now() - since)); };
+    })()""",
+)
+private external fun hiddenMs(): Int
+
+/** The step of performance.now(), and which way the kit's builds ahead go (`AheadDispatcher`). */
+@JsFun(
+    """() => {
+      let step = Infinity, last = performance.now();
+      for (const end = last + 20; last < end;) {
+        const now = performance.now();
+        if (now > last) { step = Math.min(step, now - last); last = now; }
+      }
+      const builds = globalThis.scheduler && scheduler.postTask ? 'scheduler.postTask' : 'a MessageChannel';
+      return `clock steps by ${'$'}{Math.round(step * 1000)} us, builds ahead through ${'$'}{builds}`;
+    }""",
+)
+private external fun means(): String
+
 @JsFun("(line) => { console.log(line); fetch('say', { method: 'POST', body: line }).catch(() => {}); }")
 private external fun tell(line: String)
 
 @JsFun(
     """(frames) => { window.__motion = frames;
-      fetch('frames', { method: 'POST', body: frames }).then(r => console.log('frames: ' + r.status), () => {}); }""",
+      fetch('frames', { method: 'POST', body: frames }).then(r => { if (r.ok) location.replace('about:blank'); }, () => {}); }""",
 )
 private external fun hand(frames: String)
 
 /**
  * B-216: the motion bench in a browser. It needs no driver, so any browser that opens the page runs it, Safari on an
- * iPhone among them; the page posts its frames to the server it came from (`scripts/motion-browser.mjs`), and leaves them
- * in `window.__motion` for one that does not take them.
+ * iPhone among them; the page posts its frames to the server it came from (`scripts/motion-browser.mjs`) and then leaves for a
+ * blank one, so no tab goes on drawing; a server that does not take them finds them in `window.__motion`.
  */
 internal object BrowserMotionHost : MotionHost {
     override val about: List<String>
@@ -44,6 +83,9 @@ internal object BrowserMotionHost : MotionHost {
             listOf(
                 "host browser",
                 "page ${browser()}",
+                "gpu ${gpu()}",
+                "hidden ${hiddenMs()} ms of the run",
+                means(),
                 "interval from one requestAnimationFrame callback to the next, by performance.now(); a frame the " +
                     "compositor shows late is not seen",
                 "collector the browser does not say",
