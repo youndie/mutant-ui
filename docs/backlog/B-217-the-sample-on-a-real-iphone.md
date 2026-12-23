@@ -1,7 +1,7 @@
 ---
 id: B-217
 title: "The sample on a real iPhone, at 120 Hz"
-status: open
+status: wip
 priority: P0
 size: M
 stage: stage-7-smooth
