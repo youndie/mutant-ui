@@ -65,6 +65,8 @@ files. Desktop tests only, and slow — a few files of a recent fix take hours; 
 <frames.csv> [visits] [headless|chrome|safari|android|windows|iphone|open]`, `scripts/sim-bench.sh motion <log> [visits]`,
 `scripts/iphone-bench.sh motion <log> [visits]`, `scripts/device-bench.sh motion <frames.csv> [visits]`. Safari on the iPhone
 measures the published site, by `https`: from plain `http` Safari runs without its JIT (B-252).
+`node scripts/gpu-programs.mjs` tells which GPU programs Chrome links inside a gesture of it (B-227): none may; a new kind of
+drawing is added to `ProgramWarmUp`'s steps.
 
 **Builds run on this Mac, not on the Linux box** (research D12). The project is not in
 `mutagen sync list`, and references and goldens are a claim about the rasteriser that recorded them.
