@@ -1,0 +1,39 @@
+# 2026-12-23-jvm-frames.csv
+#   host jvm
+#   commit 1c508864
+#   machine Mac OS X 27.0.1 aarch64, 8 cores
+#   jvm OpenJDK 64-Bit Server VM 25.0.4.1+1-b635.79
+#   display 1440x900 at 60 Hz, window 1280x814, render METAL
+#   interval from one frame callback to the next, on the event thread; a frame handed to Skia's render thread in time and shown late is not seen
+#   collector the collectors' own count of stopped time, whole milliseconds
+#   visits 3, 221 s
+#   T 16.67 ms, 60.0 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 3 of 3
+
+gesture                   counted  longest p50            p95            max  missed          first  work p50    p95  stopped  verdict
+Blank                          11   18.7 (1 T)     41.0 (2 T)     41.0 (2 T)  0.13 %     19.0 (1 T)       0.2    1.0      3.1  the floor: holds
+PressAndRelease                 8   19.3 (1 T)     30.8 (2 T)     30.8 (2 T)  0.18 %     21.1 (1 T)       0.3    4.5      1.2  held
+Pour                            5   18.7 (1 T)     19.3 (1 T)     19.3 (1 T)  0.00 %     18.2 (1 T)       0.5    2.1      2.2  held
+Melt                            8   18.7 (1 T)     34.5 (2 T)     34.5 (2 T)  0.20 %     23.7 (1 T)       0.5    3.4      5.2  held
+Slide                           8   18.7 (1 T)     25.6 (2 T)     25.6 (2 T)  0.18 %     18.7 (1 T)       0.5    4.4      3.0  held
+Venom                           8   25.3 (2 T)     51.5 (3 T)     51.5 (3 T)  2.00 %     56.9 (3 T)       0.8   13.0      2.9  not held: over 2 T in more than 5 %, missed over 2 %
+Tabs                            5   19.2 (1 T)     36.1 (2 T)     36.1 (2 T)  0.32 %     18.7 (1 T)       0.4    2.6      0.6  held
+Carousel                        5   20.6 (1 T)     25.0 (2 T)     25.0 (2 T)  0.29 %     26.3 (2 T)       0.4    3.6      1.6  held
+CardTunesInAndOut               5   18.8 (1 T)     30.4 (2 T)     30.4 (2 T)  0.66 %     39.5 (2 T)       0.4    2.8      2.2  held
+PullToRefresh                   5   18.7 (1 T)     46.3 (3 T)     46.3 (3 T)  0.30 %     27.0 (2 T)       0.9    6.3      8.6  not held: over 2 T in more than 5 %
+ScrollAndFling                  5   24.4 (1 T)     27.4 (2 T)     27.4 (2 T)  0.58 %     18.7 (1 T)       0.4    9.0      2.6  held
+Menu                            5   18.7 (1 T)     21.5 (1 T)     21.5 (1 T)  0.00 %     48.3 (3 T)       0.4    4.9      2.2  held
+Tooltip                         5   19.4 (1 T)     24.5 (1 T)     24.5 (1 T)  0.00 %     31.9 (2 T)       0.5    2.6      3.6  held
+Snackbar                        5   18.7 (1 T)     18.9 (1 T)     18.9 (1 T)  0.00 %     26.0 (2 T)       0.4    2.1      1.4  held
+ScreenChange                    5   26.2 (2 T)     35.4 (2 T)     35.4 (2 T)  1.25 %     18.6 (1 T)       0.3    7.0      7.0  held
+Sheet                           5   22.4 (1 T)    103.7 (6 T)    103.7 (6 T)  0.64 %    107.1 (6 T)       0.3    5.4      6.2  not held: over 2 T in more than 5 %, over 3 T, first run over 3 T
+SheetDragged                    5   19.2 (1 T)     23.4 (1 T)     23.4 (1 T)  0.00 %     18.6 (1 T)       0.8    4.6      8.8  held
+Drawer                          5   21.2 (1 T)     48.5 (3 T)     48.5 (3 T)  0.63 %     59.1 (4 T)       0.3    3.1      2.2  not held: over 2 T in more than 5 %, first run over 3 T
+DrawerDragged                   5   18.7 (1 T)     18.7 (1 T)     18.7 (1 T)  0.00 %     18.2 (1 T)       0.8    3.3      6.0  held
+Dialog                          5   18.7 (1 T)     18.8 (1 T)     18.8 (1 T)  0.00 %     39.0 (2 T)       0.4    2.8      0.0  held
+KeyframeLossUnderAScroll        5   18.7 (1 T)     22.8 (1 T)     22.8 (1 T)  0.00 %     23.5 (1 T)       0.4    4.7      4.0  held
+Late                            3   25.7 (2 T)     26.1 (2 T)     26.1 (2 T)  1.57 %     26.1 (2 T)       0.2    0.9      0.0  the control: missed, as it must be
+
+longest: a gesture's longest interval, ms, as whole T; first: the longest of the first runs; work: the main
+thread's, ms a frame; stopped: by the collector, ms a gesture
+NOT A CELL of D27's matrix: 1 process(es) of 3, 20 kind(s) under 60 counted gestures
