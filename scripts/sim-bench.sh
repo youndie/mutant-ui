@@ -53,7 +53,7 @@ case "${1:-}" in
     install
     mkdir -p "$(dirname "$log")"
     {
-      echo "# host: $(sysctl -n machdep.cpu.brand_string), macOS $(sw_vers -productVersion); simulator $(xcrun simctl list devices | grep -m1 -F "    $SIM (" | sed 's/^ *//')"
+      echo "# host: $(sysctl -n machdep.cpu.brand_string), macOS $(sw_vers -productVersion); simulator $(xcrun simctl list devices | grep -m1 -F -e "    $SIM (" -e "($SIM)" | sed 's/^ *//')"
       echo "# runtime: $(xcrun simctl list runtimes | grep -m1 iOS | sed 's/^ *//')"
       echo "# commit $(commit); binary sha256 $(shasum -a 256 "$APP/MutantSample" | cut -c1-16)"
     } > "$log"
