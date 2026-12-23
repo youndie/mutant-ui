@@ -1,0 +1,21 @@
+host: MacBook Air M1, macOS 27.0.1; iPhone 17 simulator, iOS 27.0, a release test binary; commit e0bdb35c plus the spike; 2026-12-23
+the machine was not quiet: a new simulator indexes itself for minutes after its first boot. Two runs, on two new simulators
+source: logs/b-230/ScratchJoinCostTest.kt.txt, cost()
+
+q2 cost, grid wider by 0 cells: a frame [512, 640, 640] us, a body's first [3259, 3296, 2850] us
+q2 cost, grid wider by 17 cells: a frame [630, 614, 727] us, a body's first [4640, 5065, 5080] us
+q2 cost, grid wider by 28 cells: a frame [878, 1088, 908] us, a body's first [6323, 6354, 6305] us
+q3 round 1 | two own frames, fields and lines 1343 us | pair moving apart (lines only) 319 us | pair moving joined 562 us | five in a row 1530 us | control: pair joined + 200 us 721 us
+q3 round 2 | two own frames, fields and lines 1241 us | pair moving apart (lines only) 282 us | pair moving joined 490 us | five in a row 1666 us | control: pair joined + 200 us 721 us
+q3 round 3 | two own frames, fields and lines 1286 us | pair moving apart (lines only) 286 us | pair moving joined 485 us | five in a row 1581 us | control: pair joined + 200 us 673 us
+q3 round 4 | two own frames, fields and lines 1361 us | pair moving apart (lines only) 308 us | pair moving joined 538 us | five in a row 1754 us | control: pair joined + 200 us 751 us
+q3 round 5 | two own frames, fields and lines 1222 us | pair moving apart (lines only) 284 us | pair moving joined 494 us | five in a row 1539 us | control: pair joined + 200 us 781 us
+
+q2 cost, grid wider by 0 cells: a frame [1410, 1262, 1338] us, a body's first [4755, 4521, 4711] us
+q2 cost, grid wider by 17 cells: a frame [2678, 2249, 1242] us, a body's first [5898, 5993, 5224] us
+q2 cost, grid wider by 28 cells: a frame [730, 731, 822] us, a body's first [5990, 8315, 6180] us
+q3 round 1 | two own frames, fields and lines 1234 us | pair moving apart (lines only) 264 us | pair moving joined 480 us | five in a row 1544 us | control: pair joined + 200 us 697 us
+q3 round 2 | two own frames, fields and lines 1329 us | pair moving apart (lines only) 293 us | pair moving joined 517 us | five in a row 1737 us | control: pair joined + 200 us 716 us
+q3 round 3 | two own frames, fields and lines 1101 us | pair moving apart (lines only) 266 us | pair moving joined 474 us | five in a row 1431 us | control: pair joined + 200 us 657 us
+q3 round 4 | two own frames, fields and lines 1185 us | pair moving apart (lines only) 260 us | pair moving joined 466 us | five in a row 1495 us | control: pair joined + 200 us 660 us
+q3 round 5 | two own frames, fields and lines 1079 us | pair moving apart (lines only) 251 us | pair moving joined 465 us | five in a row 1514 us | control: pair joined + 200 us 623 us

@@ -1,0 +1,298 @@
+package io.github.youndie.mutant.gen
+
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+
+/** A body's frame at its place: what stands at (x, y) of the scene is the field's (x - dx, y - dy). */
+internal class Placed(val g: Instance, val field: DistanceField, var dx: Double, var dy: Double)
+
+private fun clampTo(v: Double, lo: Double, hi: Double) = if (v < lo) lo else if (v > hi) hi else v
+
+/** The field at (x, y) of its own coordinates: between its nodes, and past its edge the edge's value carried on by the rounded box. */
+internal fun Placed.at(x: Double, y: Double): Double {
+    val f = field
+    val gx = (x - f.x0) / f.step + f.pad
+    val gy = (y - f.y0) / f.step + f.pad
+    val cx = clampTo(gx, 0.0, f.nx - 1.0)
+    val cy = clampTo(gy, 0.0, f.ny - 1.0)
+    val i = min(cx.toInt(), f.nx - 2)
+    val j = min(cy.toInt(), f.ny - 2)
+    val u = cx - i
+    val v = cy - j
+    val o = j * f.nx + i
+    val w = f.values
+    val top = w[o] + (w[o + 1] - w[o]) * u
+    val bottom = w[o + f.nx] + (w[o + f.nx + 1] - w[o + f.nx]) * u
+    val here = top + (bottom - top) * v
+    if (cx == gx && cy == gy) return here
+    val el = g.slot
+    val ex = f.x0 + (cx - f.pad) * f.step - el.ox
+    val ey = f.y0 + (cy - f.pad) * f.step - el.oy
+    return here + roundedRectDistance(g, x - el.ox, y - el.oy) - roundedRectDistance(g, ex, ey)
+}
+
+/** Lines of one march, smoothed as `pathOf` smooths, in tenths: per line a start, then quadratics. Reused. */
+internal class Lines {
+    var data = IntArray(4096)
+    var starts = IntArray(64)
+    var closed = BooleanArray(64)
+    var count = 0
+    var size = 0
+
+    fun clear() { count = 0; size = 0 }
+
+    fun begin(isClosed: Boolean) {
+        if (count + 1 >= starts.size) { starts = starts.copyOf(starts.size * 2); closed = closed.copyOf(starts.size) }
+        starts[count] = size
+        closed[count] = isClosed
+        count++
+        starts[count] = size
+    }
+
+    fun put(x: Double, y: Double) {
+        if (size + 2 > data.size) data = data.copyOf(data.size * 2)
+        data[size] = GenPath.toTenths(x)
+        data[size + 1] = GenPath.toTenths(y)
+        size += 2
+        starts[count] = size
+    }
+}
+
+internal class Piece { val fill = Lines(); val stroke = Lines(); val highlight = Lines(); val around = Lines(); var joined = false }
+
+/** The join on each body's own grid. Its buffers are kept, so after the first frames nothing is made. */
+internal class Joiner {
+    private var capped = FloatArray(0)
+    private var side = FloatArray(0)
+    private var edge = IntArray(0)
+    private var px = FloatArray(0)
+    private var py = FloatArray(0)
+    private var nb = IntArray(0)
+    private var seen = BooleanArray(0)
+    private var kx = DoubleArray(0)
+    private var ky = DoubleArray(0)
+    private var ks = DoubleArray(0)
+    private var ox = FloatArray(0)
+    private var oy = FloatArray(0)
+    private var np = 0
+
+    /** 0 keeps every point of the march: two grids are compared by their points before the near ones are dropped. */
+    var thin = 1.0
+
+    private var nx = 0
+    private var ny = 0
+    private var x0 = 0.0
+    private var y0 = 0.0
+    private var s = 0.0
+
+    private fun room(n: Int) {
+        if (capped.size >= n) return
+        val m = n + n / 4
+        capped = FloatArray(m); side = FloatArray(m); edge = IntArray(m * 2)
+        px = FloatArray(m); py = FloatArray(m); nb = IntArray(m * 2); seen = BooleanArray(m)
+        kx = DoubleArray(m); ky = DoubleArray(m); ks = DoubleArray(m); ox = FloatArray(m); oy = FloatArray(m)
+    }
+
+    fun piece(me: Placed, other: Placed, k: Double, out: Piece) { one[0] = other; piece(me, one, k, out) }
+    private val one = arrayOf<Placed?>(null)
+
+    /** [me]'s part of the body it makes with [others] into [out], on [me]'s own grid. */
+    fun piece(me: Placed, others: Array<Placed?>, k: Double, out: Piece) {
+        val f = me.field
+        val cap = k / 4 + 2
+        s = f.step
+        nx = f.nx; ny = f.ny
+        x0 = f.x0 - f.pad * s; y0 = f.y0 - f.pad * s
+        val n = nx * ny
+        room(n)
+        f.values.copyInto(capped, 0, 0, n)
+        side.fill(-99f, 0, n)
+        var any = false
+        for (other in others) {
+            if (other == null || other === me) continue
+            val oel = other.g.slot
+            val reach = k + 12
+            val i0 = max(0, ceil((other.dx + oel.ox - me.dx - reach - x0) / s).toInt())
+            val i1 = min(nx - 1, floor((other.dx + oel.ox + oel.w - me.dx + reach - x0) / s).toInt())
+            val j0 = max(0, ceil((other.dy + oel.oy - me.dy - reach - y0) / s).toInt())
+            val j1 = min(ny - 1, floor((other.dy + oel.oy + oel.h + oel.over - me.dy + reach - y0) / s).toInt())
+            for (j in j0..j1) {
+                val y = y0 + j * s
+                for (i in i0..i1) {
+                    val o = j * nx + i
+                    val a = f.values[o]
+                    // Past this band no line of this body's can be: deeper in, the join only deepens it; further out it is the other's.
+                    if (a <= -8) continue
+                    if (a > cap + 2) { side[o] = 99f; continue }
+                    val b = other.at(x0 + i * s + me.dx - other.dx, y + me.dy - other.dy)
+                    side[o] = max(side[o], (a - b).toFloat())
+                    val was = capped[o].toDouble()
+                    if (b - was < k) {
+                        any = true
+                        capped[o] = max(smoothMin(was, b, k), a - cap).toFloat()
+                    }
+                }
+            }
+        }
+        out.joined = any
+        val el = me.g.slot
+        march(capped, 0.0, 0, 0)
+        emit(out.fill, .9, 5.0, capped, 0.0, false)
+        // Where the cap ends the fill the point is the other's, so this body's outline is the fill's line, cut at the dividing one.
+        emit(out.stroke, .9, 5.0, capped, 0.0, any)
+        march(capped, -3.4, ceil((el.r + 19) / s).toInt() + f.pad, floor((el.h + 7) / s).toInt() + f.pad)
+        emit(out.highlight, 1.1, 0.0, capped, -3.4, false)
+        // The rows skipped there are where a neighbour's highlight looks, so for it the line is marched whole.
+        out.around.clear()
+        if (any) { march(capped, -3.4, 0, 0); emit(out.around, 1.1, 0.0, capped, -3.4, false) }
+    }
+
+    private fun point(k: Int, a: Double, b: Double, iso: Double, ax: Int, ay: Int, bx: Int, by: Int): Int {
+        val id0 = edge[k]
+        if (id0 != 0) return id0 - 1
+        val t = (a - iso) / (a - b)
+        val id = np++
+        px[id] = (x0 + (ax + (bx - ax) * t) * s).toFloat()
+        py[id] = (y0 + (ay + (by - ay) * t) * s).toFloat()
+        nb[2 * id] = -1; nb[2 * id + 1] = -1
+        edge[k] = id + 1
+        return id
+    }
+
+    private fun link(p: Int, q: Int) {
+        if (nb[2 * p] < 0) nb[2 * p] = q else nb[2 * p + 1] = q
+        if (nb[2 * q] < 0) nb[2 * q] = p else nb[2 * q + 1] = p
+    }
+
+    private fun march(f: FloatArray, iso: Double, skipFrom: Int, skipTo: Int) {
+        edge.fill(0, 0, nx * ny * 2)
+        np = 0
+        val level = iso.toFloat()
+        for (j in 0 until ny - 1) {
+            if (j >= skipFrom && j < skipTo) continue
+            for (i in 0 until nx - 1) {
+                val o = j * nx + i
+                val sa = f[o] < level; val sb = f[o + 1] < level; val sd = f[o + nx] < level; val sc = f[o + nx + 1] < level
+                if (sa == sb && sb == sc && sc == sd) continue
+                val a = f[o].toDouble(); val b = f[o + 1].toDouble(); val c = f[o + nx + 1].toDouble(); val d = f[o + nx].toDouble()
+                val low = (a + b + c + d) / 4 < iso
+                val cs = (if (sa) 8 else 0) or (if (sb) 4 else 0) or (if (sc) 2 else 0) or (if (sd) 1 else 0)
+                // The points in the order `march` makes them: where a line is walked from decides which close points are dropped.
+                fun t() = point(o * 2, a, b, iso, i, j, i + 1, j)
+                fun r() = point((o + 1) * 2 + 1, b, c, iso, i + 1, j, i + 1, j + 1)
+                fun m() = point((o + nx) * 2, d, c, iso, i, j + 1, i + 1, j + 1)
+                fun l() = point(o * 2 + 1, a, d, iso, i, j, i, j + 1)
+                when (cs) {
+                    1, 14 -> link(l(), m())
+                    2, 13 -> link(m(), r())
+                    3, 12 -> link(l(), r())
+                    4, 11 -> link(t(), r())
+                    6, 9 -> link(t(), m())
+                    7, 8 -> link(l(), t())
+                    5 -> if (low) { link(l(), t()); link(m(), r()) } else { link(t(), r()); link(l(), m()) }
+                    else -> if (low) { link(t(), r()); link(l(), m()) } else { link(l(), t()); link(m(), r()) }
+                }
+            }
+        }
+    }
+
+    /** [side] between the nodes: below 0 where the point is this body's. */
+    private fun sideAt(x: Double, y: Double): Double {
+        val gx = clampTo((x - x0) / s, 0.0, nx - 1.0)
+        val gy = clampTo((y - y0) / s, 0.0, ny - 1.0)
+        val i = min(gx.toInt(), nx - 2); val j = min(gy.toInt(), ny - 2)
+        val u = gx - i; val v = gy - j
+        val o = j * nx + i
+        val top = side[o] + (side[o + 1] - side[o]) * u
+        val bottom = side[o + nx] + (side[o + nx + 1] - side[o + nx]) * u
+        return top + (bottom - top) * v
+    }
+
+    private fun emit(out: Lines, minStep: Double, minHole: Double, f: FloatArray, iso: Double, cut: Boolean) {
+        out.clear()
+        seen.fill(false, 0, np)
+        for (pass in 0 until 2) {
+            for (q in 0 until np) {
+                if (seen[q] || (pass == 0 && nb[2 * q + 1] >= 0)) continue
+                var m = 0
+                var prev = -1
+                var cur = q
+                while (cur >= 0 && !seen[cur]) {
+                    seen[cur] = true
+                    ox[m] = px[cur]; oy[m] = py[cur]; m++
+                    val n0 = nb[2 * cur]; val n1 = nb[2 * cur + 1]
+                    val nxt = if (n0 != prev) n0 else n1
+                    prev = cur; cur = nxt
+                }
+                if (m > 2) line(out, m, minStep, minHole, f, iso, cut, pass == 1)
+            }
+        }
+    }
+
+    private fun line(out: Lines, m: Int, minStep: Double, minHole: Double, f: FloatArray, iso: Double, cut: Boolean, whole: Boolean) {
+        if (minHole != 0.0) {
+            var sx = 0.0; var sy = 0.0; var xa = 1e9; var xb = -1e9; var ya = 1e9; var yb = -1e9
+            for (i in 0 until m) {
+                val x = ox[i].toDouble(); val y = oy[i].toDouble()
+                sx += x; sy += y
+                xa = min(xa, x); xb = max(xb, x); ya = min(ya, y); yb = max(yb, y)
+            }
+            val ci = clampTo(floor((sx / m - x0) / s + .5), 0.0, nx - 1.0).toInt()
+            val cj = clampTo(floor((sy / m - y0) / s + .5), 0.0, ny - 1.0).toInt()
+            if (f[cj * nx + ci] > iso && min(xb - xa, yb - ya) < minHole) return
+        }
+        var n = 0
+        for (i in 0 until m) {
+            val x = ox[i].toDouble(); val y = oy[i].toDouble()
+            if (n == 0 || abs(x - kx[n - 1]) + abs(y - ky[n - 1]) > minStep * thin) { kx[n] = x; ky[n] = y; n++ }
+        }
+        if (n < 3) return
+        var cutAt = -1
+        if (cut) {
+            for (i in 0 until n) ks[i] = sideAt(kx[i], ky[i])
+            for (i in 0 until n) if (ks[i] > 0) cutAt = i
+            if (cutAt < 0 && !whole) cutAt = -2
+        }
+        if (cutAt == -1) {
+            out.begin(true)
+            out.put((kx[n - 1] + kx[0]) / 2, (ky[n - 1] + ky[0]) / 2)
+            for (i in 0 until n) {
+                val q = if (i + 1 == n) 0 else i + 1
+                out.put(kx[i], ky[i]); out.put((kx[i] + kx[q]) / 2, (ky[i] + ky[q]) / 2)
+            }
+            return
+        }
+        // Round the line from a point of the other's: each run of this body's own points, smoothed as the whole line is, its
+        // ends on the dividing line.
+        val from = if (cutAt < 0) 0 else cutAt
+        val steps = if (whole) n else n - 1
+        var open = false
+        for (r in 0 until steps) {
+            val i = (from + r) % n
+            val q = (from + r + 1) % n
+            val si = ks[i]; val sq = ks[q]
+            val mx = (kx[i] + kx[q]) / 2; val my = (ky[i] + ky[q]) / 2
+            if (si <= 0 && !open) { out.begin(false); out.put(kx[i], ky[i]); open = true }
+            if (si <= 0 && sq <= 0) {
+                out.put(kx[i], ky[i]); out.put(mx, my)
+            } else if (si > 0 && sq <= 0) {
+                val t = si / (si - sq)
+                val ex = kx[i] + (kx[q] - kx[i]) * t; val ey = ky[i] + (ky[q] - ky[i]) * t
+                out.begin(false); out.put(ex, ey); open = true
+                if (t < .5) { out.put((ex + mx) / 2, (ey + my) / 2); out.put(mx, my) }
+            } else if (si <= 0) {
+                val t = si / (si - sq)
+                val ex = kx[i] + (kx[q] - kx[i]) * t; val ey = ky[i] + (ky[q] - ky[i]) * t
+                if (t < .5) {
+                    out.put(kx[i], ky[i]); out.put(ex, ey)
+                } else {
+                    out.put(kx[i], ky[i]); out.put(mx, my); out.put((ex + mx) / 2, (ey + my) / 2); out.put(ex, ey)
+                }
+                open = false
+            }
+        }
+    }
+}

@@ -1,0 +1,205 @@
+package io.github.youndie.mutant.surface
+
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import io.github.youndie.mutant.gen.*
+import kotlin.math.*
+import kotlin.test.Test
+
+internal val GROUND = Color(0xFF0A0B14)
+internal val FILL = Color(0xFFB6FF1A)
+internal val INK = Color(0xFF05060A)
+internal val HL = Color.White
+internal const val OW = 2.5f
+
+internal class Pair2(val name: String, val a: Instance, val b: Instance, val ca: FieldCache, val cb: FieldCache)
+
+internal fun slot(w: Double, h: Double, r: Double, over: Double) =
+    Slot(ox = 0.0, oy = 0.0, w = w, h = h, r = r, over = over, dripShare = .5, wobble = 1.0, round = false, calm = 1.0,
+        dead = false, marks = true, edge = true, textZone = doubleArrayOf(-99.0, -99.0, 0.0, 0.0), cleanZone = doubleArrayOf(0.0, 0.0, 0.0, 0.0))
+
+internal val gen = MutantGenerator("tape")
+internal fun pairs(): List<Pair2> {
+    val s = listOf(slot(120.0, 48.0, 14.0, 14.0), slot(56.0, 48.0, 20.0, 14.0), slot(160.0, 72.0, 16.0, 14.0), slot(80.0, 32.0, 12.0, 10.0))
+    return (0 until 8).map { i ->
+        val a = gen.instance(s[i % 4], "j/$i/a"); val b = gen.instance(s[(i + 1 + i / 4) % 4], "j/$i/b")
+        Pair2("$i", a, b, FieldCache().also { it.pad = 28 }, FieldCache().also { it.pad = 28 })
+    }
+}
+
+private fun Path.add(l: Lines) {
+    rewind(); fillType = PathFillType.EvenOdd
+    for (q in 0 until l.count) {
+        var i = l.starts[q]; val e = l.starts[q + 1]
+        moveTo(l.data[i] / 10f, l.data[i + 1] / 10f); i += 2
+        while (i + 3 < e) { quadraticTo(l.data[i] / 10f, l.data[i + 1] / 10f, l.data[i + 2] / 10f, l.data[i + 3] / 10f); i += 4 }
+        if (l.closed[q]) close()
+    }
+}
+
+internal class Paths3 { val fill = Path(); val stroke = Path(); val hl = Path(); val around = Path()
+    fun of(p: Piece): Paths3 { fill.add(p.fill); stroke.add(p.stroke); hl.add(p.highlight); around.add(p.around); return this } }
+
+private fun clips(g: Instance) = Path().apply {
+    val el = g.slot; val ox = el.ox.toFloat(); val oy = el.oy.toFloat(); val w = el.w.toFloat(); val h = el.h.toFloat(); val r = el.r.toFloat(); val over = el.over.toFloat()
+    addRect(Rect(ox - 6, oy + h + .5f, ox + w + 6, oy + h + .5f + over + 30)); addRect(Rect(ox - 4, oy - 6, ox - 4 + r + 13, oy - 6 + r + 10))
+}
+
+internal val VIEW = Rect(-110f, -110f, 290f, 230f)
+internal fun picture(density: Float, draw: DrawScope.() -> Unit): IntArray {
+    val w = (VIEW.width * density).toInt(); val h = (VIEW.height * density).toInt()
+    val img = ImageBitmap(w, h)
+    CanvasDrawScope().draw(Density(density), LayoutDirection.Ltr, Canvas(img), Size(w.toFloat(), h.toFloat())) {
+        drawRect(GROUND)
+        scale(density, androidx.compose.ui.geometry.Offset.Zero) { translate(-VIEW.left, -VIEW.top) { draw() } }
+    }
+    val px = IntArray(w * h); img.readPixels(px); return px
+}
+
+internal fun DrawScope.bodies(list: List<Pair<Placed, Paths3>>) {
+    fun each(f: DrawScope.(Placed, Paths3) -> Unit) = list.forEach { (p, q) -> translate(p.dx.toFloat(), p.dy.toFloat()) { f(p, q) } }
+    each { _, q -> drawPath(q.fill, FILL) }
+    // Under each body's clip the highlight of the whole joined body, or a piece's own end shows as a second line.
+    each { p, mine ->
+        clipPath(clips(p.g)) {
+            translate(-p.dx.toFloat(), -p.dy.toFloat()) {
+                each { _, q -> drawPath(if (q === mine) q.hl else q.around, HL) }
+                each { _, q -> translate(1.5f, 1.5f) { drawPath(if (q === mine) q.hl else q.around, FILL) } }
+            }
+        }
+    }
+    each { _, q -> drawPath(q.stroke, INK, style = Stroke(OW, join = StrokeJoin.Round, cap = StrokeCap.Round)) }
+}
+
+internal class Diff(val worst: Int, val over32: Int, val widest: Int)
+/** Worst channel difference, pixels over 32, and the side of the largest square all over 32; [mask] keeps pixels. */
+internal fun diff(a: IntArray, b: IntArray, w: Int, keep: (Int, Int) -> Boolean = { _, _ -> true }): Diff {
+    var worst = 0; var n = 0; var big = 0
+    var up = IntArray(w); var row = IntArray(w)
+    for (i in a.indices) {
+        val x = i % w
+        if (x == 0) { val t = up; up = row; row = t }
+        val d = if (a[i] == b[i] || !keep(x, i / w)) 0 else maxOf(abs((a[i] shr 16 and 255) - (b[i] shr 16 and 255)), abs((a[i] shr 8 and 255) - (b[i] shr 8 and 255)), abs((a[i] and 255) - (b[i] and 255)))
+        worst = max(worst, d)
+        row[x] = if (d > 32) { n++; if (x == 0 || i < w) 1 else 1 + min(row[x - 1], min(up[x], up[x - 1])) } else 0
+        big = max(big, row[x])
+    }
+    return Diff(worst, n, big)
+}
+
+internal fun save(name: String, density: Float, px: IntArray) {
+    val w = (VIEW.width * density).toInt()
+    val im = java.awt.image.BufferedImage(w, px.size / w, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+    im.setRGB(0, 0, w, px.size / w, px, 0, w)
+    javax.imageio.ImageIO.write(im, "png", java.io.File("build/scratch-join/$name.png").also { it.parentFile.mkdirs() })
+}
+
+/** [shots] cropped to [box], laid column by column, [cols] columns. */
+internal fun sheet(name: String, density: Float, shots: List<IntArray>, cols: Int, box: IntArray) {
+    val w = (VIEW.width * density).toInt(); val cw = box[2] - box[0]; val ch = box[3] - box[1]; val rows = (shots.size + cols - 1) / cols
+    val im = java.awt.image.BufferedImage(cw * cols, ch * rows, java.awt.image.BufferedImage.TYPE_INT_RGB)
+    shots.forEachIndexed { q, px -> for (y in 0 until ch) for (x in 0 until cw) im.setRGB(q / rows * cw + x, q % rows * ch + y, px[(box[1] + y) * w + box[0] + x]) }
+    javax.imageio.ImageIO.write(im, "png", java.io.File("build/scratch-join/$name.png").also { it.parentFile.mkdirs() })
+}
+
+class ScratchJoinPixelsTest {
+    init { androidx.compose.ui.ImageComposeScene(8, 8) {}.let { it.render(); it.close() } }
+    private val sides = listOf("right" to (1 to 0), "below" to (0 to 1), "left" to (-1 to 0), "above" to (0 to -1), "corner" to (1 to 1))
+    private fun place(p: Pair2, dir: Pair<Int, Int>, gap: Double): Pair<Double, Double> {
+        val a = p.a.slot; val b = p.b.slot
+        val dx = when (dir.first) { 1 -> a.w + gap; -1 -> -b.w - gap; else -> 17.3 }
+        val dy = when (dir.second) { 1 -> a.h + gap + (if (dir.first == 0) 6 else 0); -1 -> -b.h - gap - 6; else -> 5.4 }
+        return dx + .37 to dy + .21
+    }
+
+    /** The first probe's join: both fields read on one grid of their own. The control. */
+    private fun shared(a: Placed, b: Placed, k: Double): DistanceField {
+        val s = .9; val x0 = -100.0; val y0 = -100.0; val nx = 430; val ny = 360
+        val f = FloatArray(nx * ny)
+        for (j in 0 until ny) for (i in 0 until nx) { val x = x0 + i * s; val y = y0 + j * s
+            f[j * nx + i] = smoothMin(a.at(x - a.dx, y - a.dy), b.at(x - b.dx, y - b.dy), k).toFloat() }
+        return DistanceField(f, nx, ny, x0, y0, s)
+    }
+
+    private val steps = arrayOf(emptyList<IntArray>())
+    @Test fun questionOne() {
+        val j = Joiner()
+        val t = 5000.0
+        for (density in (System.getenv("DENS") ?: "1,2.625").split(",").map { it.toFloat() }) {
+            val w = (VIEW.width * density).toInt()
+            var control = 0; var apart = 0; var kit = 0; var stepWorst = 0; var stepSq = 0; var stepAt = ""; var joins = 0; val big = ArrayList<String>(); var openLines = 0
+            val meet = HashMap<Double, MutableList<Double>>()
+            for (p in pairs()) {
+                repeat(5) { gen.frame(p.a, p.ca, it * 125.0); gen.frame(p.b, p.cb, it * 125.0) }
+                val fa = gen.frame(p.a, p.ca, t); val fb = gen.frame(p.b, p.cb, t)
+                val a = Placed(p.a, fa.field, 0.0, 0.0); val b = Placed(p.b, fb.field, 0.0, 0.0)
+                val far = Placed(p.b, fb.field, 9999.0, 0.0)
+                val alonePiece = Piece().also { j.piece(a, far, 16.0, it) }
+                val alone = picture(density) { bodies(listOf(a to Paths3().of(alonePiece))) }
+                // The kit's own path of the same frame: the spike's march draws what the kit draws.
+                val own = picture(density) {
+                    val c = fa.contour.toPath(); val h = fa.highlight.toPath()
+                    drawPath(c, FILL); clipPath(clips(p.a)) { drawPath(h, HL); translate(1.5f, 1.5f) { drawPath(h, FILL) } }
+                    drawPath(c, INK, style = Stroke(OW, join = StrokeJoin.Round))
+                }
+                kit = max(kit, diff(alone, own, w).worst)
+                for ((name, dir) in sides) for (k in listOf(16.0, 24.0)) {
+                    val pa = Piece(); val pb = Piece()
+                    fun at(gap: Double): IntArray {
+                        val (dx, dy) = place(p, dir, gap); b.dx = dx; b.dy = dy
+                        j.piece(a, b, k, pa); j.piece(b, a, k, pb)
+                        return picture(density) { bodies(listOf(a to Paths3().of(pa))) }
+                    }
+                    val out = at(k + 24); apart = max(apart, diff(out, alone, w).worst)
+                    if (density == 1f && name == "right") {
+                        val (dx, dy) = place(p, dir, k + 24); b.dx = dx; b.dy = dy
+                        val sh = smoothPath(march(shared(a, b, k), 0.0), .9, 5.0).toPath()
+                        val bb = Rect(-20f, -20f, (p.a.slot.w + 14).toFloat(), 110f)
+                        val s1 = picture(density) { clipRect(bb.left, bb.top, bb.right, bb.bottom) { drawPath(sh, FILL); drawPath(sh, INK, style = Stroke(OW, join = StrokeJoin.Round)) } }
+                        val c = fa.contour.toPath()
+                        val s2 = picture(density) { clipRect(bb.left, bb.top, bb.right, bb.bottom) { drawPath(c, FILL); drawPath(c, INK, style = Stroke(OW, join = StrokeJoin.Round)) } }
+                        control = max(control, diff(s1, s2, w).worst)
+                    }
+                    // The approach, in quarter-dp steps, the standing body alone, until an outline is cut.
+                    var gap = k + 12
+                    var last = at(gap)
+                    var met = Double.NaN
+                    while (gap > -6) {
+                        gap -= .25
+                        val now = at(gap)
+                        val cut = (0 until pa.stroke.count).any { !pa.stroke.closed[it] }
+                        if (cut) { met = gap; joins++; break }
+                        val d = diff(last, now, w)
+                        if (d.widest > 3 * density) big += "${p.name}/$name/k${k.toInt()}@$gap"
+                        if (d.widest > stepSq && density > 2) steps[0] = listOf(last, now)
+                        if (d.worst > stepWorst) { stepWorst = d.worst; stepAt = "${p.name}/$name/k$k/gap $gap" }
+                        stepSq = max(stepSq, d.widest)
+                        last = now
+                    }
+                    if (!met.isNaN()) meet.getOrPut(k) { ArrayList() } += met
+                }
+            }
+            if (density > 2) sheet("step", density, steps[0], 1, intArrayOf(230, 230, 800, 560))
+            println("SCRATCH q1 density=$density | control, shared grid out of reach: $control | the spike's march against the kit's: $kit | joined out of reach against alone: $apart | a 0.25 dp step before they meet: worst $stepWorst levels at $stepAt, largest square over 32: $stepSq px | steps with a square over 3 dp: ${big.size} in ${big.map { it.substringBefore("@") }.toSet().size} approaches | pairs that met: $joins of 80; gap at which they met: " +
+                meet.entries.sortedBy { it.key }.joinToString { (k, v) -> "k$k ${v.min()}..${v.max()} median ${v.sorted()[v.size / 2]}" })
+        }
+    }
+
+    @Test fun pictures() {
+        val j = Joiner(); val density = 2.625f
+        val p = pairs()[0]
+        repeat(5) { gen.frame(p.a, p.ca, it * 125.0); gen.frame(p.b, p.cb, it * 125.0) }
+        val shots = ArrayList<IntArray>()
+        val a = Placed(p.a, gen.frame(p.a, p.ca, 5000.0).field, 0.0, 0.0); val b = Placed(p.b, gen.frame(p.b, p.cb, 5000.0).field, 0.0, 0.0)
+        for (k in listOf(16.0, 24.0)) for (gap in listOf(20.0, 14.0, 12.0, 11.0, 10.0, 8.0, 4.0, 0.0)) {
+            val (dx, dy) = place(p, 1 to 0, gap); b.dx = dx; b.dy = dy
+            val pa = Piece(); val pb = Piece(); j.piece(a, b, k, pa); j.piece(b, a, k, pb)
+            shots += picture(density) { bodies(listOf(a to Paths3().of(pa), b to Paths3().of(pb))) }
+        }
+        sheet("sheet", density, shots, 2, intArrayOf(230, 230, 900, 500))
+    }
+}
