@@ -1,7 +1,7 @@
 ---
 id: B-230
 title: "Two bodies as one field: how surfaces join and part, a spike"
-status: open
+status: wip
 priority: P0
 size: M
 stage: stage-8-morph
