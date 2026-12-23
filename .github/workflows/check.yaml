@@ -49,8 +49,13 @@ jobs:
   # The code gate (B-01): the one target a contributor runs, unsplit, on macOS. The screenshot and
   # parity suite to come photographs components, and its goldens are a claim about the rasteriser
   # that recorded them (research D12). A green `check` says nothing visual about Android, iOS or wasm.
+  #
+  # Paused on pushes and pull requests since 2026-12-23, for a time: GitHub had no macOS runner to give, and the job was
+  # cancelled after 15 minutes in the queue, unstarted. Until it is back, `./gradlew check` is run on a Mac before a
+  # merge, and `publish.yaml` still runs it on main before it publishes. By hand: `gh workflow run check.yaml --ref
+  # <branch>`. To bring it back, give it the `check` job's `if`.
   gradle:
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7

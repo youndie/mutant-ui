@@ -111,7 +111,8 @@ or any Material artefact; and its generator package does not depend on Compose.
   `iosSimulatorArm64`, `wasmJs` (browser, with an executable binary).
 - `./gradlew check` is the code gate: tests on every target, ktlint, the ABI dump. A change to the
   public API is recorded with `./gradlew updateKotlinAbi` in the same commit.
-- Built on the Mac (research D12); CI's `gradle` job runs the same `check` on `macos-latest`.
+- Built on the Mac (research D12); CI's `gradle` job runs the same `check` on `macos-latest`, only by hand since
+  2026-12-23, while macOS runners are short; `publish` runs it on every push to `main`.
 - `local.properties` with `sdk.dir` is needed in every checkout (git-ignored); without it Gradle
   stops at `compileAndroidMain` with "SDK location not found".
 
