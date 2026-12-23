@@ -1,7 +1,7 @@
 ---
 id: B-227
 title: "GPU programs compile before the gesture that needs them"
-status: open
+status: wip
 priority: P1
 size: M
 stage: stage-7-smooth
