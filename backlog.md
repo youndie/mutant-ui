@@ -70,12 +70,12 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (38)
+## Open (37)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
 | [B-216](docs/backlog/B-216-one-motion-bench-for-every-host.md) `[ ]` | One motion bench that runs every gesture on every host | P0 | L | B-245 |
-| [B-217](docs/backlog/B-217-the-sample-on-a-real-iphone.md) `[ ]` | The sample on a real iPhone, at 120 Hz | P0 | M | - |
+| [B-217](docs/backlog/B-217-the-sample-on-a-real-iphone.md) `[?]` | The sample on a real iPhone, at 120 Hz | P0 | M | - |
 | [B-218](docs/backlog/B-218-the-browser-bench-in-safari-and-on-windows.md) `[ ]` | The browser bench in Safari and in Chrome on Windows | P0 | M | B-216 |
 | [B-219](docs/backlog/B-219-the-baseline-on-every-platform.md) `[ ]` | The motion baseline on every platform | P0 | M | B-216, B-217, B-218 |
 | [B-230](docs/backlog/B-230-two-bodies-as-one-field.md) `[ ]` | Two bodies as one field: how surfaces join and part, a spike | P0 | M | - |
@@ -110,10 +110,9 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-238](docs/backlog/B-238-components-that-morph.md) `[ ]` | The kit's own components take the morph | P2 | L | B-235, B-236, B-237 |
 | [B-248](docs/backlog/B-248-refreshing-again-under-the-pill.md) `[ ]` | Refreshing again while the pill stands grows the tongue out of it | P2 | S | B-228 |
 | [B-251](docs/backlog/B-251-a-new-instance-does-not-step-back.md) `[ ]` | In the browser a body's next instance does not step back a tick | P2 | S | B-228 |
-| [B-139](docs/backlog/B-139-the-sample-under-the-status-bar-on-ios.md) `[ ]` | The sample under the status bar on iOS | P3 | S | - |
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 
-## Closed (213)
+## Closed (214)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -255,6 +254,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-136](docs/backlog/B-136-the-tape-band-on-every-frame.md) `[x]` - The Tape's band and head noise move on every frame
 - [B-137](docs/backlog/B-137-mosaic-past-the-contour.md) `[x]` - The edge mosaic's blocks past the body's contour, as an experiment
 - [B-138](docs/backlog/B-138-a-round-on-every-platform.md) `[x]` - A round of frame measurements on every platform
+- [B-139](docs/backlog/B-139-the-sample-under-the-status-bar-on-ios.md) `[x]` - The sample under the status bar on iOS
 - [B-140](docs/backlog/B-140-components-page-in-a-phones-chrome.md) `[x]` - The resting Components page in a phone's Chrome falls to 16 frames a second
 - [B-141](docs/backlog/B-141-the-tape-draws-in-a-layer-of-its-own.md) `[x]` - The Tape draws in a layer of its own
 - [B-142](docs/backlog/B-142-a-stall-every-nine-seconds-on-the-components-page.md) `[x]` - A stall every nine seconds on the resting Components page

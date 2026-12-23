@@ -82,7 +82,7 @@ Targets: desktop (JVM), Android, iOS (arm64 and the arm64 simulator) and wasm in
 | Desktop | `./gradlew :sample:run` | 60 frames a second on the resting Components page, 2.8 ms of work a frame ([B-138](docs/backlog/B-138-a-round-on-every-platform.md)) |
 | Browser | [the site](https://youndie.github.io/mutant-ui/), or `./gradlew :sample:wasmJsBrowserDistribution` and serve its output | 59 f/s in Chrome on a Mac. On a Pixel 6a about 50 f/s at 7–8 ms ([B-141](docs/backlog/B-141-the-tape-draws-in-a-layer-of-its-own.md)), but one second in nine drops to 8–20 f/s while a keyframe loss runs ([B-145](docs/backlog/B-145-the-keyframe-losss-steps-off-the-slow-path.md): a faster loss was measured and did not hold, so the stall stays) |
 | Android | `bench-android` (a measuring host, not a sample) | 60 f/s natively on a Pixel 6a for ten cards ([B-138](docs/backlog/B-138-a-round-on-every-platform.md)) |
-| iOS | `scripts/sim-bench.sh bundle`, then `scripts/sim-bench.sh show` (the simulator; no Xcode project) | 57 f/s on the Components page in the simulator, a Mac's numbers, not a phone's ([B-138](docs/backlog/B-138-a-round-on-every-platform.md)); the sample sits under the status bar ([B-139](docs/backlog/B-139-the-sample-under-the-status-bar-on-ios.md), open) |
+| iOS | `scripts/sim-bench.sh bundle`, then `scripts/sim-bench.sh show` (the simulator; no Xcode project) | 57 f/s on the Components page in the simulator, a Mac's numbers, not a phone's ([B-138](docs/backlog/B-138-a-round-on-every-platform.md)). `scripts/iphone-bench.sh` is for a real iPhone and has not met one yet ([B-217](docs/backlog/B-217-the-sample-on-a-real-iphone.md)) |
 
 ## How it is kept honest
 

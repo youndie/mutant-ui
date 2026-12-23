@@ -1,7 +1,7 @@
 ---
 id: B-139
 title: "The sample under the status bar on iOS"
-status: open
+status: done
 priority: P3
 size: S
 stage: stage-6-later
@@ -22,3 +22,11 @@ and in the browser, where the insets are zero, and the iOS host (`sample/src/ios
 - AC: a simulator screenshot of the Components and the Demo page with nothing under the status bar or the home
   indicator; the bench mode unchanged (it measures the whole window).
 - Anchors: `sample/src/iosMain/kotlin/io/github/youndie/mutant/sample/Main.kt`
+
+## Result, 2026-12-23
+
+Done with [B-217](B-217-the-sample-on-a-real-iphone.md), as decided: the host pads by `WindowInsets.safeDrawing` over the
+page's colour, in the theme the sample's own switch picks. Looked at on the iPhone 17 simulator, iOS 27.0: nothing of the
+Components or the Demo page under the status bar, the island or the home indicator, at the top of the page. Under the
+padding the page is cut by a straight edge as it scrolls, and the Tape ends there too. The bench still measures the whole
+window. No golden moved: the pages did not change.

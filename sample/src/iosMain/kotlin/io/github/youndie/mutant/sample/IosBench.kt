@@ -30,6 +30,11 @@ import io.github.youndie.mutant.theme.MutantTheme
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.delay
 import platform.Foundation.NSHomeDirectory
+import platform.Foundation.NSProcessInfo
+import platform.Foundation.NSProcessInfoThermalState
+import platform.Foundation.lowPowerModeEnabled
+import platform.Foundation.thermalState
+import platform.UIKit.UIScreen
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 import platform.posix.fclose
@@ -38,8 +43,8 @@ import platform.posix.fputs
 import kotlin.time.TimeSource
 
 /**
- * B-138: what a frame costs on iOS, per scene, in the simulator — the Mac's CPU and GPU through it, never a phone's. Per
- * frame: the interval between two frames' starts (this bench's own frame callback) and *work*, from that callback to
+ * B-138: what a frame costs on iOS, per scene: in the simulator the Mac's CPU and GPU through it, on a phone (B-217) the
+ * phone's own. Per frame: the interval between two frames' starts (this bench's own frame callback) and *work*, from that callback to
  * the end of the main thread's whole frame: a block put on the main queue at the frame's start runs only once the
  * display link's callback, which composes, lays out, draws and encodes the frame, has returned. Scenes rotate each round;
  * round 1 and each scene's first second are not counted. The summary goes to stdout, every frame into the app's
@@ -62,6 +67,7 @@ internal fun IosBench(
     var current by remember { mutableStateOf<Pair<Int, Scene>?>(null) }
     LaunchedEffect(Unit) {
         println("B-138 iOS bench: rounds $rounds, scene ${sceneMs}ms, settle ${SETTLE_MS}ms, control ${CONTROL_MS}ms")
+        println("before: ${host()}")
         for (round in 1..rounds) {
             for (scene in scenes) {
                 current = round to scene
@@ -75,6 +81,8 @@ internal fun IosBench(
         }
         current = null
         recorder.summary(scenes, rounds)
+        println("after: ${host()}")
+        recorder.pace()?.let { println(it) }
         recorder.writeFrames()
         println("DONE")
     }
@@ -91,6 +99,20 @@ internal fun IosBench(
     ) {
         current?.let { (round, scene) -> key(round, scene) { SceneContent(scene) } }
     }
+}
+
+/** B-217: the screen's rate, and the two things that hold a phone under it. */
+private fun host(): String {
+    val process = NSProcessInfo.processInfo
+    val heat =
+        when (process.thermalState) {
+            NSProcessInfoThermalState.NSProcessInfoThermalStateNominal -> "nominal"
+            NSProcessInfoThermalState.NSProcessInfoThermalStateFair -> "fair"
+            NSProcessInfoThermalState.NSProcessInfoThermalStateSerious -> "serious"
+            else -> "critical"
+        }
+    return "screen up to ${UIScreen.mainScreen.maximumFramesPerSecond} Hz, heat $heat, " +
+        "low power mode ${if (process.lowPowerModeEnabled) "on" else "off"}"
 }
 
 private const val SETTLE_MS = 1_000L
@@ -278,6 +300,15 @@ private class Recorder(
         for (s in scenes) println("${s.name} | ${row(frames.filter { it.scene == s && it.round > 1 }, rounds - 1)}")
     }
 
+    /** B-217: the display link's own interval, read where nothing is drawn that could hold it back. */
+    fun pace(): String? {
+        val blank =
+            frames.filter { it.scene == Scene.Blank && it.round > 1 && it.intervalNs > 0 }.map { it.intervalNs / 1e6 }
+        if (blank.isEmpty()) return null
+        val p50 = q(blank.sorted(), .5)
+        return "display link on Blank: ${hundredths(p50)} ms, ${fmt(1000 / p50)} Hz"
+    }
+
     private fun row(
         mine: List<Frame>,
         roundsPooled: Int = 1,
@@ -311,5 +342,7 @@ private fun q(
     sorted: List<Double>,
     p: Double,
 ): Double = if (sorted.isEmpty()) Double.NaN else sorted[((sorted.size - 1) * p).toInt()]
+
+private fun hundredths(v: Double): String = ((v * 100).toLong() / 100.0).toString()
 
 private fun fmt(v: Double): String = if (v.isNaN()) "-" else ((v * 10).toLong() / 10.0).toString()

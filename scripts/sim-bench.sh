@@ -3,7 +3,7 @@
 # signed ad hoc, installed into a simulator and launched. Its numbers are the Mac's through the simulator, not a phone's.
 #
 #   scripts/sim-bench.sh bundle                          build the release executable and bundle it
-#   scripts/sim-bench.sh show                            install and open the sample as a user sees it
+#   scripts/sim-bench.sh show [Demo]                     install and open the sample as a user sees it, on that page
 #   scripts/sim-bench.sh run <log> [rounds] [scene-ms] [Scene,Scene]
 #                                                        install, run the frame bench, its stdout into <log>, frames.csv beside
 #
@@ -13,35 +13,9 @@ set -euo pipefail
 SIM="${SIM:-iPhone 17}"
 ID=io.github.youndie.mutant.sample
 APP=sample/build/ios-sim/MutantSample.app
-BIN=sample/build/bin/iosSimulatorArm64/releaseExecutable/sample.kexe
 
 bundle() {
-  ./gradlew -q :sample:linkReleaseExecutableIosSimulatorArm64 :mutant-core:iosSimulatorArm64ProcessResources
-  rm -rf "$APP"
-  mkdir -p "$APP"
-  cp "$BIN" "$APP/MutantSample"
-  # Compose reads the bundled fonts from <bundle>/compose-resources/composeResources, as its Xcode integration lays them out.
-  local res=mutant-core/build/processedResources/iosSimulatorArm64/main/composeResources
-  [ -d "$res/io.github.youndie.mutant.resources/font" ] || { echo "no fonts in $res" >&2; exit 1; }
-  mkdir -p "$APP/compose-resources"
-  cp -R "$res" "$APP/compose-resources/"
-  cat > "$APP/Info.plist" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-  <key>CFBundleExecutable</key><string>MutantSample</string>
-  <key>CFBundleIdentifier</key><string>$ID</string>
-  <key>CFBundleName</key><string>mutant-ui</string>
-  <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.1</string>
-  <key>CFBundleVersion</key><string>1</string>
-  <key>CFBundleSupportedPlatforms</key><array><string>iPhoneSimulator</string></array>
-  <key>MinimumOSVersion</key><string>16.0</string>
-  <key>UIDeviceFamily</key><array><integer>1</integer></array>
-  <key>UILaunchScreen</key><dict/>
-  <key>CADisableMinimumFrameDurationOnPhone</key><true/>
-</dict></plist>
-PLIST
+  scripts/ios-bundle.sh iosSimulatorArm64 "$APP" "$ID"
   codesign --force --sign - "$APP" >/dev/null
 }
 
@@ -64,7 +38,7 @@ case "${1:-}" in
     ;;
   show)
     install
-    xcrun simctl launch --terminate-running-process "$SIM" "$ID"
+    xcrun simctl launch --terminate-running-process "$SIM" "$ID" ${2:+-page "$2"}
     ;;
   run)
     log="$2"
