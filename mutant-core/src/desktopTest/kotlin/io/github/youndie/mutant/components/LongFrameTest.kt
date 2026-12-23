@@ -54,7 +54,9 @@ class LongFrameTest {
             Kind("a press") { on ->
                 val source = remember { MutableInteractionSource() }
                 LaunchedEffect(on) { if (on) source.emit(PressInteraction.Press(Offset(40f, 20f))) }
-                MutantCard(Modifier.width(200.dp), key = "press", interactionSource = source) { MutantCardTitle("№3") }
+                MutantCard(Modifier.width(200.dp), onClick = {}, key = "press", interactionSource = source) {
+                    MutantCardTitle("№3")
+                }
             },
             Kind("chip pour") { on -> MutantChip("Шум", on, {}) },
             Kind("switch") { on -> MutantSwitch(on, {}, label = "Чистый сигнал") },
@@ -101,7 +103,7 @@ class LongFrameTest {
                 }
             },
             // The one movement on Compose's own animation.
-            Kind("carousel", press = Offset(330f, 70f)) { _ ->
+            Kind("carousel", press = Offset(380f, 80f)) { _ ->
                 MutantCarousel(
                     List(3) { MutantCarouselItem("Кассета $it", "Сторона A") },
                     Modifier.width(400.dp),
@@ -121,6 +123,7 @@ class LongFrameTest {
         count: Int,
         longAt: Int = -1,
         longMs: Long = 16,
+        start: Boolean = true,
     ): List<List<Int>> {
         var on by mutableStateOf(false)
         val scene =
@@ -151,8 +154,8 @@ class LongFrameTest {
             }
             repeat(24) { scene.render(now + 16_000_000L * (it + 1)) }
             now += 16_000_000L * 24
-            on = true
-            kind.press?.let {
+            on = start
+            kind.press?.takeIf { start }?.let {
                 scene.sendPointerEvent(PointerEventType.Press, it, type = PointerType.Touch)
                 scene.sendPointerEvent(PointerEventType.Release, it, type = PointerType.Touch)
             }
@@ -166,7 +169,9 @@ class LongFrameTest {
         val wrong = ArrayList<String>()
         for (kind in kinds) {
             val asked = frames(kind, longAt + 8, longAt, 50)
-            assertTrue(asked.distinct().size > 1, "${kind.name}: nothing moves, so nothing is told")
+            // Against the same frames with nothing started: a body boils at rest too.
+            val rest = frames(kind, longAt + 8, longAt, 50, start = false)
+            if (asked.last() == rest.last()) wrong += "${kind.name}: nothing moves, so nothing is told"
             for (ms in listOf(100L, 300L, 1_000L)) {
                 val got = frames(kind, longAt + 8, longAt, ms)
                 for (i in asked.indices) {

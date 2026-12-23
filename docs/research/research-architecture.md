@@ -456,6 +456,11 @@ A kit clock, provided once per screen, drives every body: rest at 125 ms ticks (
 component reads system time ([B-07](../backlog/B-07-kit-clock.md)). Only visible instances
 animate.
 
+**A frame moves it by 50 ms at most** ([B-221](../backlog/B-221-a-long-frame-does-not-eat-a-motion.md), 2026-12-23), where
+the engine lets it move a second (§1.2). The frame that composes a movement is the long one, and the engine's step carried
+the movement to its end in it. A departure: after a stall a movement is late, not cut, and below 20 frames a second the kit
+runs slower than the wall clock.
+
 ### D7. Reduce motion is the handoff's pause, a property of the theme
 
 The clock stops, damage stays, toggles switch instantly (§1.7). **Deviation from the brief**, which
