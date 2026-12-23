@@ -48,7 +48,7 @@ D27's matrix; the late frame was called missed in every run.
 | Where | GPU | T | Blank page | Held, of 20 |
 |---|---|---|---|---|
 | Safari 27.0, M1 | Apple GPU | 16.66 ms | holds | 17; not pull to refresh, sheet, sheet dragged |
-| Safari 27.2, iPhone 17 | Apple GPU | 17 ms, by a clock of 1 ms | holds | none: a frame each 54 ms ([B-252](B-252-safari-on-an-iphone-draws-eighteen-frames-a-second.md)) |
+| Safari 27.2, iPhone 17 | Apple GPU | 17 ms, by a clock of 1 ms | holds | void: by plain `http`, so without the JIT ([B-252](B-252-safari-on-an-iphone-draws-eighteen-frames-a-second.md)) |
 | Chrome 159, Windows 11 | Intel Graphics, Direct3D 11 | 4.17 ms, 240 Hz | **does not hold** | void |
 | Chrome 159, Pixel 6a | Mali-G78, OpenGL ES | 16.60 ms | holds | 15; not press, venom, sheet dragged, drawer, drawer dragged |
 | Chrome 159, M1, a window | M1 by Metal | 16.66 ms | holds | 20 |

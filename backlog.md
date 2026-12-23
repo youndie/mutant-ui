@@ -75,7 +75,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
 | [B-219](docs/backlog/B-219-the-baseline-on-every-platform.md) `[ ]` | The motion baseline on every platform | P0 | M | B-216, B-217, B-218 |
-| [B-252](docs/backlog/B-252-safari-on-an-iphone-draws-eighteen-frames-a-second.md) `[ ]` | Safari on an iPhone holds the display's pace | P0 | M | - |
+| [B-252](docs/backlog/B-252-safari-on-an-iphone-draws-eighteen-frames-a-second.md) `[~]` | Safari on an iPhone holds the display's pace | P0 | M | - |
 | [B-151](docs/backlog/B-151-a-real-screen-under-a-finger.md) `[~]` | A real screen under a finger: tabs and scroll on the phone | P1 | L | - |
 | [B-222](docs/backlog/B-222-moves-without-recomposition.md) `[ ]` | A moving sheet, drawer, dialog, snackbar and slider do not recompose | P1 | M | - |
 | [B-223](docs/backlog/B-223-a-hot-and-a-pouring-body-by-the-shader.md) `[ ]` | A pressed, pouring, sliding or hovered body stays on the shader | P1 | L | B-219 |

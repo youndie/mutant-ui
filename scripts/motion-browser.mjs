@@ -10,16 +10,19 @@
 // android   Chrome on the phone attached over adb, a tab of its own; the screen is to stay on
 // windows   Chrome on the Windows machine WINDOWS names to ssh (winpc by default), in a window of its own on the desktop of
 //           whoever is signed in there, on a fresh profile; leave it in front
-// iphone    Safari on the iPhone connected to this Mac (DEVICE, if there are several), unlocked, on this network
-// open      prints the address and waits: any browser on this network; served to the whole network, as for iphone
+// iphone    Safari on the iPhone connected to this Mac (DEVICE, if there are several), unlocked, on this network. It opens the
+//           published site, or SITE, another https address of a build: Safari runs a page of plain http without its JIT, and
+//           what it measures then is not the kit (B-252). At the end the page brings its frames here
+// open      prints the address and waits: any browser on this network but Safari, by plain http, served to the whole network
 //
-// Needs `./gradlew :sample:wasmJsBrowserDistribution` first. Read the file with `python3 scripts/motion-summary.py`.
+// Needs `./gradlew :sample:wasmJsBrowserDistribution` first, but for iphone. Read the file with `python3 scripts/motion-summary.py`.
 import { execFileSync, spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { networkInterfaces, tmpdir } from 'node:os';
 import { dirname, extname, join, resolve, sep } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { tempChromeProfile } from './chrome-profile.mjs';
 
 const [out, visitsArg, where = 'headless'] = process.argv.slice(2);
@@ -28,9 +31,10 @@ if (!out || !['headless', 'chrome', 'safari', 'android', 'windows', 'iphone', 'o
 }
 const visits = +(visitsArg ?? 11);
 const DIST = resolve(process.env.DIST ?? 'sample/build/dist/wasmJs/productionExecutable');
+const SITE = process.env.SITE ?? 'https://youndie.github.io/mutant-ui/';
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const ADB = process.env.ADB ?? `${process.env.HOME}/Library/Android/sdk/platform-tools/adb`;
-if (!existsSync(join(DIST, 'index.html'))) throw new Error(`no build at ${DIST}: run :sample:wasmJsBrowserDistribution`);
+if (where !== 'iphone' && !existsSync(join(DIST, 'index.html'))) throw new Error(`no build at ${DIST}: run :sample:wasmJsBrowserDistribution`);
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm',
   '.css': 'text/css', '.ttf': 'font/ttf', '.png': 'image/png', '.json': 'application/json' };
@@ -44,8 +48,16 @@ const server = createServer(async (req, res) => {
     res.writeHead(204).end();
     if (path === '/say') console.log(text);
     if (path === '/frames') arrived(text);
+    if (path === '/back') arrived(gunzipSync(Buffer.from(text, 'base64')).toString('utf8'));
     return;
   }
+  if (path === '/back') {
+    // The frames came in the address, after its #, which the browser keeps to itself: this page hands them over.
+    res.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><script>
+      fetch('back', { method: 'POST', body: location.hash.slice(1) }).then(() => location.replace('about:blank'));</script>`);
+    return;
+  }
+  if (where === 'iphone') { res.writeHead(404).end(); return; }
   const file = join(DIST, path === '/' ? 'index.html' : path);
   if (!file.startsWith(DIST + sep) || !existsSync(file) || statSync(file).isDirectory()) { res.writeHead(404).end(); return; }
   // Isolated from other origins, a page's performance.now() steps by 5 µs; otherwise by 100 µs, and Safari's by 1 ms.
@@ -131,7 +143,8 @@ if (where === 'headless' || where === 'chrome') {
 } else if (where === 'windows') {
   profile = onWindows(at('127.0.0.1'));
 } else if (where === 'iphone') {
-  sh('xcrun', 'devicectl', 'device', 'process', 'launch', '--device', iphone(), '--payload-url', at(near[0]), 'com.apple.mobilesafari');
+  sh('xcrun', 'devicectl', 'device', 'process', 'launch', '--device', iphone(), '--terminate-existing', '--payload-url',
+    `${SITE}?scene=Motion&visits=${visits}&back=${near[0]}:${port}`, 'com.apple.mobilesafari');
 } else {
   console.log(`open ${near.map(at).join(' or ')}`);
 }
@@ -149,9 +162,18 @@ if (!text) {
   console.error(`no frames within ${limit / 1000} s`);
   process.exit(1);
 }
-const build = readdirSync(DIST).filter(f => f.endsWith('.wasm')).sort()
-  .map(f => createHash('sha256').update(readFileSync(join(DIST, f))).digest('hex').slice(0, 12)).join(' ');
+const hash = bytes => createHash('sha256').update(bytes).digest('hex').slice(0, 12);
+
+/** The site's build: what it serves, and since when; which commit that is, it does not say. */
+async function published() {
+  const script = await fetch(new URL('sample.js', SITE));
+  const names = [...new Set((await script.text()).match(/[0-9a-f]{20}\.wasm/g))].sort();
+  const parts = await Promise.all(names.map(async f => hash(Buffer.from(await (await fetch(new URL(f, SITE))).arrayBuffer()))));
+  return `# site ${SITE} of ${script.headers.get('last-modified')}, wasm ${parts.join(' ')}, browser ${where}`;
+}
 const dirty = sh('git', 'status', '--porcelain', '--', 'sample', 'mutant-core') ? '-dirty' : '';
 mkdirSync(dirname(resolve(out)), { recursive: true });
-writeFileSync(out, `# commit ${sh('git', 'rev-parse', '--short', 'HEAD')}${dirty}, wasm ${build}, browser ${where}\n${text}`);
+const built = () => readdirSync(DIST).filter(f => f.endsWith('.wasm')).sort().map(f => hash(readFileSync(join(DIST, f)))).join(' ');
+writeFileSync(out, `${where === 'iphone' ? await published()
+  : `# commit ${sh('git', 'rev-parse', '--short', 'HEAD')}${dirty}, wasm ${built()}, browser ${where}`}\n${text}`);
 console.log(`frames: ${out}`);
