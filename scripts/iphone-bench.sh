@@ -8,6 +8,8 @@
 #   scripts/iphone-bench.sh run <log> [rounds] [scene-ms] [Scene,Scene]
 #                                                        build, install, run the frame bench: its stdout into <log>,
 #                                                        frames.csv beside
+#   scripts/iphone-bench.sh motion <log> [visits]        likewise the motion bench (B-216); read its frames.csv with
+#                                                        scripts/motion-summary.py
 #
 # DEVICE=<name or udid> picks the phone; the only one connected by default. It has to be unlocked.
 # TEAM=<id> picks the signing team; the only one with a development certificate on this Mac by default.
@@ -177,10 +179,14 @@ case "${1:-}" in
     xcrun devicectl device install app --device "$phone" "$APP" > /dev/null
     xcrun devicectl device process launch --device "$phone" --terminate-existing "$ID" ${2:+-page "$2"}
     ;;
-  run)
+  run|motion)
     log="${2:?a log to write}"
-    args=(-bench YES -rounds "${3:-6}" -sceneMs "${4:-10000}")
-    [ -n "${5:-}" ] && args+=(-scenes "$5")
+    if [ "$1" = motion ]; then
+      args=(-motion YES -visits "${3:-11}")
+    else
+      args=(-bench YES -rounds "${3:-6}" -sceneMs "${4:-10000}")
+      [ -n "${5:-}" ] && args+=(-scenes "$5")
+    fi
     phone="$(device)"
     bundle "$(team)"
     xcrun devicectl device install app --device "$phone" "$APP" > /dev/null
@@ -211,7 +217,7 @@ PY
     tail -16 "$log"
     ;;
   *)
-    sed -n 2,21p "$0"
+    sed -n 2,23p "$0"
     exit 2
     ;;
 esac

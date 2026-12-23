@@ -18,6 +18,10 @@ here has measured it.
 - **The decision.** The page carries its own recorder and posts its frames back to the script's server, so a browser is
   only asked to open an address: `open -a Safari` on the Mac, an address on the local network typed on the iPhone,
   Chrome over SSH on Windows. The CDP scripts stay for profiles.
+- **There already**, from [B-216](B-216-one-motion-bench-for-every-host.md): the page records and posts its frames by itself, and
+  `scripts/motion-browser.mjs` serves it, opens Chrome or Safari on this Mac or Chrome on a phone over `adb`, or prints
+  the address for any other browser on the network (`open`). Only headless Chrome has been run. The log has no GPU string and
+  no visibility yet.
 - **What the kit's browser code assumes of Chrome**, to be read in Safari first: `scheduler.postTask` at `background`
   priority, with a `MessageChannel` where there is none (`AheadDispatcher`), so there a body's builds may compete with the
   frame; long-animation-frame entries in the recorder; `RGB_565` textures of the body's shader.

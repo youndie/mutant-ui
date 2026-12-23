@@ -1,0 +1,19 @@
+# host: Apple M1, macOS 27.0.1; simulator mutant-tmp-216 (F1AF255F-7FEC-4211-8D4F-215B05077557) (Booted) 
+# runtime: iOS 27.0 (27.0 - 24A5390f) - com.apple.CoreSimulator.SimRuntime.iOS-27-0
+# commit 1c508864-dirty; binary sha256 a3cea828f9b488fe
+2026-12-23 17:36:50.827 MutantSample[87692:32841928] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x1051acc00>.
+2026-12-23 17:36:52.938 MutantSample[87692:32841928] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x1051acc00>.
+2026-12-23 17:36:54.454 MutantSample[87692:32841928] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x1051acc00>.
+2026-12-23 17:36:57.202 MutantSample[87692:32841928] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x1051acc00>.
+visit 1 of 3, 73 s, 49 gestures
+2026-12-23 17:38:04.610 MutantSample[87692:32841928] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x1051acc00>.
+2026-12-23 17:38:06.716 MutantSample[87692:32841928] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x1051acc00>.
+2026-12-23 17:38:08.222 MutantSample[87692:32841928] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x1051acc00>.
+2026-12-23 17:38:10.954 MutantSample[87692:32841928] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x1051acc00>.
+visit 2 of 3, 147 s, 98 gestures
+2026-12-23 17:39:18.390 MutantSample[87692:32841928] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x1051acc00>.
+2026-12-23 17:39:20.495 MutantSample[87692:32841928] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x1051acc00>.
+2026-12-23 17:39:22.007 MutantSample[87692:32841928] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x1051acc00>.
+2026-12-23 17:39:24.773 MutantSample[87692:32841928] Unbalanced calls to begin/end appearance transitions for <Sampleandroidx.compose.ui.scene.ComposeLayersViewController22: 0x1051acc00>.
+visit 3 of 3, 221 s, 147 gestures
+DONE

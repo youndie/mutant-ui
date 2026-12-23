@@ -13,6 +13,10 @@ kotlin {
     // A sample, not a library: sborka's explicit API mode guards a published surface it does not have.
     explicitApi = org.jetbrains.kotlin.gradle.dsl.ExplicitApiMode.Disabled
 
+    // B-216: the motion bench reaches Compose's internal way from a modifier to its root (`SkikoTouches.kt`), and the
+    // compiler warns of every such suppression. Every other warning still fails the build.
+    compilerOptions { freeCompilerArgs.add("-Xwarning-level=ERROR_SUPPRESSION:disabled") }
+
     jvm("desktop")
 
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
@@ -49,23 +53,32 @@ compose.desktop.application {
     nativeDistributions { packageName = "mutant-ui" }
 }
 
+// Measurements in a real window, run by hand; not part of check. Both open it on top of the screen for minutes.
 // B-72: `./gradlew :sample:frameBench --args="$(git rev-parse --short HEAD) $PWD/logs/b-72/<date>"`, stdout beside
-// frames.csv. Opens the sample on top for about ten minutes; not part of check.
-tasks.register<JavaExec>("frameBench") {
-    group = "verification"
-    description = "Measures the sample's frame in a real window, per scene; not part of check."
-    mainClass = "io.github.youndie.mutant.sample.bench.FrameBenchKt"
-    val test =
-        kotlin.targets
-            .getByName("desktop")
-            .compilations
-            .getByName("test")
-    classpath = test.output.allOutputs + test.runtimeDependencyFiles!!
-    dependsOn(test.compileAllTaskName)
-    notCompatibleWithConfigurationCache("a measurement, run by hand")
-    // `-Pjfr=<file>`: a sampling profile of the run. The recording holds the process's environment, so it stays out of
-    // the repository; only the samples' aggregate is kept.
-    providers.gradleProperty("jfr").orNull?.let { jvmArgs("-XX:StartFlightRecording=filename=$it,settings=profile") }
+// frames.csv: the sample at rest, per scene.
+// B-216: `./gradlew :sample:motionBench --args="$(git rev-parse --short HEAD) $PWD/<frames.csv> [visits]"`: every gesture.
+for ((name, measures) in mapOf(
+    "frameBench" to "the sample's frame, per scene",
+    "motionBench" to "every gesture's frames",
+)) {
+    tasks.register<JavaExec>(name) {
+        group = "verification"
+        description = "Measures $measures, in a real window; not part of check."
+        mainClass = "io.github.youndie.mutant.sample.bench.${name.replaceFirstChar { it.uppercase() }}Kt"
+        val test =
+            kotlin.targets
+                .getByName("desktop")
+                .compilations
+                .getByName("test")
+        classpath = test.output.allOutputs + test.runtimeDependencyFiles!!
+        dependsOn(test.compileAllTaskName)
+        notCompatibleWithConfigurationCache("a measurement, run by hand")
+        // `-Pjfr=<file>`: a sampling profile of the run. The recording holds the process's environment, so it stays out of
+        // the repository; only the samples' aggregate is kept.
+        providers.gradleProperty("jfr").orNull?.let {
+            jvmArgs("-XX:StartFlightRecording=filename=$it,settings=profile")
+        }
+    }
 }
 
 // B-71: a test task is never taken from the build cache. Under `allTests` and `check`, Kotlin lets a test task

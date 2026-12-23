@@ -70,11 +70,10 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (35)
+## Open (34)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-216](docs/backlog/B-216-one-motion-bench-for-every-host.md) `[ ]` | One motion bench that runs every gesture on every host | P0 | L | B-245 |
 | [B-217](docs/backlog/B-217-the-sample-on-a-real-iphone.md) `[?]` | The sample on a real iPhone, at 120 Hz | P0 | M | - |
 | [B-218](docs/backlog/B-218-the-browser-bench-in-safari-and-on-windows.md) `[ ]` | The browser bench in Safari and in Chrome on Windows | P0 | M | B-216 |
 | [B-219](docs/backlog/B-219-the-baseline-on-every-platform.md) `[ ]` | The motion baseline on every platform | P0 | M | B-216, B-217, B-218 |
@@ -110,7 +109,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-251](docs/backlog/B-251-a-new-instance-does-not-step-back.md) `[ ]` | In the browser a body's next instance does not step back a tick | P2 | S | B-228 |
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 
-## Closed (216)
+## Closed (217)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -345,6 +344,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 **Every gesture on every host of B-245's matrix holds its bar, and the continuity gate is green**
 
+- [B-216](docs/backlog/B-216-one-motion-bench-for-every-host.md) `[x]` - One motion bench that runs every gesture on every host
 - [B-220](docs/backlog/B-220-a-release-shows-the-picture-before-the-press.md) `[x]` - In the browser, a released body steps back to its picture from before the press
 - [B-221](docs/backlog/B-221-a-long-frame-does-not-eat-a-motion.md) `[x]` - A long frame does not eat a motion
 - [B-228](docs/backlog/B-228-the-continuity-gate.md) `[x]` - A gate that fails when anything drawn jumps, flicks or comes from nowhere
