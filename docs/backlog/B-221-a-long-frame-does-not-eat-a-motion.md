@@ -1,7 +1,7 @@
 ---
 id: B-221
 title: "A long frame does not eat a motion"
-status: open
+status: done
 priority: P0
 size: S
 stage: stage-7-smooth
@@ -33,3 +33,19 @@ is a jump at any frame rate the rest of the motion keeps.
   - the departure from the engine's 1000 ms is a line in the research document
 - Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/clock/MutantClock.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/components/MutantCarousel.kt`
+
+## Result, 2026-12-23
+
+- **The clock's cap is 50 ms** (`MutantClock.MAX_STEP_MS`), before `speed`, for the Tape's time too. The engine's is 1000;
+  the departure is in research D6 and `MutantClockTest` holds the engine's step below 50.
+- **The carousel keeps Compose's `tween`**, run on `SteadyFrameClock`: Compose's frames with the same cap. Its fling after
+  a drag is the pager's own and is not capped, as a gesture's end.
+- **Tests**, `LongFrameTest`: 19 kinds of movement on frames given by hand, one of 100, 300 or 1000 ms right after the start
+  or in the middle. From it on each draws, to the pixel, what it draws where the frame took 50 ms. Each kind is also
+  compared with itself unstarted, as a body boils at rest: the first version pressed beside the carousel's card and
+  sent the press to a card that did not listen, and passed. A body appearing shows both mosaics after a first frame of
+  300 ms.
+- With the engine's cap back all three tests fail, on every kind their messages reached before they were cut; with the
+  carousel on Compose's own frames its two fail, 23 000–33 000 pixels off.
+- **Not in the test**: the tooltip, the keyframe loss, a release and a drag's settle. They read the same clock.
+- **What it costs**: under 20 frames a second movements last longer than their numbers say. Not looked at on a device.
