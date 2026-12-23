@@ -1,0 +1,224 @@
+package io.github.youndie.mutant.gen
+
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/**
+ * B-231: bodies near each other as one shape. The bodies are moved past each other in quarter-dp steps, and what is asked
+ * is what an eye would see: that nothing leaps, no web shuts, the ink has no gap, and a body nobody is near is its own.
+ */
+class FieldJoinTest {
+    private fun pair(
+        i: Int,
+        k: Double,
+    ) = listOf(
+        JoinScene.body(JoinScene.slots[i % 4], "j/$i/a", k, 5000.0 + i * 700),
+        JoinScene.body(JoinScene.slots[(i + 1 + i / 4) % 4], "j/$i/b", k, 5000.0 + i * 700),
+    )
+
+    @Test
+    fun `a body that may join is drawn as one that never does while nobody is near`() {
+        for ((i, slot) in JoinScene.slots.withIndex()) {
+            val g = JoinScene.gen.instance(slot, "l/$i")
+            val own = JoinScene.gen.frame(g, FieldCache(), 5000.0)
+            val able = JoinScene.body(slot, "l/$i", 16.0)
+            assertEquals(own.contour.toSvg(), able.frame.contour.toSvg())
+            assertEquals(own.highlight.toSvg(), able.frame.highlight.toSvg())
+            assertEquals(null, own.field.layers, "a body with no group keeps no layers")
+            val far = JoinScene.body(slot, "l/$i/far", 16.0).also { it.dx = slot.w + 60 }
+            assertFalse(FieldJoin().join(listOf(able, far), 0, 16.0, JoinedBody()))
+        }
+    }
+
+    @Test
+    fun `no line leaps as bodies come together from the sides`() = approach(JoinScene.sides.take(4), 0, 16.0)
+
+    @Test
+    fun `no line leaps as bodies come together at the corners`() = approach(JoinScene.sides.drop(4), 1, 16.0)
+
+    @Test
+    fun `no line leaps as bodies come together over a wide blend`() = approach(JoinScene.sides.take(4), 2, 24.0)
+
+    /**
+     * From 40 dp apart to 10 dp into each other. Where a neck stands, or a gap shuts, the smooth minimum itself is steep: its
+     * tips cross the last quarter dp of the gap in √(k/8), 1.4 dp at k = 16 and 1.7 at 24. Over 16 pairs, 1.3 % of the steps
+     * moved a line by more than 1 dp and the most was 2.25.
+     */
+    private fun approach(
+        sides: List<Pair<Int, Int>>,
+        i: Int,
+        k: Double,
+    ) {
+        val (a, b) = pair(i, k)
+        val scene = JoinScene(listOf(a, b), k)
+        var steps = 0
+        var over = 0
+        for (side in sides) {
+            var last: Outline? = null
+            var gap = 40.0
+            while (gap >= -10) {
+                JoinScene.place(a, b, side, gap)
+                val now = scene.draw().outline()
+                val moved = last?.movedTo(now, 1.0) ?: 0.0
+                assertTrue(moved <= 3.0, "from $side at a gap of $gap dp a line moved by $moved")
+                if (moved > 1) over++
+                if (steps % 8 == 0) {
+                    val bare = now.unlined()
+                    assertTrue(bare <= HALF_INK, "from $side at a gap of $gap dp the edge runs $bare from its line")
+                }
+                steps++
+                last = now
+                gap -= .25
+            }
+        }
+        assertTrue(over <= steps * .025, "$over of $steps steps moved a line by more than 1 dp")
+    }
+
+    @Test
+    fun `a neck starts narrow`() {
+        for ((k, widest) in listOf(16.0 to 7.5, 24.0 to 10.1)) {
+            for (i in 0 until 6) {
+                val (a, b) = pair(i, k)
+                val scene = JoinScene(listOf(a, b), k)
+                val w = a.g.slot.w
+                var gap = k + 8
+                var neck = 0.0
+                while (neck == 0.0) {
+                    gap -= .25
+                    assertTrue(gap > -4, "pair $i at $k never met")
+                    JoinScene.place(a, b, 1 to 0, gap)
+                    neck = scene.draw().outline().narrowest(w - 3, w + gap + 3, -20.0, 90.0)
+                }
+                assertTrue(neck <= widest, "pair $i at $k stood $neck dp wide at a gap of $gap")
+            }
+        }
+    }
+
+    @Test
+    fun `no web between a body's own drips shuts because a neighbour came near`() {
+        val k = 24.0
+        for (i in 0 until 6) {
+            val (a, b) = pair(i, k)
+            val scene = JoinScene(listOf(a, b), k)
+            val el = a.g.slot
+
+            fun webs(o: Outline) =
+                Outline(o.lines, o.open, listOf(o.fills[0])).groundPieces(4.0, el.h - 2, el.w - 4, el.h + el.over + 8)
+            val own = webs(scene.alone())
+            for (side in listOf(0 to 1, 1 to 0, 1 to 1)) {
+                // Until the drips themselves could reach the neighbour.
+                var gap = 45.0
+                while (gap > (if (side.first == 0) el.over + 12 else k)) {
+                    JoinScene.place(a, b, side, gap)
+                    assertEquals(own, webs(scene.draw().outline()), "pair $i from $side at a gap of $gap dp")
+                    gap -= .5
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `a drip runs into the body below without pulling a neck`() {
+        val k = 16.0
+        val long = JoinScene.slot(120.0, 48.0, 14.0, 30.0)
+        var touched = 0
+        for (i in 0 until 6) {
+            val a = JoinScene.body(long, "d/$i/a", k)
+            val b = JoinScene.body(JoinScene.slots[0], "d/$i/b", k)
+            // The slots are further apart than the blend, the drips are not.
+            JoinScene.place(a, b, 0 to 1, 27.0)
+            val scene = JoinScene(listOf(a, b), k)
+            val joined = scene.draw().outline()
+            if (scene.joined.any { it }) touched++
+            val grown = scene.alone().movedTo(joined, .5)
+            assertTrue(grown <= 2.5, "pair $i grew by $grown dp between a drip and the body under it")
+        }
+        assertTrue(touched >= 3, "only $touched of the drips reached the body below")
+    }
+
+    @Test
+    fun `the order the bodies come in changes nothing`() {
+        val k = 16.0
+        val a = JoinScene.body(JoinScene.slots[0], "o/a", k)
+        val b = JoinScene.body(JoinScene.slots[1], "o/b", k)
+        val c = JoinScene.body(JoinScene.slots[3], "o/c", k)
+        JoinScene.place(a, b, 1 to 0, 8.0)
+        c.dx = 90.3
+        c.dy = 58.2
+        val scene = JoinScene(listOf(a, b, c), k)
+        val first = scene.draw().parts.map { it.svg() }
+        assertTrue(scene.joined.all { it }, "all three are to be joined")
+        for (order in listOf(listOf(0, 2, 1), listOf(1, 0, 2), listOf(1, 2, 0), listOf(2, 0, 1), listOf(2, 1, 0))) {
+            assertEquals(first, scene.draw(order).parts.map { it.svg() }, "in the order $order")
+        }
+    }
+
+    private fun JoinedBody.svg() =
+        listOf(fill, outline, highlight, highlightAround).map { l ->
+            List(l.count) { q -> "${l.isClosed(q)} ${l.data.slice(l.starts[q] until l.starts[q + 1])}" }
+        }
+
+    @Test
+    fun `away from the neck each contour is its body's own`() {
+        val k = 16.0
+        val (a, b) = pair(2, k)
+        JoinScene.place(a, b, 1 to 0, 6.0)
+        val scene = JoinScene(listOf(a, b), k)
+        val joined = scene.draw().outline()
+        assertTrue(scene.joined.all { it })
+        val own = scene.alone()
+        val moved = own.awayFrom(joined, .3) + joined.awayFrom(own, .3)
+        assertTrue(moved.isNotEmpty(), "a pair 6 dp apart has a neck")
+        val from = a.g.slot.w - 1.25 * k - 10
+        val to = b.dx + 1.25 * k + 10
+        for ((x, y) in moved) assertTrue(x in from..to, "the contour moved at ($x, $y), away from the neck")
+    }
+
+    @Test
+    fun `the neck stays out of a clean zone`() {
+        val k = 24.0
+        // A word that hangs over the body's edge, into the way of the neck.
+        val zone = doubleArrayOf(100.0, 14.0, 26.0, 18.0)
+        val a = JoinScene.body(JoinScene.slot(120.0, 48.0, 14.0, 14.0, zone), "z/a", k)
+        val b = JoinScene.body(JoinScene.slots[1], "z/b", k)
+        JoinScene.place(a, b, 1 to 0, 8.0)
+        val scene = JoinScene(listOf(a, b), k)
+        val joined = scene.draw().outline()
+        val own = scene.alone()
+        var neck = 0
+        var y = -4.0
+        while (y < 52) {
+            var x = 100.0
+            while (x < 150) {
+                val dx = max(max(zone[0] - x, x - zone[0] - zone[2]), 0.0)
+                val dy = max(max(zone[1] - y, y - zone[1] - zone[3]), 0.0)
+                val grown = joined.fills.any { joined.inside(it, x, y) } && own.fills.none { own.inside(it, x, y) }
+                // The contour's own tenths and the smoothing of its points move it by less than this at the zone's edge.
+                if (grown && hypot(dx, dy) == 0.0 && own.fills.none { f -> near(own, f, x, y) }) {
+                    throw AssertionError("the neck stands in the clean zone at ($x, $y)")
+                }
+                if (grown) neck++
+                x += .5
+            }
+            y += .5
+        }
+        assertTrue(neck > 20, "there is a neck round the zone")
+    }
+
+    /** Whether [loops] lie within half a dp of (x, y). */
+    private fun near(
+        o: Outline,
+        loops: List<DoubleArray>,
+        x: Double,
+        y: Double,
+    ) = listOf(-.5 to 0.0, .5 to 0.0, 0.0 to -.5, 0.0 to .5).any { (dx, dy) -> o.inside(loops, x + dx, y + dy) }
+
+    private companion object {
+        /** Half the outline's width, 2.5 dp: a line this far from the edge still covers it. */
+        const val HALF_INK = 1.25
+    }
+}

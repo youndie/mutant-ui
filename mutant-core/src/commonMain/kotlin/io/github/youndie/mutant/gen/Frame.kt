@@ -23,6 +23,16 @@ internal const val REST_ROUGH: Double = .35
 /** The resting tick and the pressed one is 1.5 times faster (tokens `motion.tick`, `motion.tick-hot`). */
 internal const val TICK_MS: Double = 125.0
 
+/** The highlight's level in the field, dp inside the outline (`march(F, -3.4)`). */
+internal const val HIGHLIGHT: Double = -3.4
+
+/** Points of the outline and of the highlight nearer than this, dp, are one (`pathBuf`). */
+internal const val OUTLINE_STEP: Double = .9
+internal const val HIGHLIGHT_STEP: Double = 1.1
+
+/** A hole narrower than this, dp, is not drawn (`pathBuf`). */
+internal const val MIN_HOLE: Double = 5.0
+
 /**
  * The frame the engine's `drawItem` draws at time [t] with heat [heat]: the boil phase from the tick,
  * boil' = boil · (1 + 2·heat) + 0.6·heat, drops held and bubbles added while hot, the field, then the
@@ -93,17 +103,19 @@ internal class FrameSteps(
         val el = g.slot
         val fd = field.field()
         val flow = if (g.flowLines.isEmpty()) GenPath.Empty else gen.flowLinePath(g, t, boilPhase, boil)
-        if (!paths) return BodyFrame(GenPath.Empty, GenPath.Empty, flow, prims, fd, boilPhase, boil, steadyWebs)
-        val contour = smoothPath(march(fd, 0.0), .9, 5.0)
+        val lines = if (paths || fd.layers != null) march(fd, 0.0) else null
+        val contour = if (paths && lines != null) smoothPath(lines, OUTLINE_STEP, MIN_HOLE) else GenPath.Empty
+        if (fd.layers != null) lines?.shutHoles(MIN_HOLE)
+        if (!paths) return BodyFrame(contour, GenPath.Empty, flow, prims, fd, boilPhase, boil, steadyWebs)
         val highlight =
             smoothPath(
                 march(
                     fd,
-                    -3.4,
+                    HIGHLIGHT,
                     ceil((el.r + 19) / fd.step).toInt() + fd.pad,
                     floor((el.h + 7) / fd.step).toInt() + fd.pad,
                 ),
-                1.1,
+                HIGHLIGHT_STEP,
             )
         return BodyFrame(contour, highlight, flow, prims, fd, boilPhase, boil, steadyWebs)
     }
