@@ -65,7 +65,7 @@ const server = createServer(async (req, res) => {
     'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp' });
   res.end(readFileSync(file));
 });
-await new Promise(r => server.listen(0, where === 'open' || where === 'iphone' ? '0.0.0.0' : '127.0.0.1', r));
+await new Promise(r => server.listen(0, { iphone: '::', open: '0.0.0.0' }[where] ?? '127.0.0.1', r));
 const { port } = server.address();
 const at = host => `http://${host}:${port}/?scene=Motion&visits=${visits}`;
 
@@ -144,7 +144,8 @@ if (where === 'headless' || where === 'chrome') {
   profile = onWindows(at('127.0.0.1'));
 } else if (where === 'iphone') {
   sh('xcrun', 'devicectl', 'device', 'process', 'launch', '--device', iphone(), '--terminate-existing', '--payload-url',
-    `${SITE}?scene=Motion&visits=${visits}&back=${near[0]}:${port}`, 'com.apple.mobilesafari');
+    // The name after the #, so that the site is not told it.
+    `${SITE}?scene=Motion&visits=${visits}#back=${sh('scutil', '--get', 'LocalHostName').toLowerCase()}.local:${port}`, 'com.apple.mobilesafari');
 } else {
   console.log(`open ${near.map(at).join(' or ')}`);
 }
