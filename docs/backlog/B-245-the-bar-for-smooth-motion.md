@@ -1,7 +1,7 @@
 ---
 id: B-245
 title: "The bar for smooth motion, and the matrix it is held on"
-status: open
+status: wip
 priority: P0
 size: S
 stage: stage-7-smooth

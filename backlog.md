@@ -78,7 +78,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-217](docs/backlog/B-217-the-sample-on-a-real-iphone.md) `[?]` | The sample on a real iPhone, at 120 Hz | P0 | M | - |
 | [B-218](docs/backlog/B-218-the-browser-bench-in-safari-and-on-windows.md) `[ ]` | The browser bench in Safari and in Chrome on Windows | P0 | M | B-216 |
 | [B-219](docs/backlog/B-219-the-baseline-on-every-platform.md) `[ ]` | The motion baseline on every platform | P0 | M | B-216, B-217, B-218 |
-| [B-245](docs/backlog/B-245-the-bar-for-smooth-motion.md) `[ ]` | The bar for smooth motion, and the matrix it is held on | P0 | S | - |
+| [B-245](docs/backlog/B-245-the-bar-for-smooth-motion.md) `[~]` | The bar for smooth motion, and the matrix it is held on | P0 | S | - |
 | [B-151](docs/backlog/B-151-a-real-screen-under-a-finger.md) `[~]` | A real screen under a finger: tabs and scroll on the phone | P1 | L | - |
 | [B-222](docs/backlog/B-222-moves-without-recomposition.md) `[ ]` | A moving sheet, drawer, dialog, snackbar and slider do not recompose | P1 | M | - |
 | [B-223](docs/backlog/B-223-a-hot-and-a-pouring-body-by-the-shader.md) `[ ]` | A pressed, pouring, sliding or hovered body stays on the shader | P1 | L | B-219 |
