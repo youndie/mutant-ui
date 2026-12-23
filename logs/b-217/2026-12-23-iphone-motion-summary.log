@@ -1,0 +1,36 @@
+# 2026-12-23-iphone-motion-frames.csv
+#   host ios
+#   screen up to 120 Hz, heat nominal, low power mode off
+#   interval from one display link callback to the next, on the main thread; a frame the GPU or the render server shows late is not seen
+#   collector the pauses of Kotlin/Native's own, as it reports them
+#   visits 3, 218 s
+#   T 8.33 ms, 120.0 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 3 of 3
+
+gesture                   counted  longest p50            p95            max  missed          first  work p50    p95  stopped  verdict
+Blank                          11    8.4 (1 T)      8.5 (1 T)      8.5 (1 T)  0.00 %      8.5 (1 T)       0.4    0.5      0.0  the floor: holds
+PressAndRelease                 8    8.5 (1 T)     14.3 (2 T)     14.3 (2 T)  0.27 %     10.2 (1 T)       0.6    4.0      1.6  held
+Pour                            5   14.5 (2 T)     16.8 (2 T)     16.8 (2 T)  0.79 %     15.3 (2 T)       0.7    3.8      0.8  held
+Melt                            8   15.2 (2 T)     24.9 (3 T)     24.9 (3 T)  1.00 %     17.2 (2 T)       0.7    5.0      1.7  not held: over 2 T in more than 5 %
+Slide                           8   11.6 (1 T)     17.4 (2 T)     17.4 (2 T)  0.45 %     18.9 (2 T)       0.7    4.5      1.6  held
+Venom                           8   25.0 (3 T)     42.5 (5 T)     42.5 (5 T)  2.69 %     25.0 (3 T)       0.5    6.9      0.8  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %
+Tabs                            5    8.6 (1 T)     14.5 (2 T)     14.5 (2 T)  0.16 %     14.9 (2 T)       0.6    5.6      1.3  held
+Carousel                        5   17.4 (2 T)     27.6 (3 T)     27.6 (3 T)  0.58 %     33.3 (4 T)       0.7    6.0      1.3  not held: over 2 T in more than 5 %, first run over 3 T
+CardTunesInAndOut               5   12.8 (2 T)     25.0 (3 T)     25.0 (3 T)  0.50 %     25.0 (3 T)       0.7    5.8      2.0  not held: over 2 T in more than 5 %
+PullToRefresh                   5   12.9 (2 T)     16.7 (2 T)     16.7 (2 T)  0.60 %     14.2 (2 T)       0.9    5.7      1.6  held
+ScrollAndFling                  5   25.0 (3 T)     25.0 (3 T)     25.0 (3 T)  2.09 %     24.9 (3 T)       0.4    8.2      2.5  not held: over 2 T in more than 5 %, missed over 2 %
+Menu                            5   16.7 (2 T)     34.5 (4 T)     34.5 (4 T)  1.13 %     39.1 (5 T)       0.7    3.7      1.1  not held: over 2 T in more than 5 %, over 3 T, first run over 3 T
+Tooltip                         5   15.0 (2 T)     23.5 (3 T)     23.5 (3 T)  0.31 %     23.1 (3 T)       0.9    4.0      2.0  not held: over 2 T in more than 5 %
+Snackbar                        5    9.6 (1 T)     12.6 (2 T)     12.6 (2 T)  0.17 %     13.4 (2 T)       0.7    3.6      0.6  held
+ScreenChange                    5   24.9 (3 T)     25.0 (3 T)     25.0 (3 T)  1.29 %     24.9 (3 T)       0.7    4.0      1.2  not held: over 2 T in more than 5 %
+Sheet                           5    9.9 (1 T)     49.9 (6 T)     49.9 (6 T)  0.32 %     49.9 (6 T)       0.7    3.4      0.6  not held: over 2 T in more than 5 %, over 3 T, first run over 3 T
+SheetDragged                    5    8.7 (1 T)     18.9 (2 T)     18.9 (2 T)  0.13 %     18.0 (2 T)       0.7    2.4      1.5  held
+Drawer                          5   14.9 (2 T)     41.6 (5 T)     41.6 (5 T)  0.81 %     42.0 (5 T)       0.6    3.5      0.8  not held: over 2 T in more than 5 %, over 3 T, first run over 3 T
+DrawerDragged                   5    8.5 (1 T)     24.9 (3 T)     24.9 (3 T)  0.13 %     18.5 (2 T)       0.7    2.7      1.6  not held: over 2 T in more than 5 %
+Dialog                          5    8.6 (1 T)     13.4 (2 T)     13.4 (2 T)  0.32 %     13.5 (2 T)       0.7    4.2      0.7  held
+KeyframeLossUnderAScroll        5   19.8 (2 T)     25.0 (3 T)     25.0 (3 T)  0.31 %     20.1 (2 T)       0.8    6.2      2.1  not held: over 2 T in more than 5 %
+Late                            3   13.1 (2 T)     13.2 (2 T)     13.2 (2 T)  0.79 %     13.1 (2 T)       0.4    0.6      0.0  the control: missed, as it must be
+
+longest: a gesture's longest interval, ms, as whole T; first: the longest of the first runs; work: the main
+thread's, ms a frame; stopped: by the collector, ms a gesture
+NOT A CELL of D27's matrix: 1 process(es) of 3, 20 kind(s) under 60 counted gestures
