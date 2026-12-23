@@ -1,7 +1,7 @@
 ---
 id: B-231
 title: "The generator joins fields"
-status: open
+status: wip
 priority: P1
 size: M
 stage: stage-8-morph
