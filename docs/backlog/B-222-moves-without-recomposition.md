@@ -75,3 +75,7 @@ gave the same frames to the pixel. The comparison is not exact, in two ways:
 
 The comparison caught two faults on the way, both fixed: a panel let go stood where the finger left it,
 since its layer had looked before composition started the way back, and the tongue was built out of its tick as a pull was let go.
+
+The continuity gate failed once on this item's code, by a pixel, and not for it: the sheet's unkeyed button had another seed, and the
+code before fails the same way with the same seed. The button is given its old seed, the allowance is as it was, and the gate's
+dependence on seeds is [B-253](B-253-the-gate-passes-by-its-seeds.md).
