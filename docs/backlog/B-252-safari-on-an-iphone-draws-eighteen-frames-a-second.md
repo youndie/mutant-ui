@@ -50,4 +50,6 @@ so what it measured was an interpreter. The other places open `127.0.0.1`, by a 
 - **The bench is what changes.** `iphone` opens the published site, by `https`, and the page brings its frames to the Mac in an address,
   after the `#`; `motion-summary.py` calls Safari's run from plain `http` void. Rejected: a certificate of our own on the phone, which would
   have it trust this Mac for every site; a budget a frame in `AheadDispatcher`, a cure for an illness the kit does not have.
+- **The way back goes by the Mac's `.local` name.** By its address two runs of three visits lost their frames: the phone has an HTTP
+  proxy, which was handed the whole address, the frames in it, and hung. iOS asks a proxy for no `.local` name; 500 KB came through.
 - **Left**: the run on the phone by `https`, once the site has this page.
