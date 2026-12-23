@@ -1,7 +1,7 @@
 ---
 id: B-216
 title: "One motion bench that runs every gesture on every host"
-status: open
+status: wip
 priority: P0
 size: L
 stage: stage-7-smooth
