@@ -78,7 +78,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-217](docs/backlog/B-217-the-sample-on-a-real-iphone.md) `[ ]` | The sample on a real iPhone, at 120 Hz | P0 | M | - |
 | [B-218](docs/backlog/B-218-the-browser-bench-in-safari-and-on-windows.md) `[ ]` | The browser bench in Safari and in Chrome on Windows | P0 | M | B-216 |
 | [B-219](docs/backlog/B-219-the-baseline-on-every-platform.md) `[ ]` | The motion baseline on every platform | P0 | M | B-216, B-217, B-218 |
-| [B-220](docs/backlog/B-220-a-release-shows-the-picture-before-the-press.md) `[ ]` | In the browser, a released body steps back to its picture from before the press | P0 | S | - |
+| [B-220](docs/backlog/B-220-a-release-shows-the-picture-before-the-press.md) `[~]` | In the browser, a released body steps back to its picture from before the press | P0 | S | - |
 | [B-221](docs/backlog/B-221-a-long-frame-does-not-eat-a-motion.md) `[ ]` | A long frame does not eat a motion | P0 | S | - |
 | [B-228](docs/backlog/B-228-the-continuity-gate.md) `[ ]` | A gate that fails when anything drawn jumps, flicks or comes from nowhere | P0 | M | B-220, B-221 |
 | [B-230](docs/backlog/B-230-two-bodies-as-one-field.md) `[ ]` | Two bodies as one field: how surfaces join and part, a spike | P0 | M | - |

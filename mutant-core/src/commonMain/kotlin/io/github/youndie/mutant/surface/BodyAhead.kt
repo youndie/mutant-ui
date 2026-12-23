@@ -164,6 +164,8 @@ internal class FrameAhead {
     /**
      * The frame built ahead for [g] at [t], once it is done; with [wait] (a test's [LocalMutantTickWaits], B-173), a frame
      * prepared for that very instance and time is waited for here instead of being missed while its thread is late.
+     * With [orEarlier], the latest frame done for a time before [t], but none from before [notBefore], the time the body
+     * last drew: a frame prepared before a press waits here all through it, and would step the body back (B-220).
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     @Suppress("ktlint:kapkan:swallowed-failure", "the wait's outcome is read from the job itself on the next line")
@@ -172,6 +174,7 @@ internal class FrameAhead {
         t: Double,
         orEarlier: Boolean = false,
         wait: Boolean = false,
+        notBefore: Double = Double.NEGATIVE_INFINITY,
     ): Ahead? {
         val j = job
         if (wait && j != null && !j.isCompleted && instance === g && at == t) {
@@ -183,7 +186,7 @@ internal class FrameAhead {
             }
         }
         val done = j != null && j.isCompleted && j.getCompletionExceptionOrNull() == null
-        if (done && instance === g && (at == t || (orEarlier && at <= t))) {
+        if (done && instance === g && (at == t || (orEarlier && at <= t && at >= notBefore))) {
             // A frame cut at its grid's edge is built again in the frame, where the grid grows (B-97).
             val a = j.getCompleted().takeIf { !it.frame.field.cut } ?: return null
             last = a
@@ -191,8 +194,11 @@ internal class FrameAhead {
             lastAt = at
             return a
         }
-        return last.takeIf { orEarlier && lastFor === g && lastAt <= t }
+        return last.takeIf { orEarlier && lastFor === g && lastAt <= t && lastAt >= notBefore }
     }
+
+    /** The time of the frame [take] last handed over (B-220). */
+    val takenAt: Double get() = lastAt
 
     private var band: Rect? = null
 
@@ -352,6 +358,9 @@ internal object BodyPool {
  * whether it has paths (B-160). A body redrawn on every
  * frame — sliding home, pouring a new fill, boiling — asked the generator for the same tick's frame each time; between
  * two ticks the frame is the same, and is taken from here.
+ *
+ * It also knows the time the body last drew ([drawn]), whoever built that frame, so that a body never draws an earlier
+ * one while its clock runs on (B-220).
  */
 internal class FrameMemo {
     private var instance: Instance? = null
@@ -361,6 +370,30 @@ internal class FrameMemo {
     private var pressed = false
     private var paths = false
     private var frame: BodyFrame? = null
+
+    private var drawnFor: Instance? = null
+    private var drawnTime = Double.NEGATIVE_INFINITY
+
+    /** The body drew [g]'s frame of time [t]. */
+    fun drawn(
+        g: Instance,
+        t: Double,
+    ) {
+        drawnFor = g
+        drawnTime = t
+    }
+
+    /** The time [g] was last drawn at; before all time if it was not, or if the clock was since set back past it. */
+    fun drawnAt(
+        g: Instance,
+        now: Double,
+    ): Double = if (drawnFor === g && drawnTime <= now) drawnTime else Double.NEGATIVE_INFINITY
+
+    /** The frame built in the frame for [g] at [t], at whatever heat, if it is the last one built. */
+    fun builtAt(
+        g: Instance,
+        t: Double,
+    ): BodyFrame? = frame.takeIf { instance === g && at == t }
 
     fun of(
         g: Instance,

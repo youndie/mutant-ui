@@ -1,7 +1,7 @@
 ---
 id: B-220
 title: "In the browser, a released body steps back to its picture from before the press"
-status: open
+status: wip
 priority: P0
 size: S
 stage: stage-7-smooth

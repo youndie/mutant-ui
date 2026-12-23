@@ -138,6 +138,7 @@ internal fun MutantSurface(
     keep.pooled = LocalMutantPoolBodies.current ?: !firstFrameWaits
     val stillOnce = LocalMutantStillLayersOnce.current
     val frameProbe = LocalMutantFrameProbe.current
+    val drawnTimeProbe = LocalMutantDrawnTimeProbe.current
     val skipParts = LocalMutantSkipBodyParts.current
     // B-110, a spike: the body's silhouette drawn by a shader from its field, where the platform has one.
     // B-137: the mosaic past the contour is drawn by paths over the outline; such a body keeps its paths.
@@ -879,10 +880,13 @@ internal fun MutantSurface(
                 val hovering = heat == null && !instant && (mouseOver || boil.hoverAt(clock.nowMs) > 0)
                 val hot =
                     !pausedPress && (heat?.let { it > 0 } ?: (boil.on || boil.at(clock.nowMs) > 0 || hovering))
-                val t =
+                // B-220: the two ticks do not fall together, so a body going from one to the other could step back by up to 42
+                // ms; it never draws a time before the one it last drew.
+                val drawnAt = if (clock.frozen) Double.NEGATIVE_INFINITY else inFrame.drawnAt(g, clock.nowMs)
+                val tickAt =
                     when {
                         clock.frozen -> clock.nowMs
-                        hot -> clock.hotTimeMs()
+                        hot -> maxOf(clock.hotTimeMs(), drawnAt)
                         else -> clock.restTimeMs()
                     }
                 // The press's heat, for the fill, the bubbles, the held drops and the running mosaic.
@@ -896,10 +900,27 @@ internal fun MutantSurface(
                 // frame not ready in time build in the frame, as before.
                 val resting = offFrame && !hot && !boil.on && kt == 0.0
                 // B-153, B-155: in the browser the latest frame done is drawn, a tick or more behind, rather than one built here.
-                val early = if (resting) keep.ahead.take(g, t, orEarlier = !waits, wait = tickWaits) else null
+                val early =
+                    if (resting) {
+                        keep.ahead.take(g, tickAt, orEarlier = !waits, wait = tickWaits, notBefore = drawnAt)
+                    } else {
+                        null
+                    }
+                // B-220: a body that has just cooled goes on drawing its last hot frame until a resting one of a later time is
+                // there: the next tick's, or in the browser the one still being built. A clock that stands has no next
+                // tick, so there the finished resting frame is built at once.
+                val runs = !clock.frozen && !clock.paused && clock.holds == 0
+                val kept =
+                    if (early == null && runs && !hot && !boil.on && kt == 0.0 && (drawnAt > tickAt || !waits)) {
+                        inFrame.builtAt(g, drawnAt)
+                    } else {
+                        null
+                    }
+                val t = if (kept != null) drawnAt else tickAt
 
                 var frame =
                     early?.frame
+                        ?: kept
                         ?: inFrame.of(g, t, kt, k, pressedShape, !onGpu) {
                             gen.frame(
                                 g,
@@ -959,7 +980,11 @@ internal fun MutantSurface(
                     }
                 // B-110: a pouring or sliding body is drawn by paths, as before; so is a press under the pause, as a hot body is (D23),
                 // and a hovered one, whose outline trembles hot (B-193).
-                if (onGpu && (pour != null || slideP < 1 || pausedPress || kt > 0 || losing)) {
+                val byPathsNow = onGpu && (pour != null || slideP < 1 || pausedPress || kt > 0 || losing)
+                val drawnNow = if (early != null && !byPathsNow) keep.ahead.takenAt else t
+                inFrame.drawn(g, drawnNow)
+                drawnTimeProbe?.invoke(drawnNow, byPathsNow || (early == null && kept == null))
+                if (byPathsNow) {
                     frame =
                         inFrame.of(g, t, kt, k, pressedShape, true) {
                             gen.frame(g, cache, t, kt, pressed = pressedShape, steadyWebs = steadyWebs, pressHeat = k)
@@ -1017,7 +1042,7 @@ internal fun MutantSurface(
                     }
                     // B-163: a frame built ahead with its paths is drawn as it is.
                     frame =
-                        early?.frame?.takeIf { early.frame === frame && !it.contour.isEmpty }
+                        frame.takeIf { (early?.frame === it || kept === it) && !it.contour.isEmpty }
                             ?: inFrame.of(g, t, kt, k, pressedShape, true) {
                                 gen.frame(
                                     g,
