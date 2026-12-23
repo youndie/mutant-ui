@@ -1,0 +1,40 @@
+# 2026-12-23-chrome-frames.csv
+#   commit e3d5612b, wasm 53150ae84bf1 a2c1cb3853fc, browser chrome
+#   host browser
+#   page 1280x727 at 2x, Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+#   gpu ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)
+#   hidden 0 ms of the run
+#   clock steps by 5 us, builds ahead through scheduler.postTask
+#   interval from one requestAnimationFrame callback to the next, by performance.now(); a frame the compositor shows late is not seen
+#   collector the browser does not say
+#   visits 3, 221 s
+#   T 16.66 ms, 60.0 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 3 of 3
+
+gesture                   counted  longest p50            p95            max  missed          first  work p50    p95  stopped  verdict
+Blank                          11   18.8 (1 T)     19.1 (1 T)     19.1 (1 T)  0.00 %     18.8 (1 T)       1.2    1.9        -  the floor: holds
+PressAndRelease                 8   19.7 (1 T)     22.0 (1 T)     22.0 (1 T)  0.00 %     47.9 (3 T)       2.3    8.4        -  held
+Pour                            5   20.2 (1 T)     21.2 (1 T)     21.2 (1 T)  0.00 %     18.7 (1 T)       2.3    5.7        -  held
+Melt                            8   19.4 (1 T)     21.3 (1 T)     21.3 (1 T)  0.00 %     20.1 (1 T)       2.2    5.1        -  held
+Slide                           8   19.8 (1 T)     21.7 (1 T)     21.7 (1 T)  0.00 %     20.5 (1 T)       2.5    5.7        -  held
+Venom                           8   19.7 (1 T)     21.0 (1 T)     21.0 (1 T)  0.00 %     20.0 (1 T)       2.8    4.5        -  held
+Tabs                            5   19.5 (1 T)     19.7 (1 T)     19.7 (1 T)  0.00 %     18.8 (1 T)       2.1    5.4        -  held
+Carousel                        5   19.5 (1 T)     22.5 (1 T)     22.5 (1 T)  0.00 %     19.9 (1 T)       3.0    8.1        -  held
+CardTunesInAndOut               5   19.6 (1 T)     20.9 (1 T)     20.9 (1 T)  0.00 %     20.5 (1 T)       2.8    8.5        -  held
+PullToRefresh                   5   20.9 (1 T)     21.1 (1 T)     21.1 (1 T)  0.00 %     20.8 (1 T)       2.0    7.1        -  held
+ScrollAndFling                  5   19.7 (1 T)     21.1 (1 T)     21.1 (1 T)  0.00 %     19.9 (1 T)       1.6    3.6        -  held
+Menu                            5   21.5 (1 T)     22.9 (1 T)     22.9 (1 T)  0.00 %     20.6 (1 T)       2.1    4.8        -  held
+Tooltip                         5   20.5 (1 T)     21.6 (1 T)     21.6 (1 T)  0.00 %     20.0 (1 T)       2.1    5.9        -  held
+Snackbar                        5   21.1 (1 T)     21.9 (1 T)     21.9 (1 T)  0.00 %     21.6 (1 T)       2.1    5.0        -  held
+ScreenChange                    5   21.2 (1 T)     22.8 (1 T)     22.8 (1 T)  0.00 %     21.0 (1 T)       2.2    5.5        -  held
+Sheet                           5   21.0 (1 T)     22.8 (1 T)     22.8 (1 T)  0.00 %     23.5 (1 T)       1.6    8.5        -  held
+SheetDragged                    5   21.4 (1 T)     24.4 (1 T)     24.4 (1 T)  0.00 %     23.8 (1 T)       2.3   16.5        -  held
+Drawer                          5   19.8 (1 T)     20.4 (1 T)     20.4 (1 T)  0.00 %     19.6 (1 T)       1.6    8.2        -  held
+DrawerDragged                   5   20.0 (1 T)     23.8 (1 T)     23.8 (1 T)  0.00 %     19.6 (1 T)       3.0   11.0        -  held
+Dialog                          5   19.7 (1 T)     21.7 (1 T)     21.7 (1 T)  0.00 %     21.0 (1 T)       1.8    4.3        -  held
+KeyframeLossUnderAScroll        5   21.2 (1 T)     21.5 (1 T)     21.5 (1 T)  0.00 %     21.9 (1 T)       1.5    4.1        -  held
+Late                            3   25.8 (2 T)     26.0 (2 T)     26.0 (2 T)  1.56 %     26.0 (2 T)       1.1    1.9        -  the control: missed, as it must be
+
+longest: a gesture's longest interval, ms, as whole T; first: the longest of the first runs; work: the main
+thread's, ms a frame; stopped: by the collector, ms a gesture (this host does not say)
+NOT A CELL of D27's matrix: 1 process(es) of 3, 20 kind(s) under 60 counted gestures
