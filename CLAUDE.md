@@ -103,6 +103,8 @@ record of where the kit started, not a source to re-import: the design system ch
   «Чистый сигнал» is a separate switch.
 - **Everything that moves is in the continuity gate** (B-228, `:mutant-core:desktopContinuityTest`, `continuity/Movements.kt`): a new component or
   transition is added there (and a new kind of gesture to `MotionKind` too), and what may change in one frame is a `Cut` with its decision or item, never a wider allowance.
+- **A move is not composed** (B-222): what it changes is read in a layer, a draw or a placement, on `clock.frame` while it runs;
+  composition hears of its phases through `MutantClock.heard`. `MoveCompositionsTest` holds it to 3 frames a move.
 - **The red never flashes**: the error state and the radio dot are static (tokens, `flash.red`).
 - **No literal colour, size or duration in a component.** Tokens are generated from
   `mutant-tokens.json` (D8); the generator's constants are named and held by the goldens.

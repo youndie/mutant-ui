@@ -2,7 +2,7 @@
 id: B-241
 title: "A pressed body's colour changes on every frame"
 status: open
-priority: P1
+priority: P0
 size: S
 stage: stage-7-smooth
 blocked_by: []
@@ -32,3 +32,6 @@ about 110 ms after the finger ([the run](../../logs/b-220/2026-12-23-press-relea
 - Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/BodyStates.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/MutantSurface.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/BodyHeat.kt`
+
+**P0 since 2026-12-23.** [B-222](B-222-moves-without-recomposition.md) stopped composing the moving panels, the slider and pull to refresh on every
+frame, which had also redrawn their hot bodies' colour on every frame. Until this item their colour steps on the hot tick too.

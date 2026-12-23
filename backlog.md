@@ -70,13 +70,13 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (32)
+## Open (31)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
 | [B-219](docs/backlog/B-219-the-baseline-on-every-platform.md) `[ ]` | The motion baseline on every platform | P0 | M | B-216, B-217, B-218 |
+| [B-241](docs/backlog/B-241-a-pressed-colour-on-every-frame.md) `[ ]` | A pressed body's colour changes on every frame | P0 | S | - |
 | [B-151](docs/backlog/B-151-a-real-screen-under-a-finger.md) `[~]` | A real screen under a finger: tabs and scroll on the phone | P1 | L | - |
-| [B-222](docs/backlog/B-222-moves-without-recomposition.md) `[~]` | A moving sheet, drawer, dialog, snackbar and slider do not recompose | P1 | M | - |
 | [B-223](docs/backlog/B-223-a-hot-and-a-pouring-body-by-the-shader.md) `[ ]` | A pressed, pouring, sliding or hovered body stays on the shader | P1 | L | B-219 |
 | [B-225](docs/backlog/B-225-a-body-whose-size-moves.md) `[ ]` | A body whose size changes on every frame keeps its shape | P1 | M | B-236 |
 | [B-226](docs/backlog/B-226-a-screens-first-visit.md) `[ ]` | A screen composed for the first time holds the bar | P1 | M | B-219 |
@@ -90,7 +90,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-237](docs/backlog/B-237-bodies-bud-and-return.md) `[ ]` | A new body buds from its neighbour and returns into it | P1 | M | B-232 |
 | [B-239](docs/backlog/B-239-the-morph-in-the-sample.md) `[ ]` | The morph in the sample, under a finger | P1 | S | B-233 |
 | [B-240](docs/backlog/B-240-the-morph-on-every-platform.md) `[ ]` | The morph holds the bar on every platform | P1 | M | B-216, B-234, B-236, B-237, B-239 |
-| [B-241](docs/backlog/B-241-a-pressed-colour-on-every-frame.md) `[ ]` | A pressed body's colour changes on every frame | P1 | S | - |
 | [B-242](docs/backlog/B-242-the-old-screen-leaves-by-a-mosaic.md) `[ ]` | The old screen leaves through a mosaic | P1 | M | - |
 | [B-243](docs/backlog/B-243-focus-calms-over-a-slide.md) `[ ]` | Focus: the brackets at once, the drips over 330 ms | P1 | M | - |
 | [B-244](docs/backlog/B-244-a-key-glides-the-slider.md) `[ ]` | A key moves the slider on the slide curve | P1 | S | - |
@@ -107,7 +106,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-251](docs/backlog/B-251-a-new-instance-does-not-step-back.md) `[ ]` | In the browser a body's next instance does not step back a tick | P2 | S | B-228 |
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 
-## Closed (220)
+## Closed (221)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -347,6 +346,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-218](docs/backlog/B-218-the-browser-bench-in-safari-and-on-windows.md) `[x]` - The browser bench in Safari and in Chrome on Windows
 - [B-220](docs/backlog/B-220-a-release-shows-the-picture-before-the-press.md) `[x]` - In the browser, a released body steps back to its picture from before the press
 - [B-221](docs/backlog/B-221-a-long-frame-does-not-eat-a-motion.md) `[x]` - A long frame does not eat a motion
+- [B-222](docs/backlog/B-222-moves-without-recomposition.md) `[x]` - A moving sheet, drawer, dialog, snackbar and slider do not recompose
 - [B-228](docs/backlog/B-228-the-continuity-gate.md) `[x]` - A gate that fails when anything drawn jumps, flicks or comes from nowhere
 - [B-229](docs/backlog/B-229-which-steps-of-the-design-stay.md) `[x]` - Which of the design's own steps and cuts stay
 - [B-245](docs/backlog/B-245-the-bar-for-smooth-motion.md) `[x]` - The bar for smooth motion, and the matrix it is held on
