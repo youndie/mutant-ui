@@ -1,6 +1,16 @@
 package io.github.youndie.mutant.sample
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.ComposeUIViewController
+import io.github.youndie.mutant.tokens.MutantPalettes
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectBase
@@ -16,13 +26,19 @@ import platform.UIKit.UIApplicationDelegateProtocolMeta
 import platform.UIKit.UIApplicationMain
 import platform.UIKit.UIResponder
 import platform.UIKit.UIResponderMeta
-import platform.UIKit.UIScreen
+import platform.UIKit.UIScene
+import platform.UIKit.UISceneConfiguration
+import platform.UIKit.UISceneConnectionOptions
+import platform.UIKit.UISceneSession
 import platform.UIKit.UIWindow
+import platform.UIKit.UIWindowScene
+import platform.UIKit.UIWindowSceneDelegateProtocol
+import platform.UIKit.UIWindowSceneDelegateProtocolMeta
 
 /**
- * B-138: the sample on iOS, a host with no Xcode project, as `scripts/sim-bench.sh` bundles it for the simulator. The
- * same `MutantUiSample` as the desktop window and the browser, or B-138's frame bench when launched with `-bench YES`
- * ([IosBench]).
+ * B-138, B-217: the sample on iOS, a host with no Xcode project, as `scripts/sim-bench.sh` bundles it for the simulator
+ * and `scripts/iphone-bench.sh` for a phone. The same `MutantUiSample` as the desktop window and the browser, on the page
+ * `-page Demo` names if it is given, or the frame bench when launched with `-bench YES` ([IosBench]).
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 fun main(args: Array<String>) {
@@ -40,6 +56,29 @@ private class SampleAppDelegate
         UIApplicationDelegateProtocol {
         companion object : UIResponderMeta(), UIApplicationDelegateProtocolMeta
 
+        @OptIn(ExperimentalForeignApi::class)
+        override fun application(
+            application: UIApplication,
+            configurationForConnectingSceneSession: UISceneSession,
+            options: UISceneConnectionOptions,
+        ): UISceneConfiguration =
+            UISceneConfiguration(name = null, sessionRole = configurationForConnectingSceneSession.role).apply {
+                delegateClass = SampleSceneDelegate
+            }
+    }
+
+/**
+ * The window, in a scene: an app built with Xcode 27 that keeps its window in the application's delegate is stopped by
+ * iOS 27 as it opens (B-217).
+ */
+@OptIn(BetaInteropApi::class)
+private class SampleSceneDelegate
+    @ObjCObjectBase.OverrideInit
+    constructor() :
+    UIResponder(),
+        UIWindowSceneDelegateProtocol {
+        companion object : UIResponderMeta(), UIWindowSceneDelegateProtocolMeta
+
         private var shown: UIWindow? = null
 
         override fun window(): UIWindow? = shown
@@ -48,15 +87,18 @@ private class SampleAppDelegate
             shown = window
         }
 
-        @OptIn(ExperimentalForeignApi::class)
-        override fun application(
-            application: UIApplication,
-            didFinishLaunchingWithOptions: Map<Any?, *>?,
-        ): Boolean {
+        override fun scene(
+            scene: UIScene,
+            willConnectToSession: UISceneSession,
+            options: UISceneConnectionOptions,
+        ) {
             val defaults = NSUserDefaults.standardUserDefaults
             val bench = defaults.boolForKey("bench")
+            val page = SamplePage.entries.firstOrNull { it.name == defaults.stringForKey("page") }
+            // A bench left alone for minutes is not to be measured on a phone that has dimmed and locked itself.
+            UIApplication.sharedApplication.idleTimerDisabled = bench
             shown =
-                UIWindow(frame = UIScreen.mainScreen.bounds).apply {
+                UIWindow(windowScene = scene as UIWindowScene).apply {
                     rootViewController =
                         ComposeUIViewController {
                             if (bench) {
@@ -66,11 +108,23 @@ private class SampleAppDelegate
                                     only = defaults.stringForKey("scenes")?.split(','),
                                 )
                             } else {
-                                MutantUiSample()
+                                SampleInSafeArea(page ?: SamplePage.Components)
                             }
                         }
                     makeKeyAndVisible()
                 }
-            return true
         }
     }
+
+/**
+ * B-139: the sample clear of the status bar and the home indicator, the page's own colour under both. The host pads, not
+ * the pages: they stand at the window's edge on the desktop and in the browser, where there is nothing to clear.
+ */
+@Composable
+private fun SampleInSafeArea(page: SamplePage) {
+    val settings = remember { SampleSettings(page = page) }
+    val colors = if (settings.print) MutantPalettes.Kopiya else MutantPalettes.Efir
+    Box(Modifier.fillMaxSize().background(colors.page).windowInsetsPadding(WindowInsets.safeDrawing)) {
+        MutantUiSample(settings)
+    }
+}

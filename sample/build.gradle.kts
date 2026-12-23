@@ -21,9 +21,10 @@ kotlin {
         binaries.executable()
     }
 
-    // B-138: a host for the simulator, bundled by `scripts/sim-bench.sh` with no Xcode project.
-    iosSimulatorArm64 {
-        binaries.executable { entryPoint = "io.github.youndie.mutant.sample.main" }
+    // B-138, B-217: a host for the simulator and one for a phone, with no Xcode project: `scripts/sim-bench.sh` and
+    // `scripts/iphone-bench.sh` bundle them.
+    listOf(iosSimulatorArm64(), iosArm64()).forEach { target ->
+        target.binaries.executable { entryPoint = "io.github.youndie.mutant.sample.main" }
     }
 
     sourceSets {
