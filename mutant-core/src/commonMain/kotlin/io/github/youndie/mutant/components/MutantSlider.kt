@@ -21,12 +21,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -66,6 +68,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.youndie.mutant.clock.heard
 import io.github.youndie.mutant.clock.readMutantClock
 import io.github.youndie.mutant.surface.BodyState
 import io.github.youndie.mutant.surface.HeatMachine
@@ -189,16 +192,35 @@ internal fun SliderBody(
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val rtlNow by rememberUpdatedState(rtl)
     // While held, the handle follows the pointer; let go, it stands where the value puts it.
+    // Where the pointer has it is read by the placement and the fill: composition hears of a hold's ends alone, and of the
+    // values it passes, which the handle's number shows (B-222).
     var held by remember { mutableStateOf<Float?>(null) }
-    val target = (held ?: fraction).let { if (it.isNaN()) 0f else it.coerceIn(0f, 1f) }
+    val holding by remember { derivedStateOf { held != null } }
+    val fractionNow by rememberUpdatedState(fraction)
     // B-182: it glides to where it is going, unless a key sent it there (one frame) or the clock stands.
     var keyed by remember { mutableStateOf(false) }
     val glide = remember { SliderGlide() }
     val still = reduce || clock.frozen || clock.paused || clock.holds > 0
-    val at = glide.follow(target, held != null, keyed, clock.nowMs, still, steps)
-    val gliding = glide.running(clock.nowMs, steps)
-    // While it glides it reads every frame; at rest it reads nothing.
-    if (gliding) clock.frame
+    glide.follow(
+        Snapshot.withoutReadObservation { sliderPlace(held, fraction) },
+        holding,
+        keyed,
+        clock.nowMs,
+        still,
+        steps,
+    )
+    val glides = glide.glides
+    val runs = { glide.running(clock.nowMs, steps) }
+    val gliding = clock.heard(glides, runs, runs)
+    // Where the handle is drawn, a share of its travel: on every frame while it glides, and at rest on none. A new glide
+    // is a new reader, so what looked before composition started it looks again.
+    val at =
+        remember(glide, clock, glides, steps) {
+            {
+                if (glide.running(clock.nowMs, steps)) clock.frame
+                glide.at(sliderPlace(held, fractionNow), held != null, clock.nowMs, steps)
+            }
+        }
     if (keyed) SideEffect { keyed = false }
     // The handle boils while it is pressed and while it glides (the designer's answer 4). The surface is given the heat
     // rather than the interactions, as a tap's release comes before the glide it starts has ended.
@@ -339,7 +361,7 @@ internal fun SliderBody(
                     .drawBehind {
                         val d = density
                         val handle = handleW.toFloat()
-                        val left = at * (size.width - handle).coerceAtLeast(0f)
+                        val left = at() * (size.width - handle).coerceAtLeast(0f)
                         // The channel, its inset ring of the second surface, and the fill up to the handle's middle.
                         val top = CHANNEL_TOP * d
                         val h = CHANNEL_HEIGHT * d
@@ -382,7 +404,7 @@ internal fun SliderBody(
                                     val down = awaitFirstDown()
                                     val handle = handleNow.toFloat()
                                     val travel = (size.width - handle).coerceAtLeast(1f)
-                                    val left = atNow * travel
+                                    val left = atNow() * travel
                                     // Held by the handle where it was taken; a press elsewhere takes it by its middle.
                                     val x0 = fromStart(down.position.x)
                                     val onHandle = x0 in left..(left + handle)
@@ -452,10 +474,16 @@ internal fun SliderBody(
             val travel = (c.maxWidth - handleW).coerceAtLeast(0)
             // Centred on the channel, as the page's 34 dp handle at 10 dp down is.
             val top = (CHANNEL_TOP + CHANNEL_HEIGHT / 2).dp.roundToPx() - handleH / 2
-            layout(c.maxWidth, c.maxHeight) { p.placeRelative((at * travel).roundToInt(), top) }
+            layout(c.maxWidth, c.maxHeight) { p.placeRelative((at() * travel).roundToInt(), top) }
         }
     }
 }
+
+/** Where the handle is going, a share of its travel: to the pointer that has it [held], or to its value's [fraction]. */
+private fun sliderPlace(
+    held: Float?,
+    fraction: Float,
+): Float = (held ?: fraction).let { if (it.isNaN()) 0f else it.coerceIn(0f, 1f) }
 
 /**
  * The handle's glide (B-182, the designer's answer 4): where it is drawn, as a fraction of the travel. A move it makes
@@ -473,6 +501,10 @@ private class SliderGlide {
     private var grabbed = false
     private var way = 0f
     private var since = Double.NEGATIVE_INFINITY
+
+    /** Counts the glides started and landed, for the handle's place to be read anew. */
+    var glides = 0
+        private set
 
     /**
      * From the gesture: the pointer took the handle itself, by where it was drawn at the press. The composition that sees
@@ -499,7 +531,10 @@ private class SliderGlide {
         steps: Boolean,
     ): Boolean = progress(now, steps) < 1
 
-    /** From composition: where the handle is drawn at [now], going to [to], [held] by the pointer or not. */
+    /**
+     * From composition, which the pointer's moves do not reach: the handle goes to [to] from [now], [held] by the pointer or
+     * not.
+     */
     fun follow(
         to: Float,
         held: Boolean,
@@ -507,7 +542,8 @@ private class SliderGlide {
         now: Double,
         still: Boolean,
         steps: Boolean,
-    ): Float {
+    ) {
+        val was = since
         val took = held && !this.held && grabbed
         if (held) grabbed = false
         if (target.isNaN() || still || took || (keyed && to != target)) {
@@ -519,6 +555,17 @@ private class SliderGlide {
         }
         target = to
         this.held = held
+        if (since != was) glides++
+    }
+
+    /** Where the handle is drawn at [now], going to [to]: the pointer's place while [held], which a release starts from. */
+    fun at(
+        to: Float,
+        held: Boolean,
+        now: Double,
+        steps: Boolean,
+    ): Float {
+        if (held && this.held) target = to
         return to + left(now, steps)
     }
 }

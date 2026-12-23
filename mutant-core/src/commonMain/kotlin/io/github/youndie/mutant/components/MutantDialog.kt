@@ -74,6 +74,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import io.github.youndie.mutant.clock.MutantClock
 import io.github.youndie.mutant.clock.ProvideMutantClock
+import io.github.youndie.mutant.clock.heard
 import io.github.youndie.mutant.clock.readMutantClock
 import io.github.youndie.mutant.gen.Instance
 import io.github.youndie.mutant.surface.BodyState
@@ -170,14 +171,19 @@ internal fun DialogFrame(
         val clock = readMutantClock()
         follow.follow(visible, clock.nowMs)
         // The scrim and the band fade over 200 ms each way (the designer's answer 7: the one fade the kit keeps).
-        val p = if (reduce) 1.0 else stepped(clock.nowMs - follow.since, SCRIM_MS, steps)
-        if (p < 1) clock.frame
-        val shown = if (visible) p else 1 - p
+        // How much of them shows is read by their layer: composed at the fade's ends alone (B-222).
+        val since = follow.since
+        val progress = { if (reduce) 1.0 else stepped(clock.nowMs - since, SCRIM_MS, steps) }
+        val fading = { progress() < 1 }
+        val shown = {
+            if (fading()) clock.frame
+            (if (visible) progress() else 1 - progress()).toFloat()
+        }
         // The window tunes in opaque and steps out (B-179, the designer's answer 7), on the dialog's own clock.
         val still = tuneStands(clock)
         val tune = remember { MutantTune(visible, clock.nowMs, play = playIn) }
         tune.follow(visible, clock.nowMs, still)
-        val gone = !visible && p >= 1 && !tune.composed(clock, still)
+        val gone = !visible && !clock.heard(since, fading, fading) && !tune.composed(clock, still)
         // Held while anything of it shows: the screen behind stands still.
         DisposableEffect(screen, gone) {
             if (!gone) screen.holds++
@@ -197,7 +203,7 @@ internal fun DialogFrame(
                 modifier,
                 text,
                 actions,
-                shown.toFloat(),
+                shown,
                 tune,
                 windowTop,
                 hidden,
@@ -216,7 +222,7 @@ private fun DialogScene(
     modifier: Modifier,
     text: String?,
     actions: @Composable RowScope.() -> Unit,
-    shown: Float,
+    shown: () -> Float,
     tune: MutantTune,
     windowTop: Dp?,
     hidden: Boolean,
@@ -271,7 +277,7 @@ private fun DialogScene(
             }.focusable(),
     ) {
         // The scrim and the band fade as one, the window over them opaque: the screen's words never read through it.
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown }) {
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown() }) {
             // The scrim: it takes every click under the window, and a click on it dismisses.
             Box(
                 Modifier

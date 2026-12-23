@@ -2,11 +2,14 @@ package io.github.youndie.mutant.components
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -14,6 +17,8 @@ import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import io.github.youndie.mutant.clock.MutantClock
+import io.github.youndie.mutant.clock.heard
 import io.github.youndie.mutant.surface.stepped
 import io.github.youndie.mutant.tokens.MutantMotion
 import kotlin.math.abs
@@ -43,7 +48,7 @@ internal class PanelDrag {
     /** [PANEL_DRAG_OVER_DP] in pixels, from composition. */
     var over = 0f
 
-    /** Where the panel's scripted slide stands, a share of [size] towards closed, from composition. */
+    /** Where the panel's scripted slide was last drawn, a share of [size] towards closed. */
     var scripted = 0f
 
     /** Where the pointer puts the panel, px towards closed, while held; null when no pointer holds it. */
@@ -53,6 +58,9 @@ internal class PanelDrag {
     var taken by mutableStateOf(false)
         private set
 
+    /** Counts the times a pointer or a scroll let go of the panel: what composition hears of a drag, with [taken]. */
+    private var letGo by mutableIntStateOf(0)
+
     /** Where the pointer took it, as the pointer's own distance (before the resistance). */
     private var base = 0f
 
@@ -61,8 +69,13 @@ internal class PanelDrag {
 
     private var phase = PanelDragPhase.Idle
     private var from = 0f
-    private var since = 0.0
     private var visible = true
+
+    private var since = 0.0
+
+    /** Counts the glides started: a layer may have looked at the panel before composition started one. */
+    var glides = 0
+        private set
 
     /** From the gesture: a press. The panel is caught where it was last drawn. */
     fun press() {
@@ -106,6 +119,7 @@ internal class PanelDrag {
         density: Float,
     ): Boolean {
         val at = held
+        if (at != null) letGo++
         held = null
         val was = taken
         taken = false
@@ -115,6 +129,7 @@ internal class PanelDrag {
 
     /** From the gesture's end, however it ended: nothing holds the panel any more. */
     fun drop() {
+        if (held != null) letGo++
         held = null
         taken = false
     }
@@ -142,25 +157,27 @@ internal class PanelDrag {
         phase = to
         from = drawn
         since = now
+        glides++
     }
 
     /**
-     * From composition: where the panel stands at [now], a share of [size] towards closed, or null where its scripted
-     * slide alone places it. [still] lands a glide at once.
+     * From composition, which a drag's moves do not reach (B-222): a panel let go, or turned, starts its glide from where it
+     * was last drawn. [still] lands a glide at once.
      */
     fun follow(
         visible: Boolean,
         now: Double,
         still: Boolean,
         steps: Boolean,
-    ): Float? {
-        val h = held
+    ) {
+        // Read to be told: the moves of a held panel are not.
+        letGo
+        val holds = Snapshot.withoutReadObservation { held != null }
         val turned = visible != this.visible
         this.visible = visible
         when {
-            h != null && visible -> {
-                phase = PanelDragPhase.Held
-                drawn = h
+            holds && visible -> {
+                return
             }
 
             phase == PanelDragPhase.Held -> {
@@ -175,22 +192,121 @@ internal class PanelDrag {
                 start(PanelDragPhase.Settle, now)
             }
         }
-        if (phase == PanelDragPhase.Settle || phase == PanelDragPhase.Close) {
-            if (still || progress(now, steps) >= 1) {
-                phase = PanelDragPhase.Idle
-            } else {
-                drawn = glideAt(now, steps)
-            }
+        if (phase != PanelDragPhase.Held && !gliding(now, still, steps)) phase = PanelDragPhase.Idle
+    }
+
+    /**
+     * From the layers that place the panel: where it stands at [now], a share of [size] towards closed, or null where its
+     * scripted slide alone places it.
+     */
+    fun at(
+        visible: Boolean,
+        now: Double,
+        still: Boolean,
+        steps: Boolean,
+    ): Float? {
+        val h = held
+        if (h != null && visible) {
+            phase = PanelDragPhase.Held
+            drawn = h
+        } else if (gliding(now, still, steps)) {
+            drawn = glideAt(now, steps)
+        } else if (phase != PanelDragPhase.Held) {
+            phase = PanelDragPhase.Idle
         }
         if (phase == PanelDragPhase.Idle || size <= 0f) return null
         return drawn / size
     }
 
-    /** A glide is under way: the panel reads every frame. */
-    val gliding: Boolean get() = phase == PanelDragPhase.Settle || phase == PanelDragPhase.Close
+    /** A glide is under way at [now]: the panel reads every frame. */
+    fun gliding(
+        now: Double,
+        still: Boolean,
+        steps: Boolean,
+    ): Boolean = (phase == PanelDragPhase.Settle || phase == PanelDragPhase.Close) && !still && progress(now, steps) < 1
 
-    /** The panel is closing by a drag's glide: it stays composed until the glide is over. */
-    val closing: Boolean get() = phase == PanelDragPhase.Close
+    /** The panel is closing by a drag's glide at [now]: it stays composed until the glide is over. */
+    fun closing(
+        now: Double,
+        still: Boolean,
+        steps: Boolean,
+    ): Boolean = phase == PanelDragPhase.Close && gliding(now, still, steps)
+}
+
+/**
+ * How far towards closed a panel stands: its scripted slide over [inMs] and [outMs], eased out by the square, or where a
+ * [drag] puts it. The layers that place it and darken its scrim read it ([closed]), so a move reaches no composition; that
+ * hears of the panel's going alone ([gone], B-222). It starts in at [start] when first composed showing.
+ */
+@Stable
+internal class PanelSlide(
+    private val clock: MutantClock,
+    private val drag: PanelDrag,
+    showing: Boolean,
+    start: Double,
+    private val inMs: Double,
+    private val outMs: Double,
+) {
+    // Given both durations, a close during the way in goes on from where the panel stands, and an open during the way out
+    // as well, instead of restarting each from its end (B-168).
+    private val follow = DialogFollow(showing, start, inMs, outMs)
+
+    private data class Said(
+        val visible: Boolean,
+        val showing: Boolean,
+        val reduce: Boolean,
+        val still: Boolean,
+        val steps: Boolean,
+        /** The slide and the drag's glide under way, so that a layer that looked before they started looks again. */
+        val slideSince: Double,
+        val glides: Int,
+    )
+
+    /** What composition last said, plain for itself. */
+    private var last = Said(showing, showing, reduce = false, still = false, steps = false, follow.since, drag.glides)
+
+    /** [last], for the layers to be told of. */
+    private var said by mutableStateOf(last)
+
+    /** From composition: [visible] is what the caller says, [showing] whether it stands in all the same (a pick's hold). */
+    fun follow(
+        visible: Boolean,
+        showing: Boolean,
+        reduce: Boolean,
+        steps: Boolean,
+    ) {
+        val still = reduce || clock.frozen
+        follow.follow(showing, clock.nowMs)
+        drag.follow(visible, clock.nowMs, still, steps)
+        last = Said(visible, showing, reduce, still, steps, follow.since, drag.glides)
+        said = last
+    }
+
+    private fun progress(s: Said): Double =
+        if (s.reduce) 1.0 else stepped(clock.nowMs - follow.since, if (s.showing) inMs else outMs, s.steps)
+
+    private fun running(s: Said): Boolean = progress(s) < 1 || drag.gliding(clock.nowMs, s.still, s.steps)
+
+    /** From a layer: the share of its size the panel stands towards closed, on every frame while it moves. */
+    fun closed(): Float {
+        val s = said
+        if (running(s)) clock.frame
+        val p = progress(s)
+        // What is left of the way in, squared: it comes in fast and settles, and goes out as it came.
+        val left = if (s.showing) 1 - p else p
+        drag.scripted = 1 - (1 - left * left).toFloat()
+        return drag.at(s.visible, clock.nowMs, s.still, s.steps) ?: drag.scripted
+    }
+
+    /** Whether nothing of it shows any more. A drag's close glides on past the way out's end; the panel stays until then. */
+    @Composable
+    fun gone(): Boolean {
+        val s = last
+        if (s.showing) return false
+        return clock.heard(s, { running(s) }) {
+            progress(s) >= 1 && !drag.closing(clock.nowMs, s.still, s.steps)
+        }
+    }
 }
 
 private enum class PanelDragPhase { Idle, Held, Settle, Close }
