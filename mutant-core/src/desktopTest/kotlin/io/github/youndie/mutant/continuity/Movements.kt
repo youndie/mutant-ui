@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -112,25 +113,26 @@ internal interface Hand {
 
 /**
  * A change the design makes in one frame on purpose, or one an open item is to smooth. It covers what happens within
- * [LATE_MS] after [on] ms from the start, and after [off] ms from a turn back; `null` is at any time. Up to [upTo] px.
+ * [LATE_MS] after [on] ms from the start, and after [off] ms from a turn back; with neither, at any time. Up to [upTo] px.
  * A line is added only with the answer, decision or item it comes from.
  */
 internal class Cut(
     val from: String,
     val upTo: Int,
-    val on: List<Int>? = null,
+    val on: List<Int> = emptyList(),
     val off: List<Int> = emptyList(),
     /** Only as the browser draws. */
     val browserOnly: Boolean = false,
     /** Whether one frame may stand out in it: not where it may come at any time, unless the item is about that. */
-    val flicks: Boolean = on != null,
+    val flicks: Boolean = on.isNotEmpty() || off.isNotEmpty(),
 ) {
     fun covers(
         after: Double,
         until: Double,
         turnMs: Double?,
     ): Boolean =
-        on == null || on.any { until > it && after < it + LATE_MS } ||
+        (on.isEmpty() && off.isEmpty()) ||
+            on.any { until > it && after < it + LATE_MS } ||
             (turnMs != null && off.any { until > turnMs + it && after < turnMs + it + LATE_MS })
 
     private companion object {
@@ -610,16 +612,23 @@ internal val movements: List<Movement> =
         Movement(
             "a screen come back to",
             Gesture.ScreenChange,
-            listOf("MutantCard"),
+            listOf("MutantCard", "MutantChip"),
             500,
             pace = .0,
-            // Taken out and put back with nothing between, as a caller without `MutantScreen` does it.
+            // Taken out and put back with nothing between, as a caller without `MutantScreen` does it; the chip comes back
+            // chosen, half a tick before the next (B-166).
+            clockAt = 60.0,
             cuts = listOf(Cut("the caller's own change", 100, on = listOf(0), off = listOf(0))),
         ) { on ->
+            var chosen by remember { mutableStateOf(false) }
             if (on) {
+                SideEffect { chosen = true }
                 MutantCheckbox(true, {}, label = "Другой экран")
             } else {
-                MutantCard(Modifier.width(200.dp), key = "back") { MutantCardTitle("№3") }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    MutantCard(Modifier.width(200.dp), key = "back") { MutantCardTitle("№3") }
+                    MutantChip("Шум", chosen, {})
+                }
             }
         },
     )
