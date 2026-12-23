@@ -1,0 +1,20 @@
+host: MacBook Air M1, macOS 27.0.1; JVM openjdk version "25.0.4.1" 2026-08-18; commit e0bdb35c plus the spike; desktop test runtime, 2026-12-23
+sources: logs/b-230/ScratchJoin*.kt.txt, ScratchNeckTest.kt.txt (scratch tests, not kept in the suite)
+
+q2 cost, grid wider by 0 cells: a frame [257, 249, 241] us, a body's first [2413, 2338, 2308] us
+q2 cost, grid wider by 17 cells: a frame [335, 340, 335] us, a body's first [3757, 3720, 3732] us
+q2 cost, grid wider by 28 cells: a frame [401, 407, 404] us, a body's first [4875, 4880, 4872] us
+q3 round 1 | two own frames, fields and lines 675 us | pair moving apart (lines only) 209 us | pair moving joined 383 us | five in a row 1206 us | control: pair joined + 200 us 583 us
+q3 round 2 | two own frames, fields and lines 674 us | pair moving apart (lines only) 209 us | pair moving joined 383 us | five in a row 1206 us | control: pair joined + 200 us 584 us
+q3 round 3 | two own frames, fields and lines 669 us | pair moving apart (lines only) 208 us | pair moving joined 382 us | five in a row 1204 us | control: pair joined + 200 us 582 us
+q3 round 4 | two own frames, fields and lines 672 us | pair moving apart (lines only) 209 us | pair moving joined 382 us | five in a row 1207 us | control: pair joined + 200 us 583 us
+q3 round 5 | two own frames, fields and lines 670 us | pair moving apart (lines only) 209 us | pair moving joined 380 us | five in a row 1205 us | control: pair joined + 200 us 581 us
+q2 carried on by the box: contours 896: apart by p50 0.15811388300841897 p95 5.1478150704935 p99 19.016308790088576 worst 22.884929538890873 dp at pair 4 side 2 k 24.0 gap 16.0; over 0.1 dp: 511 | worst by gap -2:21.37, 0:21.33, 2:21.31, 4:21.21, 6:19.01, 8:17.88, 10:18.08, 12:21.11, 14:20.41, 16:22.88, 18:7.78, 20:16.25, 22:4.24, 24:0.6
+q2 grid wider by 1.25 k - 5: contours 896: apart by p50 0.0 p95 0.0 p99 0.0 worst 0.0 dp at ; over 0.1 dp: 0 | worst by gap -2:0.0, 0:0.0, 2:0.0, 4:0.0, 6:0.0, 8:0.0, 10:0.0, 12:0.0, 14:0.0, 16:0.0, 18:0.0, 20:0.0, 22:0.0, 24:0.0
+q4 the first 60 frames 2078248 bytes; then per frame [0.0, 0.0, 0.0, 0.0, 0.0]; the control, march and smoothPath as they are: 1703120 bytes a frame 1200
+q1 density=1.0 | control, shared grid out of reach: 226 | the spike's march against the kit's: 0 | joined out of reach against alone: 0 | a 0.25 dp step before they meet: worst 249 levels at 0/below/k16.0/gap 15.0, largest square over 32: 6 px | steps with a square over 3 dp: 8 in 6 approaches | pairs that met: 80 of 80; gap at which they met: k16.0 -3.5..22.0 median 12.75, k24.0 0.5..25.25 median 16.25
+q1 density=2.625 | control, shared grid out of reach: 0 | the spike's march against the kit's: 0 | joined out of reach against alone: 0 | a 0.25 dp step before they meet: worst 249 levels at 0/right/k16.0/gap 15.75, largest square over 32: 16 px | steps with a square over 3 dp: 8 in 6 approaches | pairs that met: 80 of 80; gap at which they met: k16.0 -3.5..22.0 median 12.75, k24.0 0.5..25.25 median 16.25
+shader worst so far: pair 0 k 16.0 gap 14.0: 698 px over 32, square 6
+shader, out of reach against 60 dp further: 0 levels | against the paths, 30 pictures: over 32 levels 0.08466794789664744 % median, 0.09844117019004911 % worst; largest square median 2 px, worst 6 px of 2.625 a dp | a frame's own work (new uniforms) median 13.791 us
+neck k16.0: one at a gap of 14.75 dp (9.5..18.75); its width at that quarter dp and the next four, median / most: 2.4 / 7.5, 5.9 / 15.8, 8.7 / 19.2, 11.5 / 20.9, 14.1 / 24.7
+neck k24.0: one at a gap of 18.75 dp (13.25..23.25); its width at that quarter dp and the next four, median / most: 2.1 / 10.1, 6.6 / 18.0, 9.2 / 21.5, 11.3 / 23.3, 13.3 / 25.0

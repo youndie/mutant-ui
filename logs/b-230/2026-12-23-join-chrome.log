@@ -1,0 +1,11 @@
+host: MacBook Air M1, macOS 27.0.1; Chrome headless through :mutant-core:wasmJsBrowserTest, a development build; commit e0bdb35c plus the spike; 2026-12-23, the machine quiet (load under 6)
+source: logs/b-230/ScratchJoinCostTest.kt.txt, cost()
+
+q2 cost, grid wider by 0 cells: a frame [836, 828, 829] us, a body's first [4685, 4705, 4767] us
+q2 cost, grid wider by 17 cells: a frame [1053, 1071, 1053] us, a body's first [7605, 7707, 7712] us
+q2 cost, grid wider by 28 cells: a frame [1230, 1226, 1238] us, a body's first [10025, 9977, 9995] us
+q3 round 1 | two own frames, fields and lines 2136 us | pair moving apart (lines only) 492 us | pair moving joined 823 us | five in a row 2556 us | control: pair joined + 200 us 979 us
+q3 round 2 | two own frames, fields and lines 2128 us | pair moving apart (lines only) 490 us | pair moving joined 823 us | five in a row 2560 us | control: pair joined + 200 us 982 us
+q3 round 3 | two own frames, fields and lines 2166 us | pair moving apart (lines only) 500 us | pair moving joined 826 us | five in a row 2568 us | control: pair joined + 200 us 985 us
+q3 round 4 | two own frames, fields and lines 2117 us | pair moving apart (lines only) 500 us | pair moving joined 851 us | five in a row 2570 us | control: pair joined + 200 us 978 us
+q3 round 5 | two own frames, fields and lines 2106 us | pair moving apart (lines only) 490 us | pair moving joined 825 us | five in a row 2554 us | control: pair joined + 200 us 987 us

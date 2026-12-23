@@ -704,6 +704,15 @@ The owner, 2026-12-23: animations are to be smooth everywhere, with nothing jump
 
 **What stays, as the kit's own material:** a body's mosaics as it appears and leaves, the three steps of a lost signal, the badge in one frame, a cocoon giving way to its card's first mosaic, and the boil at 8 ticks a second (12 hot). D24's «no smooth opacity» stands: none of the four is an alpha ramp. Rejected: smoothing everything, which would leave the kit without its broken-tape way of changing.
 
+### D26. Joined bodies keep their own grids
+
+Decided by [B-230](../backlog/B-230-two-bodies-as-one-field.md)'s spike, 2026-12-23, for the surfaces that grow together and part ([B-231](../backlog/B-231-the-joined-field.md) onwards). Not built yet.
+
+- **The join is a smooth minimum at the nodes of each body's own grid.** The other body's field is read between its nodes. Out of reach a body is its own to the bit; each draws its side of the line where the two distances are equal. Rejected: one shared grid for the pair, which moves both outlines (226 levels) the moment a group forms.
+- **A body that can have a neighbour has a grid wider by 1.25 k − 5 dp**, built ahead. Rejected: carrying the field on past its edge by the rounded box, off by up to 22.9 dp.
+- **Desktop, Android and iOS join by paths.** On the M1 a moving pair takes 0.38 ms a frame and five in a row 1.21, with no allocation. On phones it is not measured; [B-240](../backlog/B-240-the-morph-on-every-platform.md) reads it, and a red host goes to the shader or to the hot tick.
+- **The browser joins in the body's shader** ([B-234](../backlog/B-234-the-joined-body-by-the-shader.md)), where a move is uniforms only: the picture is within 0.1 % of the paths'. Its GPU cost is not measured. Paths come first ([B-233](../backlog/B-233-mutant-morph-group.md)) and stay if the shader misses the bar.
+
 ## 3. Risks and open questions
 
 | # | Risk or hypothesis | Mitigation, and the item that settles it |

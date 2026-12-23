@@ -16,10 +16,15 @@ are two reads and one smooth minimum: moving a body then changes a uniform and b
 
 - **The decision.** The body's shader takes up to four fields, their offsets and the neck's strands as uniforms. A larger
   cluster is drawn by paths. The distance near the contour is exact for one body because its cells are marched; for a
-  join it comes from the joined values of the same cells, so the outline keeps its width through the neck.
+  join it comes from the joined values of the same cells, so the outline keeps its width through the neck. B-230 tried both:
+  the smooth minimum of two pixel distances tears the neck's edge, the join at the nodes is 0.098 % off the paths at worst.
 - It runs where [B-230](B-230-two-bodies-as-one-field.md) chose it: the browser, and iOS and Android 13 if
   [B-224](B-224-the-shader-on-ios-and-android.md) brings the shader there.
 - Channels become numbers only through `c5`, `c6`, `c8` (B-167).
+
+- Read first: what the neck's pixels cost the GPU, five texels for one, in Chrome on the Mac and on the Pixel 6a. B-230 did
+  not. If it misses the bar, the browser joins by paths.
+- The small holes between drips, which the paths drop and the shader draws, are to be the same in both.
 
 - AC:
   - against the paths, a pair at eight gaps in both themes is within the body shader's own parity line, 0.5 %

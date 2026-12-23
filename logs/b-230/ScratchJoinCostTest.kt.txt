@@ -1,0 +1,96 @@
+package io.github.youndie.mutant.gen
+
+import kotlin.math.ceil
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sqrt
+import kotlin.test.Test
+import kotlin.time.TimeSource
+
+class ScratchJoinCostTest {
+    private fun slot(w: Double, h: Double, r: Double, over: Double) =
+        Slot(ox = 0.0, oy = 0.0, w = w, h = h, r = r, over = over, dripShare = .5, wobble = 1.0, round = false, calm = 1.0,
+            dead = false, marks = true, edge = true, textZone = doubleArrayOf(-99.0, -99.0, 0.0, 0.0), cleanZone = doubleArrayOf(0.0, 0.0, 0.0, 0.0))
+    private val gen = MutantGenerator("tape")
+    private val slots = listOf(slot(120.0, 48.0, 14.0, 14.0), slot(56.0, 48.0, 20.0, 14.0), slot(160.0, 72.0, 16.0, 14.0), slot(80.0, 32.0, 12.0, 10.0))
+
+    private fun away(a: Lines, b: Lines): Double {
+        var worst = 0.0
+        for (i in 0 until a.size step 2) {
+            val x = a.data[i].toDouble(); val y = a.data[i + 1].toDouble()
+            var best = 1e18
+            for (q in 0 until b.count) {
+                var j = b.starts[q]
+                while (j + 3 < b.starts[q + 1]) {
+                    val ax = b.data[j].toDouble(); val ay = b.data[j + 1].toDouble(); val vx = b.data[j + 2] - ax; val vy = b.data[j + 3] - ay
+                    val t = (((x - ax) * vx + (y - ay) * vy) / max(vx * vx + vy * vy, 1e-9)).coerceIn(0.0, 1.0)
+                    val dx = ax + vx * t - x; val dy = ay + vy * t - y
+                    best = min(best, dx * dx + dy * dy); j += 2
+                }
+            }
+            worst = max(worst, sqrt(best) / 10)
+        }
+        return worst
+    }
+
+    /** Question 2: the contour from grids carried on past their edge against the contour from grids that reach there. */
+    @Test fun pastTheEdge() { edge("carried on by the box") { 0 }; edge("grid wider by 1.25 k - 5") { k -> ceil((1.25 * k - 5) / .9).toInt() } }
+    private fun edge(name: String, pad: (Double) -> Int) {
+        val j = Joiner(); j.thin = 0.0; val byGap = HashMap<Double, Double>(); val all = ArrayList<Double>(); var where = ""
+        var worst = 0.0
+        for (i in 0 until 8) for (dir in 0 until 4) for (k in listOf(16.0, 24.0)) {
+            val a = gen.instance(slots[i % 4], "j/$i/a"); val b = gen.instance(slots[(i + 1 + i / 4) % 4], "j/$i/b")
+            val narrow = listOf(a, b).map { gen.frame(it, FieldCache().also { c -> c.pad = pad(k) }, 5000.0).field }
+            val wide = listOf(a, b).map { gen.frame(it, FieldCache().also { c -> c.pad = ceil(45 / .9).toInt() }, 5000.0).field }
+            var gap = 24.0
+            while (gap > -4) {
+                val dx = when (dir) { 0 -> a.slot.w + gap; 1 -> -b.slot.w - gap; else -> 17.37 }
+                val dy = when (dir) { 2 -> a.slot.h + gap + 6; 3 -> -b.slot.h - gap - 6; else -> 5.61 }
+                val n = Piece(); val w = Piece()
+                j.piece(Placed(a, narrow[0], 0.0, 0.0), Placed(b, narrow[1], dx, dy), k, n)
+                j.piece(Placed(a, wide[0], 0.0, 0.0), Placed(b, wide[1], dx, dy), k, w)
+                val d = max(away(n.stroke, w.stroke), away(w.stroke, n.stroke))
+                all += d; byGap[gap] = max(byGap[gap] ?: 0.0, d)
+                if (d > worst) { worst = d; where = "pair $i side $dir k $k gap $gap" }
+                gap -= 2
+            }
+        }
+        all.sort()
+        println("SCRATCH q2 $name: contours ${all.size}: apart by p50 ${all[all.size / 2]} p95 ${all[all.size * 95 / 100]} p99 ${all[all.size * 99 / 100]} worst $worst dp at $where; over 0.1 dp: ${all.count { it > .1001 }} | worst by gap ${byGap.entries.sortedBy { it.key }.joinToString { "${it.key.toInt()}:${(it.value * 100).toInt() / 100.0}" }}")
+    }
+
+    /** Question 3: a frame of a pair moving, with neither field built again. */
+    @Test fun cost() {
+        val j = Joiner()
+        val g = List(5) { gen.instance(slots[it % 4], "c/$it") }
+        val c = List(5) { FieldCache().also { c -> c.pad = 17 } }
+        val rows = Array(5) { i -> arrayOfNulls<Placed>(2) }
+        repeat(8) { q -> g.indices.forEach { gen.frame(g[it], c[it], q * 125.0) } }
+        val p = g.mapIndexed { i, x -> Placed(x, gen.frame(x, c[i], 5000.0).field, 0.0, 0.0) }
+        val out = List(10) { Piece() }
+        var sum = 0
+        fun us(n: Int, f: (Int) -> Unit): Double { val t = TimeSource.Monotonic.markNow(); repeat(n) { f(it) }; return t.elapsedNow().inWholeNanoseconds / 1e3 / n }
+        fun spin(us: Long) { val t = TimeSource.Monotonic.markNow(); while (t.elapsedNow().inWholeMicroseconds < us) sum++ }
+        val arms = listOf<Pair<String, (Int) -> Unit>>(
+            "two own frames, fields and lines" to { q -> sum += gen.frame(g[0], c[0], 5000 + q * 125.0).contour.loops.size + gen.frame(g[1], c[1], 5000 + q * 125.0).contour.loops.size },
+            "pair moving apart (lines only)" to { q -> p[1].dx = 260 + q % 9 * .3; j.piece(p[0], p[1], 16.0, out[0]); j.piece(p[1], p[0], 16.0, out[1]); sum += out[0].stroke.size },
+            "pair moving joined" to { q -> p[1].dx = 126 + q % 9 * .3; j.piece(p[0], p[1], 16.0, out[0]); j.piece(p[1], p[0], 16.0, out[1]); sum += out[0].stroke.size },
+            "five in a row" to { q ->
+                var x = 0.0; for (i in 0 until 5) { p[i].dx = x; x += g[i].slot.w + 6 + q % 9 * .3 }
+                for (i in 0 until 5) { rows[i][0] = if (i > 0) p[i - 1] else null; rows[i][1] = if (i < 4) p[i + 1] else null; j.piece(p[i], rows[i], 16.0, out[i]) }
+                sum += out[3].stroke.size
+            },
+            "control: pair joined + 200 us" to { q -> p[1].dx = 126 + q % 9 * .3; j.piece(p[0], p[1], 16.0, out[0]); j.piece(p[1], p[0], 16.0, out[1]); spin(200) },
+        )
+        for (pad in listOf(0, 17, 28)) {
+            val caches = List(2) { FieldCache().also { it.pad = pad } }
+            repeat(300) { q -> sum += gen.frame(g[q % 2], caches[q % 2], q * 125.0).field.nx }
+            val warm = List(3) { us(200) { q -> sum += gen.frame(g[q % 2], caches[q % 2], 5000 + q * 125.0).field.nx } }
+            val cold = List(3) { us(40) { q -> sum += gen.frame(g[q % 2], FieldCache().also { it.pad = pad }, 5000 + q * 125.0).field.nx } }
+            println("SCRATCH q2 cost, grid wider by $pad cells: a frame ${warm.map { it.toInt() }} us, a body's first ${cold.map { it.toInt() }} us")
+        }
+        repeat(300) { q -> arms.forEach { it.second(q) } }
+        for (r in 1..5) println("SCRATCH q3 round $r | " + arms.joinToString(" | ") { (n, f) -> "$n ${us(150, f).toInt()} us" })
+        println("SCRATCH q3 sum ${sum % 7}")
+    }
+}

@@ -70,7 +70,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (37)
+## Open (36)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -78,7 +78,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-217](docs/backlog/B-217-the-sample-on-a-real-iphone.md) `[?]` | The sample on a real iPhone, at 120 Hz | P0 | M | - |
 | [B-218](docs/backlog/B-218-the-browser-bench-in-safari-and-on-windows.md) `[ ]` | The browser bench in Safari and in Chrome on Windows | P0 | M | B-216 |
 | [B-219](docs/backlog/B-219-the-baseline-on-every-platform.md) `[ ]` | The motion baseline on every platform | P0 | M | B-216, B-217, B-218 |
-| [B-230](docs/backlog/B-230-two-bodies-as-one-field.md) `[~]` | Two bodies as one field: how surfaces join and part, a spike | P0 | M | - |
 | [B-245](docs/backlog/B-245-the-bar-for-smooth-motion.md) `[ ]` | The bar for smooth motion, and the matrix it is held on | P0 | S | - |
 | [B-151](docs/backlog/B-151-a-real-screen-under-a-finger.md) `[~]` | A real screen under a finger: tabs and scroll on the phone | P1 | L | - |
 | [B-222](docs/backlog/B-222-moves-without-recomposition.md) `[ ]` | A moving sheet, drawer, dialog, snackbar and slider do not recompose | P1 | M | - |
@@ -112,7 +111,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-251](docs/backlog/B-251-a-new-instance-does-not-step-back.md) `[ ]` | In the browser a body's next instance does not step back a tick | P2 | S | B-228 |
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 
-## Closed (214)
+## Closed (215)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -351,5 +350,9 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-221](docs/backlog/B-221-a-long-frame-does-not-eat-a-motion.md) `[x]` - A long frame does not eat a motion
 - [B-228](docs/backlog/B-228-the-continuity-gate.md) `[x]` - A gate that fails when anything drawn jumps, flicks or comes from nowhere
 - [B-229](docs/backlog/B-229-which-steps-of-the-design-stay.md) `[x]` - Which of the design's own steps and cuts stay
+
+**Bodies in a group join, part, bud and become one another on every host within the same bar**
+
+- [B-230](docs/backlog/B-230-two-bodies-as-one-field.md) `[x]` - Two bodies as one field: how surfaces join and part, a spike
 
 <!-- END INDEX -->
