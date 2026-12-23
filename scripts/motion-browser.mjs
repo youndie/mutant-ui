@@ -2,26 +2,29 @@
 // B-216: the motion bench in a browser. The page plays the gestures by itself and posts its frames back, so this only
 // serves the production build, opens it, and writes down what comes: one script for every browser, driver or none.
 //
-//   node scripts/motion-browser.mjs <frames.csv> [visits] [headless|chrome|safari|android|open]
+//   node scripts/motion-browser.mjs <frames.csv> [visits] [headless|chrome|safari|android|windows|iphone|open]
 //
 // headless  Google Chrome without a window, 1280 x 814 at 2x: a proxy, no cell of research D27's matrix (the default)
 // chrome    Google Chrome in a window of its own, on a fresh profile; leave it in front
 // safari    Safari, a tab in the window it has; leave it in front
 // android   Chrome on the phone attached over adb, a tab of its own; the screen is to stay on
-// open      prints the address and waits: any browser on this network, an iPhone's Safari; served to the whole network
+// windows   Chrome on the Windows machine WINDOWS names to ssh (winpc by default), in a window of its own on the desktop of
+//           whoever is signed in there, on a fresh profile; leave it in front
+// iphone    Safari on the iPhone connected to this Mac (DEVICE, if there are several), unlocked, on this network
+// open      prints the address and waits: any browser on this network; served to the whole network, as for iphone
 //
 // Needs `./gradlew :sample:wasmJsBrowserDistribution` first. Read the file with `python3 scripts/motion-summary.py`.
 import { execFileSync, spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { networkInterfaces } from 'node:os';
+import { networkInterfaces, tmpdir } from 'node:os';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { tempChromeProfile } from './chrome-profile.mjs';
 
 const [out, visitsArg, where = 'headless'] = process.argv.slice(2);
-if (!out || !['headless', 'chrome', 'safari', 'android', 'open'].includes(where)) {
-  throw new Error('usage: motion-browser.mjs <frames.csv> [visits] [headless|chrome|safari|android|open]');
+if (!out || !['headless', 'chrome', 'safari', 'android', 'windows', 'iphone', 'open'].includes(where)) {
+  throw new Error('usage: motion-browser.mjs <frames.csv> [visits] [headless|chrome|safari|android|windows|iphone|open]');
 }
 const visits = +(visitsArg ?? 11);
 const DIST = resolve(process.env.DIST ?? 'sample/build/dist/wasmJs/productionExecutable');
@@ -50,11 +53,67 @@ const server = createServer(async (req, res) => {
     'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp' });
   res.end(readFileSync(file));
 });
-await new Promise(r => server.listen(0, where === 'open' ? '0.0.0.0' : '127.0.0.1', r));
+await new Promise(r => server.listen(0, where === 'open' || where === 'iphone' ? '0.0.0.0' : '127.0.0.1', r));
 const { port } = server.address();
 const at = host => `http://${host}:${port}/?scene=Motion&visits=${visits}`;
 
 const sh = (cmd, ...args) => execFileSync(cmd, args, { encoding: 'utf8' }).trim();
+const near = Object.values(networkInterfaces()).flat().filter(i => i.family === 'IPv4' && !i.internal).map(i => i.address);
+
+/** Chrome in the Windows machine's own session: a program started by ssh has no desktop, one started by a task has. */
+function onWindows(url) {
+  const host = process.env.WINDOWS ?? 'winpc';
+  const name = `mutant-motion-${port}`;
+  // Joined by PowerShell, not by a backslash here: in a template literal `\\$` swallows it, the path becomes %TEMP% itself,
+  // and the clean-up below empties it.
+  const dir = `$dir = Join-Path $env:TEMP '${name}';`;
+  const powershell = script => execFileSync('ssh', ['-o', 'BatchMode=yes', host,
+    `powershell -NoProfile -EncodedCommand ${Buffer.from(`$ProgressPreference='SilentlyContinue'; ${script}`, 'utf16le').toString('base64')}`],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
+  // The page is the machine's own 127.0.0.1, so it is isolated and its clock is the fine one.
+  const tunnel = spawn('ssh', ['-o', 'BatchMode=yes', '-o', 'ExitOnForwardFailure=yes', '-N', '-R', `${port}:127.0.0.1:${port}`, host], { stdio: 'inherit' });
+  const flags = `--user-data-dir="$dir" --no-first-run --no-default-browser-check --window-size=1280,814 --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows ${process.env.CHROME_FLAGS ?? ''} "${url}"`;
+  let open = true;
+  const close = () => {
+    if (!open) return;
+    open = false;
+    powershell(`Unregister-ScheduledTask -TaskName '${name}' -Confirm:$false -ErrorAction SilentlyContinue;
+      Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | Where-Object { $_.CommandLine -like '*${name}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue };
+      Start-Sleep 2; ${dir}
+      if ((Split-Path $dir -Leaf) -ne '${name}') { throw "not the profile: $dir" }
+      if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }`);
+    tunnel.kill();
+  };
+  process.once('exit', close);
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => process.exit(1));
+  powershell(`$ErrorActionPreference = 'Stop'; ${dir}
+    $chrome = "$env:ProgramFiles\\Google\\Chrome\\Application\\chrome.exe";
+    $does = New-ScheduledTaskAction -Execute $chrome -Argument @"
+${flags}
+"@;
+    $who = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited;
+    $on = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries;
+    Register-ScheduledTask -TaskName '${name}' -Action $does -Principal $who -Settings $on | Out-Null;
+    Start-ScheduledTask -TaskName '${name}'`);
+  return { close };
+}
+
+/** The iPhone's number: DEVICE, or the only one connected. */
+function iphone() {
+  if (process.env.DEVICE) return process.env.DEVICE;
+  const dir = mkdtempSync(join(tmpdir(), 'b218-'));
+  try {
+    sh('xcrun', 'devicectl', 'list', 'devices', '--json-output', join(dir, 'list.json'));
+    const found = JSON.parse(readFileSync(join(dir, 'list.json'), 'utf8')).result.devices
+      .filter(d => d.hardwareProperties.platform === 'iOS' && d.hardwareProperties.reality === 'physical'
+        && d.connectionProperties.tunnelState !== 'unavailable');
+    if (found.length !== 1) throw new Error(`${found.length} iPhones are connected: connect one, or set DEVICE`);
+    return found[0].hardwareProperties.udid;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 let profile = null;
 if (where === 'headless' || where === 'chrome') {
   profile = tempChromeProfile('b216');
@@ -66,10 +125,14 @@ if (where === 'headless' || where === 'chrome') {
   sh('open', '-a', 'Safari', at('127.0.0.1'));
 } else if (where === 'android') {
   sh(ADB, 'reverse', `tcp:${port}`, `tcp:${port}`);
+  sh(ADB, 'shell', 'input keyevent KEYCODE_WAKEUP');
   // The shell on the phone reads the address once more: its & has to stay inside quotes.
   sh(ADB, 'shell', `am start -a android.intent.action.VIEW -d '${at('127.0.0.1')}' com.android.chrome`);
+} else if (where === 'windows') {
+  profile = onWindows(at('127.0.0.1'));
+} else if (where === 'iphone') {
+  sh('xcrun', 'devicectl', 'device', 'process', 'launch', '--device', iphone(), '--payload-url', at(near[0]), 'com.apple.mobilesafari');
 } else {
-  const near = Object.values(networkInterfaces()).flat().filter(i => i.family === 'IPv4' && !i.internal).map(i => i.address);
   console.log(`open ${near.map(at).join(' or ')}`);
 }
 

@@ -74,8 +74,8 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
-| [B-218](docs/backlog/B-218-the-browser-bench-in-safari-and-on-windows.md) `[ ]` | The browser bench in Safari and in Chrome on Windows | P0 | M | B-216 |
 | [B-219](docs/backlog/B-219-the-baseline-on-every-platform.md) `[ ]` | The motion baseline on every platform | P0 | M | B-216, B-217, B-218 |
+| [B-252](docs/backlog/B-252-safari-on-an-iphone-draws-eighteen-frames-a-second.md) `[ ]` | Safari on an iPhone holds the display's pace | P0 | M | - |
 | [B-151](docs/backlog/B-151-a-real-screen-under-a-finger.md) `[~]` | A real screen under a finger: tabs and scroll on the phone | P1 | L | - |
 | [B-222](docs/backlog/B-222-moves-without-recomposition.md) `[ ]` | A moving sheet, drawer, dialog, snackbar and slider do not recompose | P1 | M | - |
 | [B-223](docs/backlog/B-223-a-hot-and-a-pouring-body-by-the-shader.md) `[ ]` | A pressed, pouring, sliding or hovered body stays on the shader | P1 | L | B-219 |
@@ -108,7 +108,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-251](docs/backlog/B-251-a-new-instance-does-not-step-back.md) `[ ]` | In the browser a body's next instance does not step back a tick | P2 | S | B-228 |
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 
-## Closed (218)
+## Closed (219)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -345,6 +345,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 - [B-216](docs/backlog/B-216-one-motion-bench-for-every-host.md) `[x]` - One motion bench that runs every gesture on every host
 - [B-217](docs/backlog/B-217-the-sample-on-a-real-iphone.md) `[x]` - The sample on a real iPhone, at 120 Hz
+- [B-218](docs/backlog/B-218-the-browser-bench-in-safari-and-on-windows.md) `[x]` - The browser bench in Safari and in Chrome on Windows
 - [B-220](docs/backlog/B-220-a-release-shows-the-picture-before-the-press.md) `[x]` - In the browser, a released body steps back to its picture from before the press
 - [B-221](docs/backlog/B-221-a-long-frame-does-not-eat-a-motion.md) `[x]` - A long frame does not eat a motion
 - [B-228](docs/backlog/B-228-the-continuity-gate.md) `[x]` - A gate that fails when anything drawn jumps, flicks or comes from nowhere

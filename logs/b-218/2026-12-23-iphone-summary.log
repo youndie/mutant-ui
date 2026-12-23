@@ -1,0 +1,40 @@
+# 2026-12-23-iphone-frames.csv
+#   commit fec8fc8e, wasm b1b32e1ea1a9 53150ae84bf1, browser iphone
+#   host browser
+#   page 402x714 at 3x, Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1
+#   gpu Apple GPU
+#   hidden 0 ms of the run
+#   clock steps by 1000 us, builds ahead through a MessageChannel
+#   interval from one requestAnimationFrame callback to the next, by performance.now(); a frame the compositor shows late is not seen
+#   collector the browser does not say
+#   visits 3, 250 s
+#   T 17.00 ms, 58.8 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 3 of 3
+
+gesture                   counted  longest p50            p95            max  missed          first  work p50    p95  stopped  verdict
+Blank                          11   20.0 (1 T)     23.0 (1 T)     23.0 (1 T)  0.00 %     22.0 (1 T)       5.0    8.0        -  the floor: holds
+PressAndRelease                 8 172.0 (10 T)   456.0 (27 T)   456.0 (27 T) 96.99 %     62.0 (4 T)     165.0  602.0        -  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %, first run over 3 T
+Pour                            5  154.0 (9 T)   167.0 (10 T)   167.0 (10 T) 96.34 %    151.0 (9 T)     174.0  504.0        -  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %, first run over 3 T
+Melt                            8  108.0 (6 T)    156.0 (9 T)    156.0 (9 T) 96.13 %     85.0 (5 T)     175.0  348.0        -  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %, first run over 3 T
+Slide                           8  145.0 (9 T)   410.0 (24 T)   410.0 (24 T) 95.65 %     86.0 (5 T)     192.0  548.0        -  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %, first run over 3 T
+Venom                           8  122.0 (7 T)    153.0 (9 T)    153.0 (9 T) 94.92 %    142.0 (8 T)     234.0  386.0        -  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %, first run over 3 T
+Tabs                            5  105.0 (6 T)   177.0 (10 T)   177.0 (10 T) 96.19 %   165.0 (10 T)     141.0  257.0        -  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %, first run over 3 T
+Carousel                        5 173.0 (10 T)   179.0 (11 T)   179.0 (11 T) 97.06 %   200.0 (12 T)     426.0  587.0        -  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %, first run over 3 T
+CardTunesInAndOut               5  157.0 (9 T)   189.0 (11 T)   189.0 (11 T) 95.16 %    155.0 (9 T)     315.0  436.0        -  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %, first run over 3 T
+PullToRefresh                   5   74.0 (4 T)    146.0 (9 T)    146.0 (9 T) 97.27 %    124.0 (7 T)      97.0  188.0        -  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %, first run over 3 T
+ScrollAndFling                  5   75.0 (4 T)     91.0 (5 T)     91.0 (5 T) 99.22 %    104.0 (6 T)      97.0  209.0        -  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %, first run over 3 T
+Menu                            5  115.0 (7 T)   248.0 (15 T)   248.0 (15 T) 97.83 %     89.0 (5 T)     124.0  533.0        -  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %, first run over 3 T
+Tooltip                         5  157.0 (9 T)   182.0 (11 T)   182.0 (11 T) 97.87 %   176.0 (10 T)     140.0  352.0        -  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %, first run over 3 T
+Snackbar                        5   92.0 (5 T)    112.0 (7 T)    112.0 (7 T) 97.17 %     65.0 (4 T)      79.0  157.0        -  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %, first run over 3 T
+ScreenChange                    5 232.0 (14 T)   255.0 (15 T)   255.0 (15 T) 98.46 %   237.0 (14 T)     182.0  482.0        -  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %, first run over 3 T
+Sheet                           5 204.0 (12 T)   259.0 (15 T)   259.0 (15 T) 89.66 %    116.0 (7 T)     130.0  446.0        -  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %, first run over 3 T
+SheetDragged                    5  127.0 (7 T)    145.0 (9 T)    145.0 (9 T) 95.65 %     72.0 (4 T)     137.0  270.0        -  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %, first run over 3 T
+Drawer                          5  149.0 (9 T)   288.0 (17 T)   288.0 (17 T) 95.00 %   255.0 (15 T)     163.0  348.0        -  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %, first run over 3 T
+DrawerDragged                   5  150.0 (9 T)    154.0 (9 T)    154.0 (9 T) 95.92 %   162.0 (10 T)     130.0  279.0        -  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %, first run over 3 T
+Dialog                          5   88.0 (5 T)   203.0 (12 T)   203.0 (12 T) 94.23 %   236.0 (14 T)      84.0  218.0        -  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %, first run over 3 T
+KeyframeLossUnderAScroll        5 413.0 (24 T)   430.0 (25 T)   430.0 (25 T) 97.81 %   431.0 (25 T)     129.0  471.0        -  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %, first run over 3 T
+Late                            3   29.0 (2 T)     30.0 (2 T)     30.0 (2 T)  1.56 %     29.0 (2 T)       5.0    9.0        -  the control: missed, as it must be
+
+longest: a gesture's longest interval, ms, as whole T; first: the longest of the first runs; work: the main
+thread's, ms a frame; stopped: by the collector, ms a gesture (this host does not say)
+NOT A CELL of D27's matrix: 1 process(es) of 3, 20 kind(s) under 60 counted gestures

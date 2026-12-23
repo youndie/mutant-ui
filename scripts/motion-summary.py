@@ -6,8 +6,8 @@
 
 T is the median interval of the blank page's frames, a process at a time. An interval is read as a whole number of T, to
 the nearest, and counts for a gesture where it overlaps its window, from its first event to 1000 ms after its last; of
-the interval the first event falls in, what comes after it. The first gesture of a kind in a process is read apart. Exits 1 where a control does not read as it must: then nothing else
-in the file is to be believed.
+the interval the first event falls in, what comes after it. The first gesture of a kind in a process is read apart. Exits 1
+where a control does not read as it must, or the page was hidden for a time: then nothing else in the file is to be believed.
 """
 import sys
 from collections import defaultdict
@@ -92,7 +92,7 @@ def conditions(counted):
 
 def summary(runs):
     """The lines to print, and whether both controls read as they must."""
-    out, sound = [], True
+    out, sound, late_read = [], True, True
     by_kind = defaultdict(list)
     for name, (about, gestures, t, _) in runs:
         out += [f"# {name}"] + [f"#   {line}" for line in about]
@@ -104,7 +104,10 @@ def summary(runs):
         late = [g for g in gestures if g.kind == "Late"]
         caught = sum(g.longest() >= 2 for g in late)
         if not late or caught < len(late):
+            sound = late_read = False
+        if any(line.startswith("hidden ") and not line.startswith("hidden 0 ms") for line in about):
             sound = False
+            out.append("#   VOID: the page was hidden, and a hidden page gets no frames")
         out.append(f"#   control, 1.5 T of busy-waiting in a frame: missed in {caught} of {len(late)}")
     told = all(run[3] for _, run in runs)
     out.append("")
@@ -139,7 +142,7 @@ def summary(runs):
             floor = conditions(counted)
             verdict = "the floor: " + ("holds" if not floor else ", ".join(floor))
         elif kind == "Late":
-            verdict = "the control: " + ("missed, as it must be" if sound else "NOT READ AS MISSED")
+            verdict = "the control: " + ("missed, as it must be" if late_read else "NOT READ AS MISSED")
         else:
             verdict = "not held: " + ", ".join(broken) if broken else "held"
             if len(counted) < NEEDED:
@@ -165,7 +168,7 @@ def summary(runs):
 def selftest():
     t = 16_666_667
 
-    def run(slow=None, blank=None, late=2.0, landed="yes", gestures=70, before=None):
+    def run(slow=None, blank=None, late=2.0, landed="yes", gestures=70, before=None, hidden=0):
         """Frames at T; [slow] and [blank] say how long the nth interval of the gesture's or the blank page's windows is, in T;
         [before] is an interval that ends 0.1 ms after the gesture's first event."""
         g, f, now = [], [], 0
@@ -186,7 +189,7 @@ def selftest():
                     now += int(t * factor)
                     f.append(f"f,,,{now},{now},{now + 2_000_000},-1")
                     i += 1
-        return [(f"p{p}", read(g + f)) for p in range(3)]
+        return [(f"p{p}", read([f"# hidden {hidden} ms of the run"] + g + f)) for p in range(3)]
 
     def verdict(runs):
         lines, sound = summary(runs)
@@ -204,6 +207,7 @@ def selftest():
         ("a touch that changed nothing", run(landed="no"), "void: 210 of 210", True),
         ("a blank page that stalls", run(blank=lambda n, i: 5 if i == 3 else None), "void by the floor", True),
         ("a late frame the reader does not see", run(late=1.0), "", False),
+        ("a page hidden for a time", run(hidden=700), "", False),
     ]
     for name, runs, expected, sound in cases:
         line, read_sound, _ = verdict(runs)
