@@ -79,7 +79,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-223](docs/backlog/B-223-a-hot-and-a-pouring-body-by-the-shader.md) `[ ]` | A pressed, pouring, sliding or hovered body stays on the shader | P1 | L | B-219 |
 | [B-225](docs/backlog/B-225-a-body-whose-size-moves.md) `[ ]` | A body whose size changes on every frame keeps its shape | P1 | M | B-236 |
 | [B-226](docs/backlog/B-226-a-screens-first-visit.md) `[ ]` | A screen composed for the first time holds the bar | P1 | M | B-219 |
-| [B-227](docs/backlog/B-227-gpu-programs-before-the-gesture.md) `[ ]` | GPU programs compile before the gesture that needs them | P1 | M | B-218 |
 | [B-231](docs/backlog/B-231-the-joined-field.md) `[ ]` | The generator joins fields | P1 | M | B-230 |
 | [B-232](docs/backlog/B-232-the-life-of-a-neck.md) `[ ]` | A neck catches, holds, tears and draws back | P1 | M | B-233 |
 | [B-233](docs/backlog/B-233-mutant-morph-group.md) `[ ]` | MutantMorphGroup: the bodies inside flow into each other | P1 | L | B-231 |
@@ -96,6 +95,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-247](docs/backlog/B-247-the-menu-tunes-in.md) `[ ]` | The menu tunes in and out as every other body does | P1 | S | B-228 |
 | [B-249](docs/backlog/B-249-a-body-drawn-at-the-size-it-was-built-at.md) `[ ]` | In the browser a changing body is never drawn at another tick's size | P1 | S | B-228 |
 | [B-250](docs/backlog/B-250-the-keyframe-loss-heals-without-a-gap.md) `[ ]` | The keyframe loss heals without a frame of empty rows | P1 | S | B-228 |
+| [B-254](docs/backlog/B-254-the-warm-up-on-windows.md) `[ ]` | The warm-up of GPU programs, measured on Windows | P1 | S | B-227 |
 | [B-109](docs/backlog/B-109-bodies-as-vectors-in-the-browser.md) `[ ]` | Resting bodies as vectors in the browser | P2 | S | - |
 | [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P2 | M | - |
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
@@ -106,7 +106,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-253](docs/backlog/B-253-the-gate-passes-by-its-seeds.md) `[ ]` | The continuity gate does not pass or fail by a body's seed | P2 | S | B-228 |
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 
-## Closed (222)
+## Closed (223)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -347,6 +347,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-220](docs/backlog/B-220-a-release-shows-the-picture-before-the-press.md) `[x]` - In the browser, a released body steps back to its picture from before the press
 - [B-221](docs/backlog/B-221-a-long-frame-does-not-eat-a-motion.md) `[x]` - A long frame does not eat a motion
 - [B-222](docs/backlog/B-222-moves-without-recomposition.md) `[x]` - A moving sheet, drawer, dialog, snackbar and slider do not recompose
+- [B-227](docs/backlog/B-227-gpu-programs-before-the-gesture.md) `[x]` - GPU programs compile before the gesture that needs them
 - [B-228](docs/backlog/B-228-the-continuity-gate.md) `[x]` - A gate that fails when anything drawn jumps, flicks or comes from nowhere
 - [B-229](docs/backlog/B-229-which-steps-of-the-design-stay.md) `[x]` - Which of the design's own steps and cuts stay
 - [B-241](docs/backlog/B-241-a-pressed-colour-on-every-frame.md) `[x]` - A pressed body's colour changes on every frame

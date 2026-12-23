@@ -161,13 +161,14 @@ internal fun CacheDrawScope.moshBehind(
     body: MoshBody,
     snapshot: (DrawScope.() -> Unit)? = null,
     block: DrawScope.() -> Unit,
-): DrawResult =
-    onDrawBehind {
+): DrawResult {
+    val goo = if (ProgramWarmUp.due) obtainGraphicsLayer() else null
+    return onDrawBehind {
         // Kept with or without a scene: a body off the screen draws it again rather than build a frame (B-87).
         body.draw = block
         body.snapshot = snapshot
         // B-214: every body draws through here, the first in the window before anything clips by a path.
-        warmClipPrograms(body.coords)
+        ProgramWarmUp.draw(this, body.coords, goo, block)
         if (scene == null) return@onDrawBehind block()
         // B-163: the band less its holes is one path in the scene's pixels, made once while it stands; a body moves the
         // canvas to the scene's origin to clip by it, where each body combined its own copy at every frame.
@@ -182,6 +183,7 @@ internal fun CacheDrawScope.moshBehind(
             scene.drawHolesOver(this, body.coords)
         }
     }
+}
 
 /** The scene's loss: when it runs, its plan, its picture and where its band stands. */
 @Stable
@@ -531,7 +533,7 @@ internal class MoshScene(
      * B-214: the GPU programs this scene's loss draws its bodies with, compiled ahead of it. While a loss runs each body
      * that meets the band is drawn under [cutPath], a band as wide as 10⁵ px less its blocks, which Skia masks on the CPU:
      * a body drawn by the shader (B-131) and its still layers' image take programs of their own there, four on the Library
-     * screen, compiled in the loss's first frame and never again. [warmClipPrograms] cannot draw them for it: they are the
+     * screen, compiled in the loss's first frame and never again. [ProgramWarmUp] cannot draw them for it: they are the
      * bodies'. Here the bodies that meet the next loss's band are drawn under its cut, with the band drawn as the loss draws
      * it, into a layer composited at 1/255 — at the first draw where every body has drawn, and again as the pieces are
      * asked for (bodies drawn by then for the first time); only while the scene is in the window, where Skia draws it: a

@@ -30,7 +30,8 @@ second — only the first loss after the page opens, in the browser on a loaded 
   compiles through ANGLE's D3D back end, slower again.
 - **The decision and its reason.** Compile them while the page loads, in the browser only (`warmsClipPrograms`; the
   desktop's goldens are drawn without it):
-  - `warmClipPrograms` (`ClipWarmUp.kt`): once a page, the first body whose 128 px square from its corner is wholly in
+  - `warmClipPrograms` (`ClipWarmUp.kt`; since [B-227](B-227-gpu-programs-before-the-gesture.md) `ProgramWarmUp`, a step a
+    frame): once a page, the first body whose 128 px square from its corner is wholly in
     the window draws each kind once under both clips (a rectangle less blocks, through the atlas; a band 10⁵ px wide less
     blocks, on the CPU), into a layer composited at 1/255;
   - `MoshScene.warmUp`: a scene draws its own bodies that meet the next loss's band under that band's cut, with the band
