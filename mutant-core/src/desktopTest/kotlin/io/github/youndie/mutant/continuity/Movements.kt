@@ -399,7 +399,12 @@ internal val movements: List<Movement> =
             400,
             pace = 2 * 130 / SLIDE,
             tall = 260,
-        ) { on -> MutantBottomSheet(on, {}, windowInsets = WindowInsets(0)) { MutantButton("Готово", {}) } },
+        ) { on ->
+            MutantBottomSheet(on, {}, windowInsets = WindowInsets(0)) {
+                // The seed its place gave it when the gate was written: a drip of another seed may leap a pixel more (B-253).
+                MutantButton("Готово", {}, key = "btn@-pm7pzinajgtt")
+            }
+        },
         Movement(
             "drawer",
             Gesture.Drawer,

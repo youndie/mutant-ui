@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -18,11 +20,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.TransformOrigin
@@ -35,6 +39,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -44,6 +49,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.youndie.mutant.clock.heard
 import io.github.youndie.mutant.clock.readMutantClock
 import io.github.youndie.mutant.surface.BodyState
 import io.github.youndie.mutant.surface.MutantSurface
@@ -136,8 +142,12 @@ internal fun PullToRefreshBody(
     /** Where the content stands now, dp: a new pull takes it up from there, never from 0. */
     fun standing(): Float = if (holding) dragged else glide.at(clock.nowMs, stillNow)
 
+    // Counts the pulls let go: what composition hears of a finger, with what comes and goes under the line.
+    var pulls by remember { mutableIntStateOf(0) }
+
     fun letGo() {
         holding = false
+        pulls++
         if (dragged >= REFRESH_AT && !refreshingNow) refresh()
         // From where it was let go: the next composition glides it to the phase's gap.
         glide.hold(dragged)
@@ -187,55 +197,48 @@ internal fun PullToRefreshBody(
             doneShown -> DONE_GAP
             else -> 0f
         }
-    if (holding) glide.hold(dragged) else glide.toward(target, clock.nowMs, still)
-    val gap =
-        when {
-            pull != null -> pull
-            done -> DONE_GAP
-            holding -> dragged
-            else -> glide.at(clock.nowMs, still)
+    pulls
+    if (!Snapshot.withoutReadObservation { holding }) glide.toward(target, clock.nowMs, still)
+    val runs = glide.runs
+    // What stands under the line now, by the finger, the glide and the clock. The placement and the layers read it on every
+    // frame while it moves; composition hears of its phases alone (B-222). A glide started here is a new reader, so what
+    // looked before composition started it looks again.
+    val hang =
+        remember(glide, clock, runs, doneShown, still, pull, done) {
+            PullHang(
+                clock,
+                still,
+                gapNow = {
+                    when {
+                        pull != null -> pull
+                        done -> DONE_GAP
+                        holding -> dragged
+                        else -> glide.at(clock.nowMs, still)
+                    }
+                },
+                moving = { !holding && glide.moving(clock.nowMs, still) },
+                // After its second the pill goes back up with the content, drawn back into the line as the gap closes.
+                riding = { pull == null && !done && !holding && !doneShown && glide.riding },
+                // B-105: refreshing over, the tongue becomes the pill over [MORPH_MS] as the content glides up to its gap.
+                sinceDone = {
+                    if (pull != null || done || still || !doneShown) Double.NaN else glide.sinceDone(clock.nowMs)
+                },
+                pill = pull == null && (done || doneShown),
+            )
         }
-    // Every frame while it glides or the pill counts its second; nothing once it stands.
-    if (glide.moving(clock.nowMs, still) || (doneShown && !still)) clock.frame
-    // After its second the pill goes back up with the content, drawn back into the line as the gap closes.
-    val riding = pull == null && !done && !holding && !doneShown && glide.riding && gap > 0f
-    val showDone = pull == null && (done || doneShown || riding)
-    // B-105: refreshing over, the tongue becomes the pill over [MORPH_MS] as the content glides up to the pill's gap.
-    val since = glide.sinceDone(clock.nowMs)
-    val morph =
-        if (pull != null || done || still || !doneShown || since.isNaN()) {
-            1f
-        } else {
-            easeOut((since / MORPH_MS).coerceIn(0.0, 1.0)).toFloat()
-        }
-    // Going back up, how far the pill has been drawn into the line: 0 at the pill's gap, 1 as the gap closes.
-    val exit = if (riding) (1f - gap / DONE_GAP).coerceIn(0f, 1f) else 0f
+    // The pill's second ends on the clock, with nothing moving.
+    if (doneShown && !still) clock.heard(runs, { true }) { glide.pillOver(clock.nowMs) }
+    val phase = hang.heard { hang.phase() }
     val line = if (divider) (LINE * density).roundToInt() else 0
-    val g = (gap * density).roundToInt()
-    val pillH = (PILL_H * density).roundToInt()
-    val hang = line - (HANG * density).roundToInt()
-    // The pill stands in the middle of the gap; becoming it, the body comes down from where the tongue hangs.
-    val middle = line + (g - pillH) / 2
-    val pillY =
-        when {
-            morph < 1f -> lerp(hang.toFloat(), middle.toFloat(), morph).roundToInt()
-
-            // Going back up it stays in the middle of the closing gap as it shrinks, and meets the line as both end.
-            exit > 0f -> line + (g - (PILL_H * (1f - exit) * density).roundToInt()) / 2
-
-            else -> middle
-        }
     Layout(
         content = {
             Box(Modifier.nestedScroll(connection)) { content() }
             // The line first in the list, last in the drawing: placed after the tongue, it lies over it.
             if (divider) MutantDivider(key = "0")
-            if (showDone || gap > SHOWN_FROM) {
+            if (phase.hangs) {
                 Hanging(
-                    showDone,
-                    morph,
-                    exit,
-                    gap,
+                    hang,
+                    phase,
                     refreshing,
                     refreshingLabel,
                     doneLabel,
@@ -243,7 +246,6 @@ internal fun PullToRefreshBody(
                     boil,
                     heat,
                     hidden,
-                    if (still) null else clock,
                 )
             }
         },
@@ -279,6 +281,7 @@ internal fun PullToRefreshBody(
                 },
     ) { measurables, c ->
         // No height at all (a scrolling column): the content's own; no width at all (a scrolling row): its own too.
+        val g = (hang.gap() * density).roundToInt()
         val room = if (c.hasBoundedHeight) (c.maxHeight - g - line).coerceAtLeast(0) else Constraints.Infinity
         val body = measurables[0].measure(c.copy(minHeight = 0, maxHeight = room))
         val width = if (c.hasBoundedWidth) c.maxWidth else body.width
@@ -289,65 +292,181 @@ internal fun PullToRefreshBody(
             body.place(0, line + g)
             top?.let {
                 val x = (width - it.width) / 2
-                // The tongue hangs 2 dp up into the line.
-                val y = if (showDone) pillY else line - (HANG * density).roundToInt()
-                it.place(x, y)
+                it.place(x, hang.top(line, g, density))
             }
             rule?.place(0, 0)
         }
     }
 }
 
+/** What hangs from the line, as composition builds it: what is there, and which of its two bodies. */
+private data class PullPhase(
+    /** Anything hangs at all: the gap is past [SHOWN_FROM], or the pill is there. */
+    val hangs: Boolean,
+    /** The pill is there, standing, coming or going back up. */
+    val pill: Boolean,
+    /** The tongue is becoming the pill. */
+    val morphs: Boolean,
+    /** The pill is going back up into the line. */
+    val leaves: Boolean,
+)
+
 /**
- * The tongue at [gap] dp: from nothing at 16 dp to the page's short one at 40, its long one at 74, each number in
- * turn between. Its body is built at whole dp once per hot tick of [clock] (D6; at every whole dp with no running
- * clock) and scaled, about its top, to the gap's exact size between: it grows with every frame, not by steps.
+ * What hangs from the line at this moment: the [gap] the content stands under, dp, how far the tongue has become the pill
+ * ([morph]) and the pill has gone back up ([exit]). Read where it is drawn, on every frame while it moves (B-222).
+ */
+@Stable
+private class PullHang(
+    private val clock: io.github.youndie.mutant.clock.MutantClock,
+    private val still: Boolean,
+    private val gapNow: () -> Float,
+    private val moving: () -> Boolean,
+    private val riding: () -> Boolean,
+    private val sinceDone: () -> Double,
+    private val pill: Boolean,
+) {
+    private fun morphing(): Boolean = sinceDone() < MORPH_MS
+
+    private fun runs(): Boolean = moving() || morphing()
+
+    private fun follow() {
+        if (runs()) clock.frame
+    }
+
+    fun gap(): Float {
+        follow()
+        return gapNow()
+    }
+
+    /** 1 where nothing becomes the pill. */
+    fun morph(): Float {
+        follow()
+        val since = sinceDone()
+        return if (since.isNaN()) 1f else easeOut((since / MORPH_MS).coerceIn(0.0, 1.0)).toFloat()
+    }
+
+    /** Going back up, how far the pill has been drawn into the line: 0 at the pill's gap, 1 as the gap closes. */
+    fun exit(): Float {
+        val g = gap()
+        return if (riding() && g > 0f) (1f - g / DONE_GAP).coerceIn(0f, 1f) else 0f
+    }
+
+    fun phase(): PullPhase {
+        val g = gap()
+        val shown = pill || (riding() && g > 0f)
+        return PullPhase(shown || g > SHOWN_FROM, shown, shown && morph() < 1f, exit() > 0f)
+    }
+
+    /** What [look] says of it, composed again only when it says something else. */
+    @Composable
+    fun <T> heard(look: () -> T): T = clock.heard(this, ::runs, look)
+
+    /**
+     * What [look] says of it at each hot tick, and with no running clock whenever it changes: what a body is built at (D6).
+     * It stands through a glide's start, which falls between two ticks, and is looked at anew for another [run].
+     */
+    @Composable
+    fun <T> built(
+        run: Any?,
+        look: () -> T,
+    ): T {
+        val lookNow = rememberUpdatedState(look)
+        val built =
+            remember(clock, still, run) {
+                derivedStateOf {
+                    if (still) {
+                        lookNow.value()
+                    } else {
+                        clock.hotTick
+                        Snapshot.withoutReadObservation { lookNow.value() }
+                    }
+                }
+            }
+        return built.value
+    }
+
+    /** Where it hangs, px from the top, under a [line] px thick with the content [g] px under it. */
+    fun top(
+        line: Int,
+        g: Int,
+        density: Float,
+    ): Int {
+        // The tongue hangs 2 dp up into the line.
+        val hang = line - (HANG * density).roundToInt()
+        if (!phase().pill) return hang
+        // The pill stands in the middle of the gap; becoming it, the body comes down from where the tongue hangs.
+        val middle = line + (g - (PILL_H * density).roundToInt()) / 2
+        val morph = morph()
+        val exit = exit()
+        return when {
+            morph < 1f -> lerp(hang.toFloat(), middle.toFloat(), morph).roundToInt()
+
+            // Going back up it stays in the middle of the closing gap as it shrinks, and meets the line as both end.
+            exit > 0f -> line + (g - (PILL_H * (1f - exit) * density).roundToInt()) / 2
+
+            else -> middle
+        }
+    }
+}
+
+/**
+ * The tongue at [hang]'s gap: from nothing at 16 dp to the page's short one at 40, its long one at 74, each number in
+ * turn between. Its body is built at whole dp once per hot tick (D6; at every whole dp with no running clock) and scaled,
+ * about its top, to the gap's exact size between: it grows with every frame, not by steps, and is composed only for a
+ * tick that builds it anew.
  */
 @Composable
 private fun Tongue(
-    gap: Float,
+    hang: PullHang,
+    morphs: Boolean,
     boiling: Boolean,
     label: String,
     key: String,
     boil: MutableInteractionSource,
     heat: Double?,
     hidden: Boolean,
-    clock: io.github.youndie.mutant.clock.MutantClock?,
-    morph: Float? = null,
-    morphW: Float = 0f,
-    morphH: Float = 0f,
+    pillW: Float,
+    longH: Float,
 ) {
     val labelStyle =
         MutantTheme.textStyles
             .osd(LABEL_SIZE.sp)
             .copy(color = if (hidden) Color.Transparent else INK, platformStyle = LocalMutantTextRaster.current)
-    val longH = longHeight(label)
-    // Becoming the pill (B-105), it takes the shape it is given, whole: its drips are drawn back up as it goes.
-    val size = if (morph != null) TongueSize(morphW, morphH, 1f, 1f) else tongueSize(gap, longH)
-    val tick = clock?.hotTick
-    val built = remember { TongueBuilt() }
-    built.follow(size, tick, morph)
+    // Becoming the pill (B-105), it takes the pill's shape, whole: its drips are drawn back up as it goes.
+    val size = {
+        if (morphs) {
+            val m = hang.morph()
+            TongueSize(lerp(LONG_W, pillW, m), lerp(longH, PILL_H.toFloat(), m), 1f, 1f)
+        } else {
+            tongueSize(hang.gap(), longH)
+        }
+    }
+    // Under 40 dp the short tongue is scaled down whole: no body is built at a size the page never draws.
+    val built =
+        hang.built(morphs to longH) {
+            val now = size()
+            TongueBuilt(
+                now.bodyWidth.roundToInt(),
+                now.bodyHeight.roundToInt(),
+                now.f,
+                if (morphs) hang.morph() else null,
+            )
+        }
     val w = built.w
     val h = built.h
     val f = built.f
     val m = built.m
-    // Between ticks, and under 40 dp, the body built is scaled to the gap's exact size.
-    val sx = size.width / w
-    val sy = size.height / h
-    // Becoming the pill, it fades out, its drips outside its box with it.
-    val fade = if (morph != null) 1f - morph else 1f
     Box(
-        (
-            if (sx == 1f && sy == 1f) {
-                Modifier
-            } else {
-                Modifier.graphicsLayer {
-                    scaleX = sx
-                    scaleY = sy
-                    transformOrigin = TransformOrigin(.5f, 0f)
-                }
+        Modifier
+            // Between ticks, and under 40 dp, the body built is scaled to the gap's exact size.
+            .graphicsLayer {
+                val now = size()
+                scaleX = now.width / w
+                scaleY = now.height / h
+                transformOrigin = TransformOrigin(.5f, 0f)
             }
-        ).then(if (fade < 1f) Modifier.pullTongueFade(fade) else Modifier),
+            // Becoming the pill, it fades out, its drips outside its box with it.
+            .then(if (morphs) Modifier.pullTongueFade { 1f - hang.morph() } else Modifier),
     ) {
         MutantSurface(
             MutantBody.Btn,
@@ -368,7 +487,7 @@ private fun Tongue(
                     mosaic = false,
                 ),
         ) {
-            if (boiling && f >= 1f && morph == null) {
+            if (boiling && f >= 1f && !morphs) {
                 Box(Modifier.size(w.dp, h.dp), contentAlignment = Alignment.Center) {
                     MutantText(
                         label,
@@ -400,13 +519,13 @@ private fun Tongue(
  * `ModulateAlpha` reaches only its own draws, and the body draws in a layer of its own since B-135: the tongue stood
  * opaque through its whole move into the pill, which then cut in on one frame.
  */
-private fun Modifier.pullTongueFade(alpha: Float): Modifier =
+private fun Modifier.pullTongueFade(alpha: () -> Float): Modifier =
     drawWithContent {
         val reach = PULL_TONGUE_FADE_REACH.dp.toPx()
         drawIntoCanvas { canvas ->
             canvas.saveLayer(
                 Rect(-reach, -reach, size.width + reach, size.height + reach),
-                Paint().apply { this.alpha = alpha },
+                Paint().apply { this.alpha = alpha() },
             )
             drawContent()
             canvas.restore()
@@ -440,31 +559,14 @@ internal fun tongueSize(
     return TongueSize(lerp(SHORT_W, LONG_W, f), lerp(SHORT_H, longH, f), f, grow)
 }
 
-/** The size the tongue's body is built at: whole dp, the short tongue's at the least, taken anew once per tick. */
-private class TongueBuilt {
-    var w = 0
-    var h = 0
-    var f = 0f
-
+/** What the tongue's body is built at: whole dp, the short tongue's at the least. */
+private data class TongueBuilt(
+    val w: Int,
+    val h: Int,
+    val f: Float,
     /** How far it had become the pill when built, or null. */
-    var m: Float? = null
-    private var tick: Long? = null
-
-    fun follow(
-        size: TongueSize,
-        now: Long?,
-        morph: Float?,
-    ) {
-        // Under 40 dp the short tongue is scaled down whole: no body is built at a size the page never draws.
-        if (w == 0 || now == null || now != tick || (morph == null) != (m == null)) {
-            w = size.bodyWidth.roundToInt()
-            h = size.bodyHeight.roundToInt()
-            f = size.f
-            m = morph
-            tick = now
-        }
-    }
-}
+    val m: Float?,
+)
 
 /**
  * What hangs from the line: the tongue, the pill, or both while one becomes the other (B-105). One structure in every
@@ -473,10 +575,8 @@ private class TongueBuilt {
  */
 @Composable
 private fun Hanging(
-    showDone: Boolean,
-    morph: Float,
-    exit: Float,
-    gap: Float,
+    hang: PullHang,
+    phase: PullPhase,
     refreshing: Boolean,
     refreshingLabel: String,
     doneLabel: String,
@@ -484,75 +584,115 @@ private fun Hanging(
     boil: MutableInteractionSource,
     heat: Double?,
     hidden: Boolean,
-    clock: io.github.youndie.mutant.clock.MutantClock?,
 ) {
-    val moving = showDone && morph < 1f
     val pillW = pillWidth(doneLabel).toFloat()
     val longH = longHeight(refreshingLabel)
-    // While it becomes the pill, both bodies take one shape: from the long tongue's to the pill's.
-    val w = lerp(LONG_W, pillW, morph)
-    val h = lerp(longH, PILL_H.toFloat(), morph)
     Box(contentAlignment = Alignment.TopCenter) {
-        if (showDone) PillBody(morph, exit, w, h, pillW, doneLabel, key, hidden, clock)
-        if (!showDone || moving) {
-            Tongue(gap, refreshing, refreshingLabel, key, boil, heat, hidden, clock, if (moving) morph else null, w, h)
+        if (phase.pill) PillBody(hang, phase, pillW, longH, doneLabel, key, hidden)
+        if (!phase.pill || phase.morphs) {
+            Tongue(hang, phase.morphs, refreshing, refreshingLabel, key, boil, heat, hidden, pillW, longH)
         }
-        if (moving || exit > 0f) {
-            val bw = if (moving) w else pillW * (1f - exit)
-            val bh = if (moving) h else PILL_H * (1f - exit)
-            Box(Modifier.size(bw.dp, bh.dp), contentAlignment = Alignment.Center) {
-                // The tongue's word fades out in the first half of the move and the pill's comes in over the second;
-                // going back up, the pill's fades in the first 40 %.
-                val out = if (moving) (1f - 2 * morph).coerceIn(0f, 1f) else 0f
-                val into = if (moving) (2 * morph - 1f).coerceIn(0f, 1f) else (1f - exit / .4f).coerceIn(0f, 1f)
-                if (out >
-                    0f
-                ) {
-                    MutantText(refreshingLabel, style = pillWords(hidden, out), maxLines = 1, softWrap = false)
-                }
-                if (into > 0f) MutantText(doneLabel, style = pillWords(hidden, into), maxLines = 1, softWrap = false)
-            }
+        if (phase.morphs || phase.leaves) {
+            PillWords(hang, phase.morphs, pillW, longH, refreshingLabel, doneLabel, hidden)
         }
     }
 }
 
 /**
- * The pill: standing, the page's clean pill, 28 dp, its label 14 dp in. Becoming it ([morph] under 1), it has the shape
- * [w] × [h] the tongue over it has, its corners rounding from the tongue's 7 dp to its own; going back up ([exit] over
- * 0), it shrinks about its top into the line and is gone as the gap closes. Its words stand in it only while it stands.
+ * The words of a move over the bodies, at their size: the tongue's word fades out in the first half of the move and the
+ * pill's comes in over the second; going back up, the pill's fades in the first 40 %.
+ */
+@Composable
+private fun PillWords(
+    hang: PullHang,
+    morphs: Boolean,
+    pillW: Float,
+    longH: Float,
+    refreshingLabel: String,
+    doneLabel: String,
+    hidden: Boolean,
+) {
+    val out = { if (morphs) (1f - 2 * hang.morph()).coerceIn(0f, 1f) else 0f }
+    val into = {
+        if (morphs) (2 * hang.morph() - 1f).coerceIn(0f, 1f) else (1f - hang.exit() / .4f).coerceIn(0f, 1f)
+    }
+    Box(
+        Modifier.layout { m, _ ->
+            val size = pillSize(hang, pillW, longH)
+            val p = m.measure(Constraints.fixed(size.width.dp.roundToPx(), size.height.dp.roundToPx()))
+            layout(p.width, p.height) { p.place(0, 0) }
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (hang.heard { out() > 0f }) PillWord(refreshingLabel, hidden, out)
+        if (hang.heard { into() > 0f }) PillWord(doneLabel, hidden, into)
+    }
+}
+
+/** One word of a move, drawn at [alpha]. */
+@Composable
+private fun PillWord(
+    label: String,
+    hidden: Boolean,
+    alpha: () -> Float,
+) = MutantText(
+    label,
+    style = pillWords(hidden),
+    maxLines = 1,
+    softWrap = false,
+    color = { if (hidden) Color.Transparent else INK.copy(alpha = alpha()) },
+)
+
+/**
+ * The pill's size now, dp. While the tongue becomes it, both bodies take one shape, from the long tongue's to the pill's;
+ * going back up, it shrinks about its top into the line.
+ */
+private fun pillSize(
+    hang: PullHang,
+    pillW: Float,
+    longH: Float,
+): Size {
+    val morph = hang.morph()
+    if (morph < 1f) return Size(lerp(LONG_W, pillW, morph), lerp(longH, PILL_H.toFloat(), morph))
+    val exit = hang.exit()
+    return Size(pillW * (1f - exit), PILL_H * (1f - exit))
+}
+
+/**
+ * The pill: standing, the page's clean pill, 28 dp, its label 14 dp in. While the tongue becomes it, it has the shape the
+ * tongue over it has, its corners rounding from the tongue's 7 dp to its own; going back up, it shrinks about its top into
+ * the line and is gone as the gap closes. Its words stand in it only while it stands. Moving, its body is built at whole dp
+ * once per hot tick and scaled between.
  */
 @Composable
 private fun PillBody(
-    morph: Float,
-    exit: Float,
-    w: Float,
-    h: Float,
+    hang: PullHang,
+    phase: PullPhase,
     pillW: Float,
+    longH: Float,
     label: String,
     key: String,
     hidden: Boolean,
-    clock: io.github.youndie.mutant.clock.MutantClock?,
 ) {
-    val standing = morph >= 1f && exit <= 0f
-    val tw = if (morph < 1f) w else pillW * (1f - exit)
-    val th = if (morph < 1f) h else PILL_H * (1f - exit)
-    val profile =
-        if (morph < 1f) {
-            MutantBody.Pill.profile.with(radius = lerp(LONG_R, PILL_R, morph).toDouble())
-        } else {
-            MutantBody.Pill.profile
+    val standing = !phase.morphs && !phase.leaves
+    val size = { pillSize(hang, pillW, longH) }
+    val built =
+        hang.built(Triple(phase, pillW, longH)) {
+            val now = size()
+            BuiltShape(
+                maxOf(now.width.roundToInt(), MIN_BUILT),
+                maxOf(now.height.roundToInt(), MIN_BUILT),
+                if (phase.morphs) hang.morph() else null,
+            )
         }
-    val built = remember { BuiltShape() }
-    built.follow(tw, th, profile, if (standing) null else clock?.hotTick, exact = standing)
-    val sx = tw / built.w
-    val sy = th / built.h
     Box(
-        if (sx == 1f && sy == 1f) {
+        if (standing) {
             Modifier
         } else {
             Modifier.graphicsLayer {
-                scaleX = sx
-                scaleY = sy
+                val now = size()
+                scaleX = now.width / built.w
+                scaleY = now.height / built.h
                 transformOrigin = TransformOrigin(.5f, 0f)
             }
         },
@@ -562,7 +702,9 @@ private fun PillBody(
             "$key-done",
             Modifier.size(built.w.dp, built.h.dp),
             state = BodyState.Success,
-            profile = built.profile!!,
+            profile =
+                built.m?.let { MutantBody.Pill.profile.with(radius = lerp(LONG_R, PILL_R, it).toDouble()) }
+                    ?: MutantBody.Pill.profile,
         ) {
             if (standing) {
                 Box(Modifier.padding(start = PILL_PAD.dp).height(PILL_H.dp), contentAlignment = Alignment.CenterStart) {
@@ -579,40 +721,22 @@ private fun PillBody(
     }
 }
 
-/** The size and profile the pill's body is built at: exact while it stands, else whole dp once per tick, at least 1. */
-private class BuiltShape {
-    var w = 0
-    var h = 0
-    var profile: io.github.youndie.mutant.tokens.MutantProfile? = null
-    private var tick: Long? = null
-
-    fun follow(
-        w: Float,
-        h: Float,
-        profile: io.github.youndie.mutant.tokens.MutantProfile,
-        now: Long?,
-        exact: Boolean,
-    ) {
-        if (exact || this.w == 0 || now == null || now != tick) {
-            this.w = maxOf(w.roundToInt(), MIN_BUILT)
-            this.h = maxOf(h.roundToInt(), MIN_BUILT)
-            this.profile = profile
-            tick = now
-        }
-    }
-}
+/** What the pill's body is built at: whole dp, at least [MIN_BUILT], and how far the tongue had become it, null once it has. */
+private data class BuiltShape(
+    val w: Int,
+    val h: Int,
+    val m: Float?,
+)
 
 /** The pill's label style: the OSD face, black in both themes. */
 @Composable
-private fun pillWords(
-    hidden: Boolean,
-    alpha: Float = 1f,
-) = MutantTheme.textStyles
-    .osd(LABEL_SIZE.sp)
-    .copy(
-        color = if (hidden) Color.Transparent else INK.copy(alpha = alpha),
-        platformStyle = LocalMutantTextRaster.current,
-    )
+private fun pillWords(hidden: Boolean) =
+    MutantTheme.textStyles
+        .osd(LABEL_SIZE.sp)
+        .copy(
+            color = if (hidden) Color.Transparent else INK,
+            platformStyle = LocalMutantTextRaster.current,
+        )
 
 /**
  * The pill's width, dp, as Chrome makes it: the label's own width, unrounded, and the padding, rounded once. A box around
@@ -656,6 +780,10 @@ internal class PullGlide(
     private var seen: Boolean? = null
     private var doneAt = Double.NaN
 
+    /** Counts what composition has set going: the glides, and the pill's coming and going. */
+    var runs = 0
+        private set
+
     /** How many times refreshing has ended: the pill's count, which a still clock's wait is keyed on. */
     var dones = 0
         private set
@@ -676,6 +804,7 @@ internal class PullGlide(
         } else if (was == true) {
             doneAt = now
             dones++
+            runs++
         }
     }
 
@@ -690,6 +819,9 @@ internal class PullGlide(
         doneAt = Double.NaN
         return false
     }
+
+    /** Whether the pill's second on the running clock is over at [now]. */
+    fun pillOver(now: Double): Boolean = doneAt.isNaN() || now - doneAt >= DONE_MS
 
     /** Ms since the pill came, on the screen clock; NaN once it has gone or before it came. */
     fun sinceDone(now: Double): Double = now - doneAt
@@ -722,6 +854,7 @@ internal class PullGlide(
         from = at
         to = target
         since = now
+        runs++
     }
 
     fun at(

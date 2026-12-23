@@ -42,6 +42,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.youndie.mutant.clock.heard
 import io.github.youndie.mutant.clock.readMutantClock
 import io.github.youndie.mutant.gen.Instance
 import io.github.youndie.mutant.surface.MutantSurface
@@ -126,17 +127,19 @@ internal fun SnackbarBody(
     val steps = LocalMutantSteppedMotion.current
     val ride = remember { SnackbarRide(visible, if (playIn) clock.nowMs else Double.NEGATIVE_INFINITY) }
     ride.follow(visible, clock.nowMs, reduce, steps)
-    val p = ride.progress(clock.nowMs, reduce, steps)
-    // While it rides it reads every frame, so composition follows it and it leaves the moment it is gone. Stepped, it
-    // lands a step after its duration (250 ms for 200): asked by the time alone, it would stand at 83 % for ever.
-    if (p < 1) clock.frame
+    val since = ride.since
+    // While it rides its layer reads every frame, and composition hears of its end alone (B-222), the moment it is gone.
+    // Stepped, it lands a step after its duration (250 ms for 200): asked by the time alone, it would stand at 83 % for
+    // ever.
+    val progress = { ride.progress(clock.nowMs, reduce, steps) }
+    val riding = { progress() < 1 }
     // B-179: its body tunes in as it rides in, its words on the third step, and steps out as it leaves; a new message
     // tunes in again (the designer's answer 1).
     val tuneStill = tuneStands(clock)
     val tune = remember { MutantTune(visible, clock.nowMs, play = playIn) }
     tune.follow(visible, clock.nowMs, tuneStill)
     tune.restartFor(message, clock.nowMs, tuneStill)
-    val gone = !visible && p >= 1
+    val gone = !visible && !clock.heard(since, riding, riding)
     val done by rememberUpdatedState(onHidden)
     LaunchedEffect(gone) { if (gone && ride.left) done() }
     // Read in composition, before the action's going disabled drops its focus (B-207).
@@ -145,14 +148,20 @@ internal fun SnackbarBody(
     LaunchedEffect(visible) { if (focusBack.take()) returnFocusTo?.requestFocus() }
     if (gone) return
     // How far below its place it stands: all the way before it enters and after it leaves.
-    val out = ride.out(p)
+    val out =
+        remember(clock, since, reduce, steps) {
+            {
+                if (riding()) clock.frame
+                ride.out(progress())
+            }
+        }
     MutantSurface(
         MutantBody.Bar,
         key,
         modifier
             .fillMaxWidth()
             .heightIn(min = HEIGHT)
-            .graphicsLayer { translationY = (out * (size.height + RIDE_BELOW.toPx())).toFloat() }
+            .graphicsLayer { translationY = (out() * (size.height + RIDE_BELOW.toPx())).toFloat() }
             .semantics { liveRegion = LiveRegionMode.Polite },
         fill = colors.noSignal,
         shadow = colors.shadowDeep,

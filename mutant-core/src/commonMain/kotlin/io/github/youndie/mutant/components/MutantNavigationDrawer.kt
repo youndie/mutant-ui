@@ -74,6 +74,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import io.github.youndie.mutant.clock.MutantClock
 import io.github.youndie.mutant.clock.ProvideMutantClock
+import io.github.youndie.mutant.clock.heard
 import io.github.youndie.mutant.clock.readMutantClock
 import io.github.youndie.mutant.gen.VenomShapes
 import io.github.youndie.mutant.surface.HeatMachine
@@ -170,34 +171,27 @@ internal fun DrawerFrame(
     // The drawer's own clock: the screen's stands while it shows, and the drawer still moves.
     val own = remember { MutantClock(startMs = screen.nowMs, frozen = screen.frozen) }
     SideEffect { own.paused = reduce }
-    // Given its two durations, a close during the slide in (or an open during the slide out) goes on from where the
-    // window stands instead of starting over from the other end (B-168).
-    val follow = remember { DialogFollow(visible, if (playIn) own.nowMs else Double.NEGATIVE_INFINITY, IN_MS, OUT_MS) }
     val pick = remember { PickHold(selectedIndex) }
     val steps = LocalMutantSteppedMotion.current
     // B-183: dragged shut by a finger or a mouse, and boiling while dragged (the designer's answer 5).
     val drag = remember { PanelDrag() }
     val heat = remember { HeatMachine() }
+    val slide =
+        remember { PanelSlide(own, drag, visible, if (playIn) own.nowMs else Double.NEGATIVE_INFINITY, IN_MS, OUT_MS) }
     drag.over = PANEL_DRAG_OVER_DP * LocalDensity.current.density
     ProvideMutantClock(own) {
         val clock = readMutantClock()
         // B-102: a pick that closes the drawer holds it until the venom run has landed on the new row and lingered, then
         // the drawer goes; a close with no pick goes at once, and under reduce motion everything is at once.
         pick.follow(selectedIndex, clock.nowMs)
-        val holding = !visible && !reduce && clock.nowMs < pick.pickedAt + MutantMotion.VENOM_MS + LINGER_MS
-        if (holding) clock.frame
-        val showing = visible || holding
-        follow.follow(showing, clock.nowMs)
-        val p = if (reduce) 1.0 else stepped(clock.nowMs - follow.since, if (showing) IN_MS else OUT_MS, steps)
-        val shown = (if (showing) p else 1 - p).toFloat()
-        val slide = 1 - (1 - shown) * (1 - shown)
-        drag.scripted = 1 - slide
-        // How far towards closed the window stands, a share of its width: where a drag puts it, or the slide.
-        val closed = drag.follow(visible, clock.nowMs, still = reduce || clock.frozen, steps) ?: (1 - slide)
-        if (p < 1 || drag.gliding) clock.frame
-        SideEffect { if (drag.taken) heat.press(clock.nowMs) else heat.release(clock.nowMs) }
-        // A drag's close glides on past the slide out's end; the drawer stays until it is over.
-        val gone = !showing && p >= 1 && !drag.closing
+        val until = pick.pickedAt + MutantMotion.VENOM_MS + LINGER_MS
+        val lingers = { clock.nowMs < until }
+        val holding = !visible && !reduce && clock.heard(until, lingers, lingers)
+        // Where the window stands is read by its layer and the scrim's: composed at a move's ends alone (B-222).
+        slide.follow(visible, showing = visible || holding, reduce, steps)
+        val taken = drag.taken
+        SideEffect { if (taken) heat.press(clock.nowMs) else heat.release(clock.nowMs) }
+        val gone = slide.gone()
         pick.showing = !gone
         DisposableEffect(screen, gone) {
             if (!gone) screen.holds++
@@ -262,7 +256,7 @@ internal fun DrawerFrame(
                 Modifier
                     .fillMaxSize()
                     // The scrim is as dark as the window is open, sliding or dragged (the designer's answer 5).
-                    .graphicsLayer { alpha = (1 - closed).coerceIn(0f, 1f) }
+                    .graphicsLayer { alpha = (1 - slide.closed()).coerceIn(0f, 1f) }
                     .background(SCRIM)
                     .focusProperties { canFocus = false }
                     .clickable(
@@ -288,7 +282,7 @@ internal fun DrawerFrame(
                         Modifier
                             .fillMaxHeight()
                             .onSizeChanged { drag.size = it.width.toFloat() }
-                            .graphicsLayer { translationX = from * closed * size.width }
+                            .graphicsLayer { translationX = from * slide.closed() * size.width }
                             .semantics {
                                 dismiss {
                                     dismiss()

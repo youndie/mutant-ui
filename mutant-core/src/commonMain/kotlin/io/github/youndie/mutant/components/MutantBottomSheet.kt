@@ -168,29 +168,22 @@ internal fun SheetFrame(
     // The sheet's own clock: the screen's stands while it shows, and the sheet and what is on it still move.
     val own = remember { MutantClock(startMs = screen.nowMs, frozen = screen.frozen) }
     SideEffect { own.paused = reduce }
-    // Given both durations, a sink during the rise goes down from where the sheet stands, and a rise during the sink
-    // goes up from there, instead of restarting each from its end (B-168).
-    val follow =
-        remember { DialogFollow(visible, if (playIn) own.nowMs else Double.NEGATIVE_INFINITY, RISE_MS, SINK_MS) }
     val steps = LocalMutantSteppedMotion.current
     // B-183: dragged shut by a finger or a mouse, and boiling while dragged (the designer's answer 5).
     val drag = remember { PanelDrag() }
     val heat = remember { HeatMachine() }
+    val slide =
+        remember {
+            PanelSlide(own, drag, visible, if (playIn) own.nowMs else Double.NEGATIVE_INFINITY, RISE_MS, SINK_MS)
+        }
     drag.over = PANEL_DRAG_OVER_DP * LocalDensity.current.density
     ProvideMutantClock(own) {
         val clock = readMutantClock()
-        follow.follow(visible, clock.nowMs)
-        val p = if (reduce) 1.0 else stepped(clock.nowMs - follow.since, if (visible) RISE_MS else SINK_MS, steps)
-        val shown = if (visible) p else 1 - p
-        // Ease-out²: the sheet rises fast and settles.
-        val rise = (1 - (1 - shown) * (1 - shown)).toFloat()
-        drag.scripted = 1 - rise
-        // How far down the window stands, a share of its height: where a drag puts it, or the rise.
-        val down = drag.follow(visible, clock.nowMs, still = reduce || clock.frozen, steps) ?: (1 - rise)
-        if (p < 1 || drag.gliding) clock.frame
-        SideEffect { if (drag.taken) heat.press(clock.nowMs) else heat.release(clock.nowMs) }
-        // A drag's close glides on past the sink's end; the sheet stays until it is over.
-        val gone = !visible && p >= 1 && !drag.closing
+        // Where the window stands is read by its layer and the scrim's: composed at a move's ends alone (B-222).
+        slide.follow(visible, showing = visible, reduce, steps)
+        val taken = drag.taken
+        SideEffect { if (taken) heat.press(clock.nowMs) else heat.release(clock.nowMs) }
+        val gone = slide.gone()
         // Held while anything of it shows: the screen behind stands still.
         DisposableEffect(screen, gone) {
             if (!gone) screen.holds++
@@ -203,7 +196,7 @@ internal fun SheetFrame(
         // The sheet floats over the screen, so the screen's keyframe loss does not take its body: a loss held mid-run by
         // the sheet would cut its band out of the sheet for as long as it shows (B-98's rule, B-168).
         CompositionLocalProvider(LocalMutantMoshScene provides null) {
-            SheetScene(visible, onDismissRequest, modifier, windowInsets, key, content, down, height, drag, heat)
+            SheetScene(visible, onDismissRequest, modifier, windowInsets, key, content, slide, height, drag, heat)
         }
     }
 }
@@ -216,7 +209,7 @@ private fun SheetScene(
     windowInsets: WindowInsets,
     key: String,
     content: @Composable ColumnScope.() -> Unit,
-    down: Float,
+    slide: PanelSlide,
     height: Dp?,
     drag: PanelDrag,
     heat: HeatMachine,
@@ -291,7 +284,7 @@ private fun SheetScene(
             Modifier
                 .fillMaxSize()
                 // As dark as the sheet is up, rising or dragged (the designer's answer 5).
-                .graphicsLayer { alpha = (1 - down).coerceIn(0f, 1f) }
+                .graphicsLayer { alpha = (1 - slide.closed()).coerceIn(0f, 1f) }
                 .background(SCRIM)
                 .focusProperties { canFocus = false }
                 .clickable(remember { MutableInteractionSource() }, indication = null, enabled = visible) { dismiss() },
@@ -311,7 +304,7 @@ private fun SheetScene(
                 .nestedScroll(pull)
                 .panelDrag(drag, open, dismissState, towardsClosed, atTop, overPull)
                 .onSizeChanged { drag.size = it.height.toFloat() }
-                .graphicsLayer { translationY = down * size.height }
+                .graphicsLayer { translationY = slide.closed() * size.height }
                 .semantics {
                     dismiss {
                         dismiss()

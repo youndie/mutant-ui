@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -197,6 +198,27 @@ internal fun ProvideMutantClock(
         while (true) withFrameNanos { clock.onFrame(it) }
     }
     CompositionLocalProvider(LocalMutantClock provides clock, content = content)
+}
+
+/**
+ * What [look] says now, composed again only when it says something else (B-222): while the move is [running] it looks at
+ * every frame through a derived state, so a composition hears of a move's ends and not of its frames. [run] names the move
+ * under way (when it started): what [look] and [running] read of it is plain, and a new move is looked at anew.
+ */
+@Composable
+internal fun <T> MutantClock.heard(
+    run: Any?,
+    running: () -> Boolean,
+    look: () -> T,
+): T {
+    val said =
+        remember(this, run) {
+            derivedStateOf {
+                if (running()) frame
+                look()
+            }
+        }
+    return said.value
 }
 
 /** Marks the caller as a reader of the screen's clock while it is in the composition, and returns the clock. */
