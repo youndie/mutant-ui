@@ -73,6 +73,29 @@ internal class HeatMachine {
         return press.at(now, pressTarget)
     }
 
+    /** When the body was last let go or given an impulse, ms: the flicker's phase stands there while it cools (B-241). */
+    private var letGo = 0.0
+
+    /**
+     * [under] as the heat colours it on this frame (B-241): read in the draw, which it calls again on every frame while the
+     * heat moves and on the hot tick while the body is held at full heat, so the colour moves between the ticks its shape
+     * stands on. The flicker steps on the hot tick while the body is held; let go, it keeps the phase it had and fades.
+     * [fixed] is a heat given from outside, and [instant] the pause (B-190).
+     */
+    fun fill(
+        under: androidx.compose.ui.graphics.Color,
+        colors: io.github.youndie.mutant.tokens.MutantColors,
+        clock: io.github.youndie.mutant.clock.MutantClock,
+        fixed: Double?,
+        instant: Boolean,
+    ): androidx.compose.ui.graphics.Color {
+        if (fixed != null) return if (fixed > 0) boilFill(under, colors, fixed, clock.hotTimeAt(null)) else under
+        if (instant && on) return mutantPausedPressFill(under, colors)
+        val k = at(clock.nowMs)
+        if (k != pressTarget) clock.frame
+        return if (k > 0) boilFill(under, colors, k, clock.hotTimeAt(if (on) null else letGo)) else under
+    }
+
     /** The hover's heat at [now], for the outline's tremble alone (B-193). */
     fun hoverAt(now: Double): Double = hover.at(now, hoverTarget)
 
@@ -113,6 +136,7 @@ internal class HeatMachine {
     fun release(now: Double) {
         if (!on) return
         press.restart(now, pressTarget)
+        letGo = now
         on = false
         if (held) settle(now)
     }
@@ -128,6 +152,7 @@ internal class HeatMachine {
     ) {
         if (held || at(now) >= k) return
         press.land(now, k)
+        letGo = now
         impulses++
     }
 

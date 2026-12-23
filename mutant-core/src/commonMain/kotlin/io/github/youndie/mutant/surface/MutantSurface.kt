@@ -264,20 +264,20 @@ internal fun MutantSurface(
     // drips included, has passed the label's middle. The instance comes from the body's last draw ([drawn]).
     val instantNow by androidx.compose.runtime.rememberUpdatedState(instant)
     val cassetteNow by androidx.compose.runtime.rememberUpdatedState(cassette)
+    val steppedNow by androidx.compose.runtime.rememberUpdatedState(steps)
     val ground =
         remember(boil, clock) {
             androidx.compose.runtime.derivedStateOf {
-                // The clock's time is not state; its ticks are. A boiling body is redrawn on the hot tick, with the heat
-                // of that frame, so the ground follows the hot tick too: followed on every frame, it ran ahead of the
-                // fill on screen between two ticks, and a dim word turned black on a ground still dark (B-104).
-                clock.hotTick
+                // The clock's time is not state; its ticks are. The ground is followed as the body draws its fill (B-104):
+                // on every frame while the heat moves (B-241, [HeatMachine.fill]), or, stepped, on the hot tick.
+                if (steppedNow) clock.hotTick
                 val now = clock.nowMs
                 // B-190: a press under the pause stands at heat 1's fill, as the body draws it.
                 val pausedPress = instantNow && heatNow == null && boil.on
                 val k = heatNow ?: if (pausedPress) 1.0 else boil.at(now)
                 val from = moves.pourUnder
                 val g = drawn.value
-                val p = g?.let { stepped(now - moves.pourSince, pourDuration(it.slot.h), steps) } ?: 1.0
+                val p = g?.let { stepped(now - moves.pourSince, pourDuration(it.slot.h), steppedNow) } ?: 1.0
                 // A pour asked for before the body first draws starts when it does: the old fill stands until then.
                 val pouring = from != null && !instantNow && (g == null || p < 1)
                 // A pour is drawn on every frame, and its front read on every frame with it.
@@ -293,10 +293,13 @@ internal fun MutantSurface(
                     } else {
                         fillNow
                     }
+                // Asked whatever the heat is: at the press it is still 0, and the next frame is to be heard of.
+                val smooth = if (steppedNow) null else boil.fill(under, colorsNow, clock, heatNow, instantNow)
                 when {
                     k <= 0 && !pouring -> null
+                    smooth != null -> smooth
                     pausedPress -> mutantPausedPressFill(under, colorsNow)
-                    else -> boilFill(under, colorsNow, k, clock.hotTimeMs())
+                    else -> boilFill(under, colorsNow, k, clock.hotTimeMs(), stepped = true)
                 }
             }
         }
@@ -468,7 +471,13 @@ internal fun MutantSurface(
                 }
                 val speckle = Speckle.of(cassette, stage, REST_ROUGH * wear)
 
-                // What a body's picture is drawn with at time [tt] and heat [kk], from its frame.
+                // B-241: the body's fill as it is drawn: a hot one's is read here, in the draw, on every frame while its heat
+                // moves; its paths stay those of the hot tick. Stepped, it is the tick's too, taken with the paths.
+                fun BodyLook.hotNow(): BodyLook =
+                    if (steps) this else filled(boil.fill(baseFill, colors, clock, heat, instant))
+
+                // What a body's picture is drawn with at time [tt] and heat [kk], from its frame; its fill is unheated
+                // unless the motion is stepped ([hotNow]).
                 fun pictureOf(
                     g: Instance,
                     f: BodyFrame,
@@ -478,13 +487,15 @@ internal fun MutantSurface(
                     val outline = outlineOverride?.invoke(key) ?: outlineWidth(g, p.outline, f.boilPhase, f.boil)
                     val frameLook =
                         BodyLook(
-                            if (pausedPress) {
+                            if (!steps) {
+                                baseFill
+                            } else if (pausedPress) {
                                 mutantPausedPressFill(
                                     baseFill,
                                     colors,
                                 )
                             } else {
-                                boilFill(baseFill, colors, kk, tt)
+                                boilFill(baseFill, colors, kk, tt, stepped = true)
                             },
                             look.highlight,
                             look.ink,
@@ -803,13 +814,22 @@ internal fun MutantSurface(
                             StandInState(
                                 state,
                                 focused,
-                                standInHeat,
+                                if (steps) standInHeat else 0.0,
                                 if (standInHot) clock.hotTimeMs() else clock.restTimeMs(),
                                 "${gen.cassette}/$key",
                                 gen,
                                 colors,
                             ) { StagePatterns.of(cassette, stage) }
-                        return@drawWithCache onDrawBehind { drawStandIn(slot, look, d, standIn) }
+                        return@drawWithCache onDrawBehind {
+                            val hotLook =
+                                if (steps) {
+                                    look
+                                } else {
+                                    look
+                                        .filled(boil.fill(look.fill, colors, clock, heat, instant))
+                                }
+                            drawStandIn(slot, hotLook, d, standIn)
+                        }
                     }
                 }
                 // B-162: in the browser a body whose slot changed (a text zone, a size settled once its font came) goes
@@ -917,11 +937,14 @@ internal fun MutantSurface(
                         null
                     }
                 val t = if (kept != null) drawnAt else tickAt
+                // A pressed or hovered body is drawn by paths from the frame of its press, whose fill the shader's brush
+                // would hold until the next tick (B-241).
+                val hotPaths = pausedPress || kt > 0 || (heat == null && boil.on)
 
                 var frame =
                     early?.frame
                         ?: kept
-                        ?: inFrame.of(g, t, kt, k, pressedShape, !onGpu) {
+                        ?: inFrame.of(g, t, kt, k, pressedShape, !onGpu || hotPaths) {
                             gen.frame(
                                 g,
                                 cache,
@@ -929,7 +952,7 @@ internal fun MutantSurface(
                                 kt,
                                 pressed = pressedShape,
                                 steadyWebs = steadyWebs,
-                                paths = !onGpu,
+                                paths = !onGpu || hotPaths,
                                 pressHeat = k,
                             )
                         }
@@ -980,7 +1003,7 @@ internal fun MutantSurface(
                     }
                 // B-110: a pouring or sliding body is drawn by paths, as before; so is a press under the pause, as a hot body is (D23),
                 // and a hovered one, whose outline trembles hot (B-193).
-                val byPathsNow = onGpu && (pour != null || slideP < 1 || pausedPress || kt > 0 || losing)
+                val byPathsNow = onGpu && (pour != null || slideP < 1 || hotPaths || losing)
                 val drawnNow = if (early != null && !byPathsNow) keep.ahead.takenAt else t
                 inFrame.drawn(g, drawnNow)
                 drawnTimeProbe?.invoke(key, drawnNow, byPathsNow || (early == null && kept == null))
@@ -1080,6 +1103,7 @@ internal fun MutantSurface(
                 // busy to build ahead), on the surface's own grid. Not mid-slide.
                 val stillLayer = if (slideP >= 1) stillOf(g, dead, inFrame = true) else null
                 moshBehind(moshScene, moshBody) {
+                    val hotLook = frameLook.hotNow()
                     scale(d, Offset.Zero) {
                         translate(-slot.ox.toFloat(), -slot.oy.toFloat()) {
                             slid(
@@ -1093,7 +1117,7 @@ internal fun MutantSurface(
                                 drawBody(
                                     g,
                                     paths,
-                                    frameLook,
+                                    hotLook,
                                     colors,
                                     speckle,
                                     Offset.Zero,
@@ -1110,7 +1134,7 @@ internal fun MutantSurface(
                                         drawBody(
                                             g,
                                             paths,
-                                            frameLook,
+                                            hotLook,
                                             colors,
                                             speckle,
                                             Offset.Zero,

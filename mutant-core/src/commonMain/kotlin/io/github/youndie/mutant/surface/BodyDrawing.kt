@@ -39,7 +39,11 @@ internal class BodyLook(
     val shadow: Color? = null,
     /** The profile's outline before the tremble: the error's offset outline is drawn with it. */
     val baseOutline: Float = outline,
-)
+) {
+    /** The same with another fill: a hot body's, read in the draw (B-241). */
+    fun filled(color: Color): BodyLook =
+        if (color == fill) this else BodyLook(color, highlight, ink, outline, slip, shadow, baseOutline)
+}
 
 /** The engine's `hl`: white over a light fill, the theme's highlight over a dark one (`lum(fill) > .45`). */
 internal fun highlightFor(

@@ -3,7 +3,6 @@ package io.github.youndie.mutant.surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -27,16 +26,21 @@ internal val LocalMutantBodyGround = staticCompositionLocalOf<State<Color?>?> { 
 internal fun inkOnBody(
     preferred: Color,
     other: Color = MutantTheme.colors.onPrimary,
-): Color {
-    val ground = LocalMutantBodyGround.current ?: return preferred
-    val on = other
-    val pick by remember(ground, preferred, on) {
+): Color = rememberInkOnBody(preferred, other).value
+
+/** [inkOnBody] to be read in a draw: a pick that turns while the body heats then composes nothing (B-222, B-241). */
+@Composable
+internal fun rememberInkOnBody(
+    preferred: Color,
+    other: Color = MutantTheme.colors.onPrimary,
+): State<Color> {
+    val ground = LocalMutantBodyGround.current
+    return remember(ground, preferred, other) {
         derivedStateOf {
-            val g = ground.value
-            if (g != null && contrast(on, g) > contrast(preferred, g)) on else preferred
+            val g = ground?.value
+            if (g != null && contrast(other, g) > contrast(preferred, g)) other else preferred
         }
     }
-    return pick
 }
 
 /** WCAG's contrast ratio of two opaque colours. */

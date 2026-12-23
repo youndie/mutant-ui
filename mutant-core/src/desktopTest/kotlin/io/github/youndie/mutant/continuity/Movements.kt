@@ -153,7 +153,7 @@ internal class Movement(
     /** What a tick of the boil moves an edge by, and the narrowest pattern an edge carries with it, px. */
     val boil: Int = 7,
     val tall: Int = 160,
-    /** Its bodies heat, and their colour steps on the hot tick until B-241. */
+    /** Its bodies heat, and their colour goes at the heat's rate (B-241). */
     val heat: Boolean = false,
     val cuts: List<Cut> = emptyList(),
     /** The kit's time it starts from, ms. */

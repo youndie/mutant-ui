@@ -54,12 +54,24 @@ internal fun mixColor(
     return Color(c(a.red, b.red), c(a.green, b.green), c(a.blue, b.blue))
 }
 
-/** The fill of a pressed body at frame time [t] and [heat]: towards amber, flickering lighter every 333 ms past half heat. */
+/** How much lighter the boil's flicker is, and the heat it starts from (the engine's `mix`). */
+private const val FLICKER = .2
+private const val FLICKER_FROM = .5
+
+/** The heat the flicker is whole at (B-241, designed here). */
+private const val FLICKER_WHOLE = .75
+
+/**
+ * The fill of a pressed body at frame time [t] and [heat]: towards amber, flickering lighter every 333 ms past half heat.
+ * The flicker grows with the heat from nothing at 0.5 to the engine's 0.2 at 0.75 (B-241, designed here), so a heat on its
+ * way through 0.5 brings no step; [stepped], it is the engine's, whole from 0.5.
+ */
 internal fun boilFill(
     fill: Color,
     colors: MutantColors,
     heat: Double,
     t: Double,
+    stepped: Boolean = false,
 ): Color =
     if (heat <= 0) {
         fill
@@ -68,10 +80,10 @@ internal fun boilFill(
             fill,
             colors.amber,
             min(1.0, heat * 1.15),
-            if (heat > .5 &&
+            if (heat > FLICKER_FROM &&
                 floor(t / 333).toLong() % 2 == 1L
             ) {
-                .2
+                if (stepped) FLICKER else FLICKER * min(1.0, (heat - FLICKER_FROM) / (FLICKER_WHOLE - FLICKER_FROM))
             } else {
                 0.0
             },

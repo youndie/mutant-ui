@@ -119,6 +119,17 @@ internal class MutantClock(
     /** The engine's `tsH`: the time a pressed body or a transition is drawn at. Observable through [hotTick]. */
     fun hotTimeMs(): Double = hotTick * (stepMs / 1.5)
 
+    /**
+     * The hot tick's time at [ms], or now, observably, with none: what the boil's flicker is read at (B-241). A frozen
+     * clock's bodies are drawn at its own time.
+     */
+    internal fun hotTimeAt(ms: Double?): Double =
+        when {
+            frozen -> nowMs
+            ms == null -> hotTimeMs()
+            else -> tickOf(ms, stepMs / 1.5) * (stepMs / 1.5)
+        }
+
     /** Moves the clock to [ms] at once (a fixture, a test). */
     fun setTime(ms: Double) {
         time = ms

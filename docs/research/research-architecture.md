@@ -697,7 +697,7 @@ Deferred by the designer: the list's scroll shear (answer 6) and typed digits in
 
 The owner, 2026-12-23: animations are to be smooth everywhere, with nothing jumping or coming from nowhere. D24's answers make some changes step or cut on purpose, so [B-229](../backlog/B-229-which-steps-of-the-design-stay.md) put each to the owner, who took every recommendation. Decided, not built yet; until its item lands each works as D24 says:
 
-- **A pressed body's colour** follows its heat on every frame; its shape keeps the hot tick ([B-241](../backlog/B-241-a-pressed-colour-on-every-frame.md)).
+- **A pressed body's colour** follows its heat on every frame; its shape keeps the hot tick. Built ([B-241](../backlog/B-241-a-pressed-colour-on-every-frame.md)): the flicker grows in from half heat and, once the body is let go, keeps the phase it had.
 - **The old screen** leaves through the 8 dp mosaic for 80 ms, where answer 2 took it away in one frame ([B-242](../backlog/B-242-the-old-screen-leaves-by-a-mosaic.md)).
 - **Focus** shows its brackets at once and calms the drips over 330 ms, where answer 3 left it a one-frame change ([B-243](../backlog/B-243-focus-calms-over-a-slide.md)).
 - **A key** moves the slider on its 330 ms glide, where answer 4 landed it in a frame ([B-244](../backlog/B-244-a-key-glides-the-slider.md)).

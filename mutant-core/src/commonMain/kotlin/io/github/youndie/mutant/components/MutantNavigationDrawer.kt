@@ -87,6 +87,7 @@ import io.github.youndie.mutant.surface.gooLayer
 import io.github.youndie.mutant.surface.inkOnBody
 import io.github.youndie.mutant.surface.mutantCleanZone
 import io.github.youndie.mutant.surface.mutantPlaceKey
+import io.github.youndie.mutant.surface.rememberInkOnBody
 import io.github.youndie.mutant.surface.stepped
 import io.github.youndie.mutant.surface.toPath
 import io.github.youndie.mutant.surface.venomSpring
@@ -535,7 +536,7 @@ private fun DrawerRow(
     val focused by source.collectIsFocusedAsState()
     val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     // The words off the slime: the text's colour, dark on a body boiling amber while dragged (B-183).
-    val plain = inkOnBody(colors.text)
+    val plain by rememberInkOnBody(colors.text)
 
     // A lambda, not a reference to a local function: two references to `ink` compare equal whatever selection they
     // captured, so the words' node kept the first one and coloured the rows by the selection it was composed with (B-103).
