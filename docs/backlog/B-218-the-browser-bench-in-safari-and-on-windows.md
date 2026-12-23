@@ -5,7 +5,7 @@ status: open
 priority: P0
 size: M
 stage: stage-7-smooth
-blocked_by: []
+blocked_by: [B-216]
 ---
 
 # B-218 — The browser bench in Safari and in Chrome on Windows

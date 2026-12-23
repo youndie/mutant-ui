@@ -1,7 +1,7 @@
 ---
 id: B-216
 title: "One motion bench that runs every gesture on every host"
-status: question
+status: done
 priority: P0
 size: L
 stage: stage-7-smooth
@@ -64,25 +64,18 @@ log. `scripts/motion-summary.py` reads every host's file. Commands: `CLAUDE.md`,
   loading gave a press 3.2 s. What came before the event is now left out, and a page settles from the end of its first frames.
 - **The reader is tried** on 13 made-up runs in `make check`, one for each verdict and each edge.
 
-**The runs**, on the M1 with nothing building, [`logs/b-216/`](../../logs/README.md). All three are short of D27's three processes
+**The runs**, on the M1 with nothing building and on the owner's Pixel 6a over a cable, [`logs/b-216/`](../../logs/README.md). All four are short of D27's three processes
 and 60 gestures, so they say that the bench works and fill no cell:
 
 | Host | Visits | Blank page | Late frame called missed | Not held |
 |---|---|---|---|---|
 | JVM, a window | 3 | 16.67 ms, holds | 3 of 3 | venom, pull to refresh, sheet, drawer |
 | Headless Chrome | 11 | 16.66 ms, holds | 11 of 11 | the first press alone, 334 ms |
+| Pixel 6a, Android 17 | 3 | 16.6 ms, holds | 3 of 3 | venom, carousel, a card tuning in, scroll, menu, screen change (76 ms at the median), sheet (107 ms the first time, 157 at worst), sheet dragged, drawer, dialog the first time, keyframe loss |
 | iOS simulator | 3 | 16.67 ms, holds | 3 of 3 | venom, scroll, menu, screen change, sheet, drawer, keyframe loss |
 
 - **Runs beside another project's tests are worthless**: the same scene read 510 ms for the first venom on the JVM then, and 57 ms
   with the machine quiet. The blank page did not always show it: in Chrome it held while the first venom read 1.3 s.
-- **The collector**: 1 to 9 ms stopped a gesture on the JVM and under 3 ms on the simulator, over a window of a second or more.
+- **The collector**: 1 to 9 ms stopped a gesture on the JVM and under 3 ms on the simulator; on the phone most gestures met none, and the worst kind 15 ms, over a window of a second or more.
 - **Time.** A visit is 74 s; 11 of them, 21 to 32 counted gestures a kind, 13.5 min. 60 a kind in 10 minutes cannot be: the windows
   alone, 1 s after each gesture's last event, are 20 minutes for twenty kinds. A baseline is three runs, 41 minutes a host.
-
-## Question
-
-**The Android host has not run**: no phone is attached and this Mac has no emulator. It builds, minified as it would be
-installed. With the Pixel 6a on the cable, `scripts/device-bench.sh install`, then `scripts/device-bench.sh motion
-logs/b-216/<date>-pixel-6a-frames.csv 3`; if the blank page holds, the late frame is called missed and no gesture reads void, this is
-done. What is asked of the owner is the phone. [B-218](B-218-the-browser-bench-in-safari-and-on-windows.md) needs only the
-browser's half and no longer waits for this.

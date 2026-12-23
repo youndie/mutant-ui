@@ -84,8 +84,8 @@ Targets: desktop (JVM), Android, iOS (arm64 and the arm64 simulator) and wasm in
 | Android | `bench-android` (a measuring host, not a sample) | 60 f/s natively on a Pixel 6a for ten cards ([B-138](docs/backlog/B-138-a-round-on-every-platform.md)) |
 | iOS | `scripts/sim-bench.sh bundle`, then `scripts/sim-bench.sh show` (the simulator; no Xcode project) | 57 f/s on the Components page in the simulator, a Mac's numbers, not a phone's ([B-138](docs/backlog/B-138-a-round-on-every-platform.md)). `scripts/iphone-bench.sh` is for a real iPhone and has not met one yet ([B-217](docs/backlog/B-217-the-sample-on-a-real-iphone.md)) |
 
-One bench plays every gesture of the kit and says which frames came late: on the desktop, in a browser and on iOS, and
-on Android once a phone is attached ([B-216](docs/backlog/B-216-one-motion-bench-for-every-host.md)).
+One bench plays every gesture of the kit and says which frames came late: on the desktop, in a browser, on iOS and
+on Android ([B-216](docs/backlog/B-216-one-motion-bench-for-every-host.md)).
 
 ## How it is kept honest
 
