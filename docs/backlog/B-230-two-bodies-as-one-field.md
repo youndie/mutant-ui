@@ -47,6 +47,19 @@ has a field, an outline and a layer of its own, so two that touch today overlap 
     both bodies whole, needs a layer the size of the group on every frame, and Android has it from 12 only;
   - **interpolating one outline into another**: two outlines cannot become one without a cut.
 
+- **How it is asked, written 2026-12-23 before the built form's first number.** Two routes, side by side:
+  - **Paths, each body on its own grid.** Where another body is in reach, a body's nodes take smoothMin(a, b), b read
+    between its own nodes; out of reach they are the body's own, to the bit. Each body draws its side of the line a = b: its
+    fill reaches k/4 + 2 dp into the other's, its outline ends at the line.
+  - **The shader**, both fields as textures and the join worked out in the pixel, its distance divided by its slope.
+  - Eight pairs of bodies (cards, buttons, chips, with their mosaics), on four sides and a corner, at fractional places, k =
+    16 and 24, at 1 and 2.625 pixels a dp. Fill, highlight and outline are drawn; the flow lines and the still layers
+    belong to each body and do not take part.
+  - Question 1 also over an approach in 0.25 dp steps, from out of reach until the loops meet: what a step changes in the
+    standing body. **The control** is the first probe's shared grid, which must come out red.
+  - Question 3 on this Mac's JVM, in its Chrome and on the iOS simulator. No phone is connected, so for a phone the answer
+    is grey, whatever the estimate.
+
 - AC: a verdict a question, green, grey or red, with logs; a decision in the research document naming the route a host.
 - Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/gen/Field.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/gen/Random.kt`,
