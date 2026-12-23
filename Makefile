@@ -100,6 +100,8 @@ gate: docs-gate
 	node scripts/design-references.mjs --manifest
 	# B-06: the reader that turns the field bench's log into its table can fail on a log whose answer is known.
 	python3 scripts/b06_summary.py --control
+	# B-216: the reader of the motion bench's frames gives made-up runs the verdicts research D27 gives them.
+	python3 scripts/motion-summary.py --selftest
 
 report: docs-report
 

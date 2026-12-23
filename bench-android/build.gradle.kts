@@ -41,6 +41,11 @@ android {
     sourceSets.getByName("main").kotlin.directories +=
         "../mutant-core/src/commonTest/kotlin/io/github/youndie/mutant/gen/goldens"
 
+    // B-216: the motion bench's scene, which the sample compiles for every other host. The sample has no Android target, and
+    // one for this alone would make every build of it an Android one.
+    sourceSets.getByName("main").kotlin.directories +=
+        "../sample/src/commonMain/kotlin/io/github/youndie/mutant/sample/motion"
+
     // Release with R8, because a debuggable Compose app runs paths no user does and any frame time would be meaningless.
     // Signed with the debug key: it is installed by hand onto one phone, never shipped.
     buildTypes {

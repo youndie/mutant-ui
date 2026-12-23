@@ -5,6 +5,7 @@
 #   scripts/device-bench.sh run <out dir> [rounds] [s]   the screen scenes, then the instance arms; logs pulled into <out dir>
 #   scripts/device-bench.sh screens <out dir> [rounds] [s]  the screen scenes alone, likewise
 #   scripts/device-bench.sh instance <out dir>           the instance arms alone, likewise
+#   scripts/device-bench.sh motion <frames.csv> [visits]    the motion bench (B-216); read it with scripts/motion-summary.py
 #   scripts/device-bench.sh show <scene>                 one scene on screen, for a look
 #   scripts/device-bench.sh stop                         takes the activity down
 set -euo pipefail
@@ -70,6 +71,14 @@ case "${1:-}" in
     wait_done 600
     "$ADB" pull "$FILES/instance.txt" "$out/instance.txt"
     ;;
+  motion)
+    out="$2"
+    visits="${3:-11}"
+    mkdir -p "$(dirname "$out")"
+    start --es mode motion --es commit "$(commit)" --ei visits "$visits"
+    wait_done $((visits * 100 + 60))
+    "$ADB" pull "$FILES/frames.csv" "$out"
+    ;;
   show)
     start --es mode show --es scene "$2"
     ;;
@@ -77,7 +86,7 @@ case "${1:-}" in
     "$ADB" shell am force-stop "$PKG"
     ;;
   *)
-    sed -n 2,10p "$0"
+    sed -n 2,11p "$0"
     exit 2
     ;;
 esac

@@ -2,25 +2,29 @@ package io.github.youndie.mutant.sample
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
+import io.github.youndie.mutant.sample.motion.MotionScene
+import io.github.youndie.mutant.sample.motion.VISITS
 import kotlinx.browser.document
 import kotlinx.browser.window
 
 /**
  * The sample in a browser: the same `MutantUiSample` as the desktop window, one of B-73's scenes by `?scene=<name>`
- * ([benchScene]), or the Demo's phone alone by `?scene=app` ([DemoAppScene], B-213), which kotlin.website embeds.
+ * ([benchScene]), B-216's motion bench by `?scene=Motion`, or the Demo's phone alone by `?scene=app` ([DemoAppScene], B-213), which kotlin.website embeds.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
-    val scene =
+    val asked =
         window.location.search
             .removePrefix("?")
             .split("&")
-            .firstOrNull { it.startsWith("scene=") }
-            ?.removePrefix("scene=")
+
+    fun parameter(name: String) = asked.firstOrNull { it.startsWith("$name=") }?.removePrefix("$name=")
+    val scene = parameter("scene")
     val bench = benchScene(scene)
     ComposeViewport(document.body!!) {
         when {
             scene == "app" -> DemoAppScene()
+            scene == "Motion" -> MotionScene(BrowserMotionHost, parameter("visits")?.toIntOrNull() ?: VISITS)
             bench != null -> bench()
             else -> MutantUiSample()
         }

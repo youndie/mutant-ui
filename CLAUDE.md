@@ -59,6 +59,12 @@ inert until `mutationTest` is named: `./gradlew --no-configuration-cache :mutant
 changed since `origin/main`; `-Pmutation.since=<rev>` moves the base and `-Pmutation.target=<glob>,<glob>` narrows it to
 files. Desktop tests only, and slow — a few files of a recent fix take hours; B-215 holds what it found.
 
+**The motion bench** (B-216) plays research D27's gestures on every host, from one scene in the sample's common code
+(`sample/.../motion/`), and `python3 scripts/motion-summary.py <frames.csv> …` reads what any of them records:
+`./gradlew :sample:motionBench --args="<commit> <frames.csv> [visits]"` on the JVM, `node scripts/motion-browser.mjs
+<frames.csv> [visits] [headless|chrome|safari|android|open]`, `scripts/sim-bench.sh motion <log> [visits]`,
+`scripts/iphone-bench.sh motion <log> [visits]`, `scripts/device-bench.sh motion <frames.csv> [visits]`.
+
 **Builds run on this Mac, not on the Linux box** (research D12). The project is not in
 `mutagen sync list`, and references and goldens are a claim about the rasteriser that recorded them.
 
@@ -95,7 +101,7 @@ record of where the kit started, not a source to re-import: the design system ch
 - **Reduce motion is the pause** (D7): the clock stops, damage stays, toggles are instant.
   «Чистый сигнал» is a separate switch.
 - **Everything that moves is in the continuity gate** (B-228, `:mutant-core:desktopContinuityTest`, `continuity/Movements.kt`): a new component or
-  transition is added there, and what may change in one frame is a `Cut` with its decision or item, never a wider allowance.
+  transition is added there (and a new kind of gesture to `MotionKind` too), and what may change in one frame is a `Cut` with its decision or item, never a wider allowance.
 - **The red never flashes**: the error state and the radio dot are static (tokens, `flash.red`).
 - **No literal colour, size or duration in a component.** Tokens are generated from
   `mutant-tokens.json` (D8); the generator's constants are named and held by the goldens.

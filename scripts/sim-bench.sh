@@ -6,6 +6,8 @@
 #   scripts/sim-bench.sh show [Demo]                     install and open the sample as a user sees it, on that page
 #   scripts/sim-bench.sh run <log> [rounds] [scene-ms] [Scene,Scene]
 #                                                        install, run the frame bench, its stdout into <log>, frames.csv beside
+#   scripts/sim-bench.sh motion <log> [visits]           likewise the motion bench (B-216); read its frames.csv with
+#                                                        scripts/motion-summary.py
 #
 # SIM=<name or udid> picks the simulator ("iPhone 17" by default); it is booted if it is not.
 set -euo pipefail
@@ -40,12 +42,14 @@ case "${1:-}" in
     install
     xcrun simctl launch --terminate-running-process "$SIM" "$ID" ${2:+-page "$2"}
     ;;
-  run)
+  run|motion)
     log="$2"
-    rounds="${3:-6}"
-    ms="${4:-10000}"
-    args=(-bench YES -rounds "$rounds" -sceneMs "$ms")
-    [ -n "${5:-}" ] && args+=(-scenes "$5")
+    if [ "$1" = motion ]; then
+      args=(-motion YES -visits "${3:-11}")
+    else
+      args=(-bench YES -rounds "${3:-6}" -sceneMs "${4:-10000}")
+      [ -n "${5:-}" ] && args+=(-scenes "$5")
+    fi
     install
     mkdir -p "$(dirname "$log")"
     {
@@ -63,7 +67,7 @@ case "${1:-}" in
     tail -15 "$log"
     ;;
   *)
-    sed -n 2,10p "$0"
+    sed -n 2,12p "$0"
     exit 2
     ;;
 esac

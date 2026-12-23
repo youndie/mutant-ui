@@ -102,7 +102,7 @@ internal fun IosBench(
 }
 
 /** B-217: the screen's rate, and the two things that hold a phone under it. */
-private fun host(): String {
+internal fun host(): String {
     val process = NSProcessInfo.processInfo
     val heat =
         when (process.thermalState) {

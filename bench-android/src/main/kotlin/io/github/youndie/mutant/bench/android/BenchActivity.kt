@@ -54,6 +54,8 @@ import io.github.youndie.mutant.gen.frame
 import io.github.youndie.mutant.gen.goldens.GoldenInstance
 import io.github.youndie.mutant.gen.goldens.genGoldens
 import io.github.youndie.mutant.icons.MutantIcons
+import io.github.youndie.mutant.sample.motion.MotionScene
+import io.github.youndie.mutant.sample.motion.VISITS
 import io.github.youndie.mutant.surface.LocalMutantFrameProbe
 import io.github.youndie.mutant.surface.LocalMutantRasterProbe
 import io.github.youndie.mutant.surface.mutantTape
@@ -119,6 +121,7 @@ class BenchActivity : ComponentActivity() {
             "bench" -> bench(dir, commit)
             "show" -> setContent { SceneOf(Scene.valueOf(intent.getStringExtra("scene") ?: "TenCards12")) {} }
             "instance" -> instanceOnly(dir, commit)
+            "motion" -> motion(dir, commit)
         }
     }
 
@@ -216,6 +219,15 @@ class BenchActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun motion(
+        dir: File,
+        commit: String,
+    ) {
+        val host = AndroidMotionHost(this, commit, File(dir, "frames.csv"))
+        val visits = intent.getIntExtra("visits", VISITS)
+        setContent { MotionScene(host, visits) }
     }
 
     private fun instanceOnly(
