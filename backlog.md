@@ -75,7 +75,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
 | [B-219](docs/backlog/B-219-the-baseline-on-every-platform.md) `[ ]` | The motion baseline on every platform | P0 | M | B-216, B-217, B-218 |
-| [B-241](docs/backlog/B-241-a-pressed-colour-on-every-frame.md) `[ ]` | A pressed body's colour changes on every frame | P0 | S | - |
+| [B-241](docs/backlog/B-241-a-pressed-colour-on-every-frame.md) `[~]` | A pressed body's colour changes on every frame | P0 | S | - |
 | [B-151](docs/backlog/B-151-a-real-screen-under-a-finger.md) `[~]` | A real screen under a finger: tabs and scroll on the phone | P1 | L | - |
 | [B-223](docs/backlog/B-223-a-hot-and-a-pouring-body-by-the-shader.md) `[ ]` | A pressed, pouring, sliding or hovered body stays on the shader | P1 | L | B-219 |
 | [B-225](docs/backlog/B-225-a-body-whose-size-moves.md) `[ ]` | A body whose size changes on every frame keeps its shape | P1 | M | B-236 |

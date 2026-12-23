@@ -1,7 +1,7 @@
 ---
 id: B-241
 title: "A pressed body's colour changes on every frame"
-status: open
+status: wip
 priority: P0
 size: S
 stage: stage-7-smooth
