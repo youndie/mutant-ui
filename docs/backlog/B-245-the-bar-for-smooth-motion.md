@@ -1,7 +1,7 @@
 ---
 id: B-245
 title: "The bar for smooth motion, and the matrix it is held on"
-status: open
+status: done
 priority: P0
 size: S
 stage: stage-7-smooth
@@ -49,3 +49,17 @@ iPhone and any screen faster than 60 Hz were never measured at all.
 - AC: a decision in the research document with both bars, the matrix and the gesture list, merged before
   [B-219](B-219-the-baseline-on-every-platform.md) runs.
 - Anchors: `docs/research/research-architecture.md`, `scripts/demo-touch-bench.mjs`
+
+## Result, 2026-12-23
+
+Research D27 holds both bars, the matrix and the gestures; where this item and D27 differ, D27 is the later word. Settled there
+and not stated above:
+
+- **Whole intervals.** Taken literally, 2 T is decided by the recorder's jitter: 13–25 % of the JVM's intervals lie more than
+  0.1 T off a whole number, and at most 3 % on the iOS simulator and in Chrome. Read to the nearest whole interval, 0 of
+  B-151's 67 verdicts change and one condition does, a longest interval of 50.1 ms against 50
+  ([script](../../logs/b-245/whole-intervals.py), [log](../../logs/b-245/2026-12-23-whole-intervals.log)).
+- **T comes from the blank page**, never from the scene measured. One resting scene of B-138 has a median interval of 50 ms.
+- **The window** is from the first event to 1000 ms after the last, for every kind, and after a keyframe loss has healed. B-151 began a tap's at its `pointerup`.
+- **First runs** need at least 3 processes, and replace B-151's uncounted first round.
+- **The gesture list is the gate's `Gesture`**, 20 kinds, which already held a radio button's and a table row's melt.

@@ -713,6 +713,50 @@ Decided by [B-230](../backlog/B-230-two-bodies-as-one-field.md)'s spike, 2026-12
 - **Desktop, Android and iOS join by paths.** On the M1 a moving pair takes 0.38 ms a frame and five in a row 1.21, with no allocation. On phones it is not measured; [B-240](../backlog/B-240-the-morph-on-every-platform.md) reads it, and a red host goes to the shader or to the hot tick.
 - **The browser joins in the body's shader** ([B-234](../backlog/B-234-the-joined-body-by-the-shader.md)), where a move is uniforms only: the picture is within 0.1 % of the paths'. Its GPU cost is not measured. Paths come first ([B-233](../backlog/B-233-mutant-morph-group.md)) and stay if the shader misses the bar.
 
+### D27. What smooth means: two bars, a matrix and a list of gestures
+
+The owner, 2026-12-23: motion is to be smooth on every platform, and nothing may jump, come from nowhere or jerk. Written by [B-245](../backlog/B-245-the-bar-for-smooth-motion.md) before the first number of [B-219](../backlog/B-219-the-baseline-on-every-platform.md)'s baseline, so a result cannot move it.
+
+**The bar for pace**, B-151's rule in the display's own interval T:
+
+| Condition | Bar | At 60 Hz | At 120 Hz |
+|---|---|---|---|
+| The longest interval of a gesture, in 95 % of the counted gestures | at most 2 T | 33.3 ms | 16.7 ms |
+| The longest interval of a gesture, in all of them | at most 3 T | 50 ms | 25 ms |
+| Intervals missed, of all the counted gestures' together | at most 2 % over 1.5 T | 25 ms | 12.5 ms |
+| A gesture's first run in a process, read apart | at most 3 T | 50 ms | 25 ms |
+
+- **T** is the median interval of the blank page in the same run, and the log prints it. Never the measured scene's own: a slow scene would set itself a slow T. A blank page slower than the matrix says makes the run void, unless the browser itself holds its pages there; then the log says so and the bar is read at that T.
+- **An interval is read as a whole number of T**, to the nearest: 2 T is anything under 2.5 T. Recorders jitter. On the JVM 13–25 % of the intervals lie more than a tenth of T off a whole number, so a bar at exactly 2 T would be decided by the clock. Read so, none of B-151's 67 verdicts changes ([the reading](../../logs/b-245/2026-12-23-whole-intervals.log)).
+- **A gesture's window** runs from its first event to 1000 ms after its last; the kit's longest transition, the venom's run, is 720 ms. What the app does counts as an event too, such as a refresh that ends. In and out are two gestures. A keyframe loss lasts 0.9 to 1.4 s: one is counted where it starts under a scroll, to 1000 ms after it has healed.
+- **Counted**: at least 60 gestures of a kind, the components of a kind in rotation, over at least 3 processes. The first run of each kind in each process is not among them; every one of those has to hold its own bar.
+- **Valid** only where the blank page under the same input holds the first three conditions, and the display and the page were awake throughout. The recorder asks for every frame, so a page at rest is not read as a missed one.
+- **A cell is** *held*, *not held* (naming the condition), *void* or *not measured*. An estimate from another host is *not measured*.
+
+**The bar for continuity**, which no frame rate shows: [B-228](../backlog/B-228-the-continuity-gate.md)'s five rules on what is drawn. Time only goes on; no frame flicks; no edge leaps past its curve; no ink comes from nowhere; a turn goes on from the picture shown. `:mutant-core:desktopContinuityTest` holds it in both ways of drawing, for every host at once. A `Cut` in it that names an open item is a debt, not a pass: stage 7 closes with none left.
+
+**The matrix:**
+
+| Host | Where | Expected |
+|---|---|---|
+| Desktop JVM, macOS | the Mac | 60 Hz |
+| Desktop JVM, Windows | the owner's Windows machine | its display's |
+| Android | Pixel 6a | 60 Hz |
+| iOS | iPhone 17 | 120 Hz |
+| Chrome, macOS | the Mac | 60 Hz |
+| Chrome, Windows | the Windows machine | its display's |
+| Chrome, Android | Pixel 6a | 60 Hz |
+| Safari, macOS | the Mac | what it gives the blank page |
+| Safari, iOS | iPhone 17 | what it gives the blank page |
+
+Chrome on iOS is WebKit, so Safari's row stands for it. A simulator, a throttled Chrome or a headless one is a proxy: it ranks two builds and fills no cell.
+
+**The gestures**, twenty kinds, the `Gesture` list of the continuity gate, so a kind added to one is added to both: press and release; pour (chip); melt (checkbox, radio, a table row's mark); slide (switch, navigation pill, slider); venom (segmented, menu, drawer); tabs; a screen change; scroll and fling; sheet, drawer, dialog, menu, tooltip and snackbar, in and out; sheet dragged; drawer dragged; pull to refresh; carousel; a card tuning in and out; the keyframe loss under a scroll. [B-240](../backlog/B-240-the-morph-on-every-platform.md) adds the morph's.
+
+**What the pace bar does not see**: the time from a touch to its first frame, and a frame handed over in time that the GPU or the compositor shows late. [B-216](../backlog/B-216-one-motion-bench-for-every-host.md) states for each host what its interval is taken from.
+
+**Rejected:** an average frame rate (B-151's first run read well on average and stopped for a second at the keyframe loss); one threshold in milliseconds for 60 and 120 Hz; a bar on the main thread's work, which says why a frame was late and not that it was.
+
 ## 3. Risks and open questions
 
 | # | Risk or hypothesis | Mitigation, and the item that settles it |

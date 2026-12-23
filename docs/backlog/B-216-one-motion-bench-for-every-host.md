@@ -19,6 +19,8 @@ and `scripts/demo-touch-bench.mjs` knows taps on a tab bar and swipes, over CDP,
   the host's. One summary script reads every host's `frames.csv` and prints B-245's verdicts.
 - **What it records per frame**: the interval, the main thread's work, the gesture and its phase. Where the host gives it,
   the collector's pauses: B-06 estimated 0.9 MB of garbage for one frame of a card and nobody has measured it.
+- **How it is read** is research D27: T from the blank page, intervals as whole numbers of T, the window, the counting. For each
+  host the log says what its interval is taken from.
 - **Controls, in every run**: a blank scene under the same events (the floor), and a gesture with 1.5 T of busy-waiting in
   one frame, which the reader must call missed.
 - **What injected events cannot show**: the operating system's own delivery of touch and its latency. B-151's bench stays

@@ -1,0 +1,54 @@
+2026-11-21-proxy-161 scroll: (p95, max, missed) (False, False, True) as written, (False, True, True) in whole intervals, longest 50.1 ms
+B-151: 67 loads, 0 verdicts changed, 1 with a condition changed
+B-138, iOS simulator: intervals more than 0.1 T from a whole number of them
+  TenCards8           2.9 %  median 16.67 ms
+  Blank               0.0 %  median 16.67 ms
+  ComponentsRest      0.1 %  median 16.67 ms
+  ComponentsClean     0.2 %  median 16.67 ms
+  ComponentsReduce    0.0 %  median 16.67 ms
+  DemoPage            0.9 %  median 16.67 ms
+  DemoLibrary         1.3 %  median 16.67 ms
+  DemoRecording       0.8 %  median 16.67 ms
+  DemoSettings        0.0 %  median 16.67 ms
+  Control             0.0 %  median 16.67 ms
+B-138, Chrome, macOS: intervals more than 0.1 T from a whole number of them
+  ComponentsRest      0.0 %  median 16.70 ms
+  ComponentsWheel     0.0 %  median 16.70 ms
+  DemoPage            0.0 %  median 16.70 ms
+  DemoLibrary         0.0 %  median 16.70 ms
+  DemoRecording       0.0 %  median 16.70 ms
+  DemoSettings        0.0 %  median 16.70 ms
+  ComponentsClean     0.0 %  median 16.70 ms
+  ComponentsReduce    0.0 %  median 16.70 ms
+  Control             0.0 %  median 16.70 ms
+  ControlRest         0.0 %  median 16.70 ms
+  DemoPageClean       0.0 %  median 16.70 ms
+B-138, Chrome, Pixel 6a: intervals more than 0.1 T from a whole number of them
+  ComponentsRest      0.0 %  median 16.70 ms
+  ComponentsClean     0.0 %  median 16.60 ms
+  DemoPage            0.0 %  median 16.60 ms
+  DemoPageClean       0.0 %  median 16.60 ms
+  DemoLibrary         0.0 %  median 16.60 ms
+  DemoRecording       0.0 %  median 16.60 ms
+  DemoSettings        0.0 %  median 16.60 ms
+  ComponentsReduce    0.0 %  median 16.60 ms
+  TenCards8           0.1 %  median 16.60 ms
+  Control             0.0 %  median 16.60 ms
+  ControlRest         0.5 %  median 50.00 ms
+B-138, JVM, macOS: intervals more than 0.1 T from a whole number of them
+  ComponentsRest     22.5 %  median 16.67 ms
+  ComponentsWheel    16.8 %  median 16.67 ms
+  DemoPage           19.3 %  median 16.67 ms
+  DemoLibrary        17.7 %  median 16.67 ms
+  DemoRecording      16.7 %  median 16.67 ms
+  DemoSettings       12.8 %  median 16.67 ms
+  ComponentsClean    15.6 %  median 16.67 ms
+  ComponentsReduce   14.3 %  median 16.67 ms
+  Control            23.4 %  median 16.66 ms
+  Blank              13.9 %  median 16.67 ms
+  BlankLoad          14.4 %  median 16.66 ms
+  DemoPageTicked     16.6 %  median 16.67 ms
+  DemoPageLoad       17.7 %  median 16.67 ms
+  DemoPageClean      19.1 %  median 16.67 ms
+  DemoRow            22.5 %  median 16.67 ms
+  DemoRowNoClip      25.4 %  median 16.67 ms
