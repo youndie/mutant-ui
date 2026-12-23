@@ -114,11 +114,11 @@ internal val LocalMutantFrameProbe =
     > { null }
 
 /**
- * B-220: told, for every body frame a surface draws, the time it is a frame of and whether it was built in the frame for
- * this draw rather than ahead or before: `DrawnTimeTest` holds that the time never goes back.
+ * B-220: told, for every body frame a surface draws, the body's key, the time it is a frame of and whether it was built in
+ * the frame for this draw rather than ahead or before: `DrawnTimeTest` and B-228's gate hold that the time never goes back.
  */
 internal val LocalMutantDrawnTimeProbe =
-    staticCompositionLocalOf<((timeMs: Double, builtNow: Boolean) -> Unit)?> { null }
+    staticCompositionLocalOf<((key: String, timeMs: Double, builtNow: Boolean) -> Unit)?> { null }
 
 /** Told the time and the bytes of every body rasterised (B-82): the benches and `BodyAsImageTest` read it. */
 internal val LocalMutantRasterProbe = staticCompositionLocalOf<((nanos: Long, bytes: Long) -> Unit)?> { null }

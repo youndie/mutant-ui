@@ -983,7 +983,7 @@ internal fun MutantSurface(
                 val byPathsNow = onGpu && (pour != null || slideP < 1 || pausedPress || kt > 0 || losing)
                 val drawnNow = if (early != null && !byPathsNow) keep.ahead.takenAt else t
                 inFrame.drawn(g, drawnNow)
-                drawnTimeProbe?.invoke(drawnNow, byPathsNow || (early == null && kept == null))
+                drawnTimeProbe?.invoke(key, drawnNow, byPathsNow || (early == null && kept == null))
                 if (byPathsNow) {
                     frame =
                         inFrame.of(g, t, kt, k, pressedShape, true) {

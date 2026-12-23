@@ -94,6 +94,8 @@ record of where the kit started, not a source to re-import: the design system ch
   is never damaged (brief, «Порча смысла»). Touch target ≥ 48 dp by the slot, but for the three owner-named exceptions of research D19 (menu and drawer rows, calendar days).
 - **Reduce motion is the pause** (D7): the clock stops, damage stays, toggles are instant.
   «Чистый сигнал» is a separate switch.
+- **Everything that moves is in the continuity gate** (B-228, `:mutant-core:desktopContinuityTest`, `continuity/Movements.kt`): a new component or
+  transition is added there, and what may change in one frame is a `Cut` with its decision or item, never a wider allowance.
 - **The red never flashes**: the error state and the radio dot are static (tokens, `flash.red`).
 - **No literal colour, size or duration in a component.** Tokens are generated from
   `mutant-tokens.json` (D8); the generator's constants are named and held by the goldens.

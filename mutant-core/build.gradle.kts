@@ -96,6 +96,11 @@ compose.resources {
 // UP-TO-DATE over a change and reports the last run's verdict. The generator-boundary test reads the
 // generator's sources; later tests read the vendored design.
 tasks.withType<Test>().configureEach {
+    // The continuity gate's list of components is held to the public API's.
+    inputs
+        .dir(layout.projectDirectory.dir("api"))
+        .withPropertyName("publicApi")
+        .withPathSensitivity(org.gradle.api.tasks.PathSensitivity.RELATIVE)
     inputs
         .dir(layout.projectDirectory.dir("src/commonMain/kotlin/io/github/youndie/mutant/gen"))
         .withPropertyName("generatorSources")
@@ -115,6 +120,27 @@ tasks.withType<Test>().configureEach {
         .withPropertyName("designSystem")
         .withPathSensitivity(org.gradle.api.tasks.PathSensitivity.RELATIVE)
 }
+
+// B-228: the continuity gate is a task of its own, its four classes side by side. The other tests keep one process:
+// four at once, a slow one of them passed its time limit.
+val continuityTests = "io.github.youndie.mutant.continuity.*"
+tasks.named<Test>("desktopTest") { filter.excludeTestsMatching(continuityTests) }
+val desktopTests =
+    kotlin.targets
+        .getByName("desktop")
+        .compilations
+        .getByName("test")
+val desktopContinuityTest =
+    tasks.register<Test>("desktopContinuityTest") {
+        description = "Films every movement of the kit and holds each frame to its pace (B-228)."
+        group = "verification"
+        testClassesDirs = desktopTests.output.classesDirs
+        classpath = files(desktopTests.output.allOutputs, desktopTests.runtimeDependencyFiles)
+        useJUnitPlatform()
+        filter.includeTestsMatching(continuityTests)
+        maxParallelForks = 4
+    }
+tasks.named("check") { dependsOn(desktopContinuityTest) }
 
 // The shared iOS metadata compilation, and only it, without warnings-as-errors. CMP 1.12's own graph
 // puts two lifecycle klibs with one `unique_name` on it, and the KLIB loader's warning about that is

@@ -70,7 +70,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (33)
+## Open (38)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -78,7 +78,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-217](docs/backlog/B-217-the-sample-on-a-real-iphone.md) `[ ]` | The sample on a real iPhone, at 120 Hz | P0 | M | - |
 | [B-218](docs/backlog/B-218-the-browser-bench-in-safari-and-on-windows.md) `[ ]` | The browser bench in Safari and in Chrome on Windows | P0 | M | B-216 |
 | [B-219](docs/backlog/B-219-the-baseline-on-every-platform.md) `[ ]` | The motion baseline on every platform | P0 | M | B-216, B-217, B-218 |
-| [B-228](docs/backlog/B-228-the-continuity-gate.md) `[ ]` | A gate that fails when anything drawn jumps, flicks or comes from nowhere | P0 | M | B-220, B-221 |
 | [B-230](docs/backlog/B-230-two-bodies-as-one-field.md) `[ ]` | Two bodies as one field: how surfaces join and part, a spike | P0 | M | - |
 | [B-245](docs/backlog/B-245-the-bar-for-smooth-motion.md) `[ ]` | The bar for smooth motion, and the matrix it is held on | P0 | S | - |
 | [B-151](docs/backlog/B-151-a-real-screen-under-a-finger.md) `[~]` | A real screen under a finger: tabs and scroll on the phone | P1 | L | - |
@@ -100,15 +99,21 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-242](docs/backlog/B-242-the-old-screen-leaves-by-a-mosaic.md) `[ ]` | The old screen leaves through a mosaic | P1 | M | - |
 | [B-243](docs/backlog/B-243-focus-calms-over-a-slide.md) `[ ]` | Focus: the brackets at once, the drips over 330 ms | P1 | M | - |
 | [B-244](docs/backlog/B-244-a-key-glides-the-slider.md) `[ ]` | A key moves the slider on the slide curve | P1 | S | - |
+| [B-246](docs/backlog/B-246-the-venom-takes-hold-over-frames.md) `[ ]` | The venom takes hold and lets go over frames, not in one | P1 | M | B-228 |
+| [B-247](docs/backlog/B-247-the-menu-tunes-in.md) `[ ]` | The menu tunes in and out as every other body does | P1 | S | B-228 |
+| [B-249](docs/backlog/B-249-a-body-drawn-at-the-size-it-was-built-at.md) `[ ]` | In the browser a changing body is never drawn at another tick's size | P1 | S | B-228 |
+| [B-250](docs/backlog/B-250-the-keyframe-loss-heals-without-a-gap.md) `[ ]` | The keyframe loss heals without a frame of empty rows | P1 | S | B-228 |
 | [B-109](docs/backlog/B-109-bodies-as-vectors-in-the-browser.md) `[ ]` | Resting bodies as vectors in the browser | P2 | S | - |
 | [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P2 | M | - |
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
 | [B-238](docs/backlog/B-238-components-that-morph.md) `[ ]` | The kit's own components take the morph | P2 | L | B-235, B-236, B-237 |
+| [B-248](docs/backlog/B-248-refreshing-again-under-the-pill.md) `[ ]` | Refreshing again while the pill stands grows the tongue out of it | P2 | S | B-228 |
+| [B-251](docs/backlog/B-251-a-new-instance-does-not-step-back.md) `[ ]` | In the browser a body's next instance does not step back a tick | P2 | S | B-228 |
 | [B-139](docs/backlog/B-139-the-sample-under-the-status-bar-on-ios.md) `[ ]` | The sample under the status bar on iOS | P3 | S | - |
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 
-## Closed (212)
+## Closed (213)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -344,6 +349,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 - [B-220](docs/backlog/B-220-a-release-shows-the-picture-before-the-press.md) `[x]` - In the browser, a released body steps back to its picture from before the press
 - [B-221](docs/backlog/B-221-a-long-frame-does-not-eat-a-motion.md) `[x]` - A long frame does not eat a motion
+- [B-228](docs/backlog/B-228-the-continuity-gate.md) `[x]` - A gate that fails when anything drawn jumps, flicks or comes from nowhere
 - [B-229](docs/backlog/B-229-which-steps-of-the-design-stay.md) `[x]` - Which of the design's own steps and cuts stay
 
 <!-- END INDEX -->
