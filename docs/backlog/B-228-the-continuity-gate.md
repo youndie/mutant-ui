@@ -1,7 +1,7 @@
 ---
 id: B-228
 title: "A gate that fails when anything drawn jumps, flicks or comes from nowhere"
-status: open
+status: wip
 priority: P0
 size: M
 stage: stage-7-smooth
