@@ -31,9 +31,12 @@ import kotlin.math.abs
 /**
  * Text as Chrome draws it in the references: antialiased outlines (the script turns macOS smoothing off), glyphs
  * at fractional x, no hinting. Provided to the kit's text through `LocalMutantTextRaster` in parity fixtures only.
+ *
+ * Made at its first use: Compose makes one only once a scene has registered its text, and a test of this file with no
+ * scene, run first in its process, failed every parity test after it.
  */
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-internal val ChromeText =
+internal val ChromeText by lazy {
     androidx.compose.ui.text.PlatformTextStyle(
         null,
         androidx.compose.ui.text.PlatformParagraphStyle(
@@ -45,6 +48,7 @@ internal val ChromeText =
             ),
         ),
     )
+}
 
 /** First and last row and column holding ink, or null when there is none. */
 internal data class Extent(

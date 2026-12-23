@@ -40,7 +40,7 @@ looks for the next one. `MotionEveryFrameTest` holds that a move advances on eve
 
 ## Result, 2026-12-23
 
-`desktopTest`'s `continuity` package: `Movements.kt` lists 37 movements, the components each shows, how fast it may go and what
+The `continuity` package of the desktop tests: `Movements.kt` lists 37 movements, the components each shows, how fast it may go and what
 may change at once; `Film.kt` films one, `Eye.kt` reads two frames, `Watched.kt` holds the rules, `ContinuityTest.kt` deals
 the movements to four classes that run side by side.
 
@@ -56,8 +56,11 @@ the movements to four classes that run side by side.
   got past its first version: an exception meant for a turn held at any time, and nothing came back from the pool with
   another fill.
 - **The list is held whole** to the public API's components and to B-245's gestures; a component taken out of it fails.
-- **Time**: the longest class 53 s, on a Mac with nothing else running; about twice that beside another project's build. The
-  module's test classes now run four at a time.
+- **Time**: the longest class 53 s, on a Mac with nothing else running; about twice that beside another project's build.
+- **A run of its own**, `:mutant-core:desktopContinuityTest`, part of `check`, four processes at a time. The other tests
+  keep one process: split the same way, `DisabledContrastTest` passed its minute.
+- **A test that counted on its place in the order**, found on the way: `HandjetRowsAboveTest`, run first in a process, broke
+  `DesignParityKt` for every parity test after it. `ChromeText` is now made at its first use.
 - **What it found in the kit as it is**, each in the list under its item until that lands: the venom's two one-frame steps
   ([B-246](B-246-the-venom-takes-hold-over-frames.md)), the menu coming whole ([B-247](B-247-the-menu-tunes-in.md)), the tongue in
   the pill's place ([B-248](B-248-refreshing-again-under-the-pill.md)), bodies swelling on a tick in the browser
