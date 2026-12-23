@@ -1,0 +1,668 @@
+package io.github.youndie.mutant.continuity
+
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.unit.dp
+import io.github.youndie.mutant.components.MutantBadge
+import io.github.youndie.mutant.components.MutantBottomSheet
+import io.github.youndie.mutant.components.MutantButton
+import io.github.youndie.mutant.components.MutantCard
+import io.github.youndie.mutant.components.MutantCardTitle
+import io.github.youndie.mutant.components.MutantCarousel
+import io.github.youndie.mutant.components.MutantCarouselItem
+import io.github.youndie.mutant.components.MutantCheckbox
+import io.github.youndie.mutant.components.MutantChip
+import io.github.youndie.mutant.components.MutantCircularProgress
+import io.github.youndie.mutant.components.MutantCocoon
+import io.github.youndie.mutant.components.MutantDataTable
+import io.github.youndie.mutant.components.MutantDatePicker
+import io.github.youndie.mutant.components.MutantDialog
+import io.github.youndie.mutant.components.MutantDialogAction
+import io.github.youndie.mutant.components.MutantDrawerItem
+import io.github.youndie.mutant.components.MutantExtendedFab
+import io.github.youndie.mutant.components.MutantFab
+import io.github.youndie.mutant.components.MutantIconButton
+import io.github.youndie.mutant.components.MutantLinearProgress
+import io.github.youndie.mutant.components.MutantListItem
+import io.github.youndie.mutant.components.MutantMenu
+import io.github.youndie.mutant.components.MutantNavigationBar
+import io.github.youndie.mutant.components.MutantNavigationDrawer
+import io.github.youndie.mutant.components.MutantNavigationItem
+import io.github.youndie.mutant.components.MutantOutlinedButton
+import io.github.youndie.mutant.components.MutantPullToRefresh
+import io.github.youndie.mutant.components.MutantRadioButton
+import io.github.youndie.mutant.components.MutantSearchResult
+import io.github.youndie.mutant.components.MutantSegmentedButton
+import io.github.youndie.mutant.components.MutantSlider
+import io.github.youndie.mutant.components.MutantSnackbar
+import io.github.youndie.mutant.components.MutantSwitch
+import io.github.youndie.mutant.components.MutantTab
+import io.github.youndie.mutant.components.MutantTableColumn
+import io.github.youndie.mutant.components.MutantTabs
+import io.github.youndie.mutant.components.MutantTextButton
+import io.github.youndie.mutant.components.MutantTimePicker
+import io.github.youndie.mutant.components.MutantTooltipBox
+import io.github.youndie.mutant.icons.MutantIcons
+import io.github.youndie.mutant.surface.MutantAppear
+import io.github.youndie.mutant.surface.MutantKeyframeLoss
+import io.github.youndie.mutant.surface.MutantScreen
+import io.github.youndie.mutant.surface.MutantSurface
+import io.github.youndie.mutant.tokens.MutantBody
+import kotlin.math.ceil
+
+/** The gestures motion is held on (B-245). */
+internal enum class Gesture {
+    PressAndRelease,
+    Pour,
+    Melt,
+    Slide,
+    Venom,
+    Tabs,
+    ScreenChange,
+    ScrollAndFling,
+    Sheet,
+    Drawer,
+    Dialog,
+    Menu,
+    Tooltip,
+    Snackbar,
+    SheetDragged,
+    DrawerDragged,
+    PullToRefresh,
+    Carousel,
+    CardTunesInAndOut,
+    KeyframeLossUnderAScroll,
+}
+
+/** What a movement's script does to the scene before a frame. */
+internal interface Hand {
+    fun down(at: Offset)
+
+    fun move(to: Offset)
+
+    fun up()
+
+    fun key(key: Key)
+}
+
+/**
+ * A change the design makes in one frame on purpose, or one an open item is to smooth. It covers what happens within
+ * [LATE_MS] after [on] ms from the start, and after [off] ms from a turn back; `null` is at any time. Up to [upTo] px.
+ * A line is added only with the answer, decision or item it comes from.
+ */
+internal class Cut(
+    val from: String,
+    val upTo: Int,
+    val on: List<Int>? = null,
+    val off: List<Int> = emptyList(),
+    /** Only as the browser draws. */
+    val browserOnly: Boolean = false,
+    /** Whether one frame may stand out in it: not where it may come at any time, unless the item is about that. */
+    val flicks: Boolean = on != null,
+) {
+    fun covers(
+        after: Double,
+        until: Double,
+        turnMs: Double?,
+    ): Boolean =
+        on == null || on.any { until > it && after < it + LATE_MS } ||
+            (turnMs != null && off.any { until > turnMs + it && after < turnMs + it + LATE_MS })
+
+    private companion object {
+        /** A popup's first frame, and in the browser a body's first build, come a frame or two after the state. */
+        const val LATE_MS = 45
+    }
+}
+
+internal class Movement(
+    val name: String,
+    val gesture: Gesture?,
+    /** The components it moves. */
+    val shows: List<String>,
+    /** How long it is watched, ms. */
+    val ms: Int,
+    /** The fastest an edge of it moves, px a ms: on the slide's curve (ease-out²) twice the way over the time. */
+    val pace: Double,
+    /** What a tick of the boil moves an edge by, and the narrowest pattern an edge carries with it, px. */
+    val boil: Int = 7,
+    val tall: Int = 160,
+    /** Its bodies heat, and their colour steps on the hot tick until B-241. */
+    val heat: Boolean = false,
+    val cuts: List<Cut> = emptyList(),
+    /** The kit's time it starts from, ms. */
+    val clockAt: Double = 0.0,
+    val hand: (Hand.(ms: Int, frame: Int) -> Unit)? = null,
+    val content: @Composable (on: Boolean) -> Unit,
+) {
+    fun allowed(ms: Double): Int = ceil(pace * ms).toInt() + boil
+}
+
+/** A body comes by two mosaics, 107 ms a step, and goes by one, 80 ms (the designer's answer 1, B-179). */
+private fun tune(upTo: Int) = Cut("the designer's answer 1", upTo, on = listOf(0, 107, 214), off = listOf(0, 80, 160))
+
+/** The venom's lash that takes hold becomes a neck, and the old mass is let go, each in one frame. */
+private val venom = Cut("B-246", 30, flicks = true)
+
+/** A tongue or a pill on its way is drawn for a frame at the size it was built at a tick ago. */
+private val swollen = Cut("B-249", 40, browserOnly = true, flicks = true)
+
+private const val SLIDE = 330.0
+
+/** A hot body's tick, px: its running mosaic's blocks of 16 dp come and go, with a sliver of the ones beside them. */
+private const val HOT_BOIL = 20
+
+/** The components no movement here shows, each with why. */
+internal val unmoved: Map<String, String> =
+    mapOf(
+        "MutantCardSubtitle" to "a line of text",
+        "MutantDivider" to "stands still; the keyframe loss draws it",
+        "MutantIcon" to "a glyph",
+        "MutantIllustration" to "its reels turn a step a tick, as the design draws them",
+        "MutantEmptyState" to "an illustration and its words",
+        "MutantScreenClock" to "the clock",
+        "MutantTheme" to "the theme",
+        "MutantTopAppBar" to "a plate that only boils",
+        "MutantTextField" to "a card's body, pressed and focused as the ones here; its caret blinks",
+        "MutantSearchBar" to "the text field's body",
+        "MutantSearchResultLoading" to "a cocoon, which changes on its tick",
+        "MutantSearchSuggestions" to "a row of chips",
+        "MutantDropdown" to "the menu under a chip",
+    )
+
+internal val movements: List<Movement> =
+    listOf(
+        Movement(
+            "bodies pressed",
+            Gesture.PressAndRelease,
+            listOf(
+                "MutantCard",
+                "MutantCardTitle",
+                "MutantButton",
+                "MutantOutlinedButton",
+                "MutantTextButton",
+                "MutantFab",
+                "MutantExtendedFab",
+                "MutantIconButton",
+                "MutantListItem",
+                "MutantSearchResult",
+            ),
+            ms = 1_100,
+            pace = .0,
+            boil = HOT_BOIL,
+            tall = 400,
+            heat = true,
+        ) { on -> Pressed(on) },
+        Movement("chip pour", Gesture.Pour, listOf("MutantChip"), 450, pace = 2 * 32 / 420.0) { on ->
+            MutantChip("Шум", on, {})
+        },
+        Movement("checkbox melt", Gesture.Melt, listOf("MutantCheckbox"), 400, pace = 2 * 12 / SLIDE) { on ->
+            MutantCheckbox(on, {}, label = "Шум головки")
+        },
+        Movement("radio melt", Gesture.Melt, listOf("MutantRadioButton"), 400, pace = 2 * 12 / SLIDE) { on ->
+            MutantRadioButton(on, {}, label = "Моно")
+        },
+        Movement("table row's mark", Gesture.Melt, listOf("MutantDataTable"), 400, pace = 2 * 12 / SLIDE) { on ->
+            MutantDataTable(
+                listOf("Эфир", "Шум"),
+                listOf(MutantTableColumn("Имя") { it }),
+                Modifier.width(200.dp),
+                if (on) setOf(1) else emptySet(),
+                { _, _ -> },
+            )
+        },
+        Movement("switch", Gesture.Slide, listOf("MutantSwitch"), 450, pace = 2 * 24 / SLIDE) { on ->
+            MutantSwitch(on, {}, label = "Чистый сигнал")
+        },
+        Movement(
+            "slider",
+            Gesture.Slide,
+            listOf("MutantSlider"),
+            450,
+            pace = 2 * 200 / SLIDE,
+            boil = HOT_BOIL,
+            heat = true,
+        ) { on ->
+            MutantSlider(if (on) 8 else -8, {}, Modifier.width(288.dp))
+        },
+        Movement(
+            "slider dragged",
+            Gesture.Slide,
+            listOf("MutantSlider"),
+            500,
+            pace = .8,
+            boil = HOT_BOIL,
+            heat = true,
+            hand = { ms, frame ->
+                if (frame == 0) down(Offset(44f, 66f))
+                if (ms in 1..300) move(Offset(44f + ms * .5f, 66f))
+                if (ms > 320) up()
+            },
+        ) { _ ->
+            var v by remember { mutableIntStateOf(-10) }
+            MutantSlider(v, { v = it }, Modifier.width(288.dp))
+        },
+        Movement(
+            "slider by a key",
+            Gesture.Slide,
+            listOf("MutantSlider"),
+            300,
+            pace = .0,
+            boil = HOT_BOIL,
+            heat = true,
+            cuts = listOf(Cut("B-244", 48, on = listOf(0))),
+            hand = { _, frame -> if (frame == 0) key(Key.MoveEnd) },
+        ) { _ ->
+            var v by remember { mutableIntStateOf(-10) }
+            val focus = remember { FocusRequester() }
+            LaunchedEffect(Unit) { focus.requestFocus() }
+            MutantSlider(v, { v = it }, Modifier.width(288.dp).focusRequester(focus))
+        },
+        Movement("navigation pill", Gesture.Slide, listOf("MutantNavigationBar"), 400, pace = 2 * 200 / SLIDE) { on ->
+            MutantNavigationBar(
+                listOf(
+                    MutantNavigationItem("Эфир", MutantIcons.Home),
+                    MutantNavigationItem("Очередь", MutantIcons.Schedule),
+                    MutantNavigationItem("Поиск", MutantIcons.Search),
+                ),
+                if (on) 2 else 0,
+                {},
+                windowInsets = WindowInsets(0),
+            )
+        },
+        Movement(
+            "date drop",
+            Gesture.Slide,
+            listOf("MutantDatePicker"),
+            400,
+            pace = 2 * 110 / SLIDE,
+            tall = 280,
+        ) { on -> MutantDatePicker(2026, 11, if (on) 18 else 5, {}, { _, _ -> }) },
+        Movement("progress", null, listOf("MutantLinearProgress", "MutantCircularProgress"), 260, pace = .1) { _ ->
+            Column {
+                MutantLinearProgress(.6f, Modifier.width(200.dp))
+                MutantCircularProgress()
+            }
+        },
+        Movement(
+            "segmented venom",
+            Gesture.Venom,
+            listOf("MutantSegmentedButton"),
+            800,
+            pace = 1.0,
+            cuts = listOf(venom),
+        ) { on -> MutantSegmentedButton(listOf("SP", "LP", "EP"), if (on) 2 else 0, {}, Modifier.width(180.dp)) },
+        Movement(
+            "time fields",
+            Gesture.Pour,
+            listOf("MutantTimePicker"),
+            700,
+            pace = 2 * 72 / 620.0,
+            boil = HOT_BOIL,
+            heat = true,
+            hand = { _, frame ->
+                if (frame == 0) {
+                    down(Offset(190f, 50f))
+                    up()
+                }
+            },
+        ) { _ -> MutantTimePicker(9, 30, { _, _ -> }) },
+        Movement(
+            "menu venom",
+            Gesture.Venom,
+            listOf("MutantMenu"),
+            800,
+            pace = 1.0,
+            cuts = listOf(venom),
+            tall = 240,
+        ) { on -> MutantMenu(true, {}, listOf("SP", "LP", "EP"), if (on) 2 else 0, {}) },
+        Movement(
+            "drawer venom",
+            Gesture.Venom,
+            listOf("MutantNavigationDrawer"),
+            800,
+            pace = 1.0,
+            cuts = listOf(venom),
+            tall = 260,
+        ) { on -> MutantNavigationDrawer(true, {}, channels, if (on) 2 else 0, {}) },
+        Movement("tabs bar", Gesture.Tabs, listOf("MutantTabs"), 400, pace = 2 * 200 / SLIDE) { on ->
+            MutantTabs(listOf(MutantTab("Дорожки"), MutantTab("Заметки"), MutantTab("Копии")), if (on) 2 else 0, {})
+        },
+        Movement(
+            "screen change",
+            Gesture.ScreenChange,
+            listOf("MutantScreen"),
+            400,
+            pace = .0,
+            // The new screen tunes in; the old one is gone in the first frame, B-242.
+            cuts = listOf(tune(100), Cut("B-242", 100, on = listOf(0), off = listOf(0, 107, 214))),
+        ) { on ->
+            MutantScreen(on) {
+                MutantCard(Modifier.width(200.dp).height(if (on) 90.dp else 60.dp), key = "s$on") {
+                    MutantCardTitle("$on")
+                }
+            }
+        },
+        Movement(
+            "scroll and fling",
+            Gesture.ScrollAndFling,
+            listOf("MutantListItem", "MutantCard"),
+            500,
+            pace = 1.4,
+            boil = 16,
+            tall = 220,
+            hand = { ms, frame ->
+                if (frame == 0) down(Offset(200f, 200f))
+                if (ms in 1..120) move(Offset(200f, 200f - ms))
+                if (ms > 130) up()
+            },
+        ) { _ -> Tapes() },
+        Movement(
+            "dialog",
+            Gesture.Dialog,
+            listOf("MutantDialog", "MutantDialogAction"),
+            400,
+            pace = .1,
+            tall = 260,
+            cuts = listOf(tune(200)),
+        ) { on -> MutantDialog(on, "Стереть запись?", {}) { MutantDialogAction("Да", {}) } },
+        Movement(
+            "sheet",
+            Gesture.Sheet,
+            listOf("MutantBottomSheet"),
+            400,
+            pace = 2 * 130 / SLIDE,
+            tall = 260,
+        ) { on -> MutantBottomSheet(on, {}, windowInsets = WindowInsets(0)) { MutantButton("Готово", {}) } },
+        Movement(
+            "drawer",
+            Gesture.Drawer,
+            listOf("MutantNavigationDrawer"),
+            400,
+            pace = 2 * 288 / SLIDE,
+            tall = 260,
+        ) { on -> MutantNavigationDrawer(on, {}, channels.take(1), 0, {}) },
+        Movement(
+            "menu",
+            Gesture.Menu,
+            listOf("MutantMenu"),
+            300,
+            pace = .0,
+            tall = 240,
+            cuts = listOf(Cut("B-247", 140, on = listOf(0), off = listOf(0))),
+        ) { on -> MutantMenu(on, {}, listOf("SP", "LP", "EP"), 0, {}) },
+        Movement(
+            "tooltip",
+            Gesture.Tooltip,
+            listOf("MutantTooltipBox", "MutantCocoon"),
+            1_000,
+            pace = .0,
+            boil = 16,
+            // After the platform's long press.
+            cuts = listOf(Cut("the designer's answer 1", 40, on = listOf(500, 607, 714))),
+            hand = { _, frame -> if (frame == 0) down(Offset(100f, 120f)) },
+        ) { _ ->
+            Box(Modifier.padding(top = 70.dp)) {
+                MutantTooltipBox("Подсказка") { MutantCocoon(Modifier.size(200.dp, 50.dp)) }
+            }
+        },
+        Movement(
+            "snackbar",
+            Gesture.Snackbar,
+            listOf("MutantSnackbar"),
+            400,
+            // Down in 200 ms, its mosaic's blocks with it.
+            pace = 2 * 64 / 200.0,
+            boil = 16,
+            tall = 180,
+            cuts = listOf(tune(48)),
+        ) { on -> Box(Modifier.fillMaxWidth().padding(top = 80.dp)) { MutantSnackbar("Добавлено", visible = on) } },
+        Movement(
+            "sheet dragged",
+            Gesture.SheetDragged,
+            listOf("MutantBottomSheet"),
+            700,
+            pace = .4,
+            boil = HOT_BOIL,
+            tall = 260,
+            heat = true,
+            hand = { ms, frame ->
+                if (frame == 0) down(Offset(200f, 170f))
+                if (ms in 1..240) move(Offset(200f, 170f + ms * .15f))
+                if (ms > 260) up()
+            },
+        ) { _ ->
+            MutantBottomSheet(true, {}, windowInsets = WindowInsets(0)) {
+                Box(Modifier.height(130.dp)) { MutantButton("Готово", {}) }
+            }
+        },
+        Movement(
+            "drawer dragged",
+            Gesture.DrawerDragged,
+            listOf("MutantNavigationDrawer"),
+            700,
+            pace = .6,
+            boil = HOT_BOIL,
+            tall = 260,
+            heat = true,
+            hand = { ms, frame ->
+                if (frame == 0) down(Offset(200f, 200f))
+                if (ms in 1..240) move(Offset(200f - ms * .25f, 200f))
+                if (ms > 260) up()
+            },
+        ) { _ -> MutantNavigationDrawer(true, {}, channels.take(1), 0, {}) },
+        Movement(
+            "pulled",
+            Gesture.PullToRefresh,
+            listOf("MutantPullToRefresh"),
+            700,
+            pace = 1.0,
+            tall = 240,
+            heat = true,
+            cuts = listOf(swollen),
+            hand = { ms, frame ->
+                if (frame == 0) down(Offset(200f, 60f))
+                if (ms in 1..240) move(Offset(200f, 60f + ms * .7f))
+                if (ms > 260) up()
+            },
+        ) { _ ->
+            var refreshing by remember { mutableStateOf(false) }
+            MutantPullToRefresh(refreshing, { refreshing = true }) { Tapes() }
+        },
+        Movement(
+            "refreshed",
+            Gesture.PullToRefresh,
+            listOf("MutantPullToRefresh"),
+            1_700,
+            pace = 2 * 74 / 300.0,
+            tall = 200,
+            heat = true,
+            // Refreshing again while the pill stands: the tongue takes its place at once.
+            cuts = listOf(swollen, Cut("B-248", 48, off = listOf(0))),
+        ) { on -> MutantPullToRefresh(!on, {}) { Tapes(1) } },
+        Movement(
+            "carousel",
+            Gesture.Carousel,
+            listOf("MutantCarousel"),
+            400,
+            pace = 2 * 234 / SLIDE,
+            // Two outlines of 4 px and the 8 px of the page between them.
+            boil = 16,
+            hand = { _, frame ->
+                if (frame == 0) {
+                    down(Offset(30f, 80f))
+                    up()
+                }
+            },
+        ) { _ ->
+            MutantCarousel(
+                List(3) { MutantCarouselItem("Кассета $it", "Сторона A") },
+                Modifier.width(288.dp),
+                rememberPagerState(initialPage = 1) { 3 },
+            )
+        },
+        Movement(
+            "a card appears",
+            Gesture.CardTunesInAndOut,
+            listOf("MutantAppear"),
+            400,
+            pace = .0,
+            cuts = listOf(tune(100)),
+        ) { on -> MutantAppear(on) { MutantCard(Modifier.width(200.dp), key = "in") { MutantCardTitle("№3") } } },
+        Movement(
+            "a cocoon gives way",
+            Gesture.CardTunesInAndOut,
+            listOf("MutantCocoon", "MutantAppear"),
+            400,
+            pace = .0,
+            boil = 16,
+            cuts =
+                listOf(
+                    tune(100),
+                    Cut("the designer's answer 2 (B-229)", 100, on = listOf(0), off = listOf(0, 80, 160)),
+                ),
+        ) { on ->
+            if (on) {
+                MutantAppear { MutantCard(Modifier.size(200.dp, 60.dp), key = "of") { MutantCardTitle("№3") } }
+            } else {
+                MutantCocoon(Modifier.size(200.dp, 60.dp))
+            }
+        },
+        Movement(
+            "a badge",
+            null,
+            listOf("MutantBadge"),
+            200,
+            pace = .0,
+            cuts = listOf(Cut("the designer's answer 1 (B-179)", 60, on = listOf(0), off = listOf(0))),
+        ) { on -> if (on) MutantBadge("REC") },
+        Movement(
+            "a button loses its signal",
+            null,
+            listOf("MutantButton"),
+            500,
+            pace = .0,
+            // Three steps of 100 ms going, the tune-in coming back.
+            cuts =
+                listOf(
+                    Cut(
+                        "the designer's answer 3 (B-181)",
+                        60,
+                        on = listOf(0, 100, 200, 300),
+                        off = listOf(0, 100, 107, 200, 214, 300),
+                    ),
+                ),
+        ) { on -> MutantButton("Стереть", {}, enabled = !on) },
+        Movement(
+            "focus",
+            null,
+            listOf("MutantCard"),
+            300,
+            pace = .0,
+            cuts = listOf(Cut("B-243", 24, on = listOf(0), off = listOf(0))),
+        ) { on -> MutantSurface(MutantBody.Card, "focus", Modifier.size(200.dp, 60.dp), focused = on) {} },
+        Movement(
+            "keyframe loss under a scroll",
+            Gesture.KeyframeLossUnderAScroll,
+            listOf("MutantKeyframeLoss"),
+            1_950,
+            pace = .1,
+            tall = 240,
+            // Blocks of 16 dp dragged on the tick, by the engine's own effect (B-48).
+            // It comes over the page and heals; as it starts to heal, the healed rows stand empty for a frame.
+            cuts =
+                listOf(
+                    Cut("B-48", 48),
+                    Cut("B-48", 70, on = listOf(410, 1_540)),
+                    Cut("B-250", 30, on = listOf(1_410)),
+                ),
+            clockAt = 3_000.0,
+            hand = { ms, frame ->
+                if (frame == 0) down(Offset(200f, 200f))
+                if (ms in 1..1_800) move(Offset(200f, 200f - ms * .04f))
+                if (ms > 1_800) up()
+            },
+        ) { _ -> MutantKeyframeLoss { Tapes() } },
+        Movement(
+            "a screen come back to",
+            Gesture.ScreenChange,
+            listOf("MutantCard"),
+            500,
+            pace = .0,
+            // Taken out and put back with nothing between, as a caller without `MutantScreen` does it.
+            cuts = listOf(Cut("the caller's own change", 100, on = listOf(0), off = listOf(0))),
+        ) { on ->
+            if (on) {
+                MutantCheckbox(true, {}, label = "Другой экран")
+            } else {
+                MutantCard(Modifier.width(200.dp), key = "back") { MutantCardTitle("№3") }
+            }
+        },
+    )
+
+private val channels =
+    listOf(MutantDrawerItem("CH 01", "Эфир"), MutantDrawerItem("CH 02", "Шум"), MutantDrawerItem("CH 03", "Снег"))
+
+/** Every body that takes a press and has no movement of its own, pressed at once and let go. */
+@Composable
+private fun Pressed(on: Boolean) {
+    val source = remember { MutableInteractionSource() }
+    var held by remember { mutableStateOf<PressInteraction.Press?>(null) }
+    LaunchedEffect(on) {
+        if (on) {
+            source.emit(PressInteraction.Press(Offset(20f, 20f)).also { held = it })
+        } else {
+            held?.let { source.emit(PressInteraction.Release(it)) }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        MutantCard(Modifier.width(200.dp), onClick = {}, interactionSource = source) { MutantCardTitle("№3") }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MutantButton("Да", {}, interactionSource = source)
+            MutantOutlinedButton("Нет", {}, interactionSource = source)
+            MutantTextButton("Ещё", {}, interactionSource = source)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MutantFab(MutantIcons.Search, null, {}, interactionSource = source)
+            MutantExtendedFab("Запись", MutantIcons.Home, {}, interactionSource = source)
+            MutantIconButton(MutantIcons.Home, null, {}, interactionSource = source)
+        }
+        MutantListItem("Дорожка", onClick = {}, interactionSource = source)
+        MutantSearchResult("Эфир", "Эф", onClick = {}, interactionSource = source)
+    }
+}
+
+/** A list to scroll: [count] pairs of a row and a small card. */
+@Composable
+private fun Tapes(count: Int = 6) {
+    Column(Modifier.width(288.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
+        repeat(count) { i ->
+            MutantListItem("Дорожка $i", key = "t$i")
+            MutantCard(Modifier.width(120.dp), key = "c$i") { MutantCardTitle("№$i") }
+        }
+    }
+}

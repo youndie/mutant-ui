@@ -82,7 +82,7 @@ class DrawnTimeTest {
                     LocalMutantFirstFrameWaits provides if (browser) false else null,
                     LocalMutantBodyOnGpu provides browser,
                     LocalMutantBodyAsImage provides !browser,
-                    LocalMutantDrawnTimeProbe provides { t, now -> drawn += Drawn(clock.nowMs, t, now) },
+                    LocalMutantDrawnTimeProbe provides { _, t, now -> drawn += Drawn(clock.nowMs, t, now) },
                 ) {
                     ProvideMutantClock(clock) {
                         Box(Modifier.size(240.dp, 140.dp)) {

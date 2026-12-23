@@ -70,7 +70,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (33)
+## Open (39)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -100,11 +100,17 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-242](docs/backlog/B-242-the-old-screen-leaves-by-a-mosaic.md) `[ ]` | The old screen leaves through a mosaic | P1 | M | - |
 | [B-243](docs/backlog/B-243-focus-calms-over-a-slide.md) `[ ]` | Focus: the brackets at once, the drips over 330 ms | P1 | M | - |
 | [B-244](docs/backlog/B-244-a-key-glides-the-slider.md) `[ ]` | A key moves the slider on the slide curve | P1 | S | - |
+| [B-246](docs/backlog/B-246-the-venom-takes-hold-over-frames.md) `[ ]` | The venom takes hold and lets go over frames, not in one | P1 | M | B-228 |
+| [B-247](docs/backlog/B-247-the-menu-tunes-in.md) `[ ]` | The menu tunes in and out as every other body does | P1 | S | B-228 |
+| [B-249](docs/backlog/B-249-a-body-drawn-at-the-size-it-was-built-at.md) `[ ]` | In the browser a changing body is never drawn at another tick's size | P1 | S | B-228 |
+| [B-250](docs/backlog/B-250-the-keyframe-loss-heals-without-a-gap.md) `[ ]` | The keyframe loss heals without a frame of empty rows | P1 | S | B-228 |
 | [B-109](docs/backlog/B-109-bodies-as-vectors-in-the-browser.md) `[ ]` | Resting bodies as vectors in the browser | P2 | S | - |
 | [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P2 | M | - |
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
 | [B-238](docs/backlog/B-238-components-that-morph.md) `[ ]` | The kit's own components take the morph | P2 | L | B-235, B-236, B-237 |
+| [B-248](docs/backlog/B-248-refreshing-again-under-the-pill.md) `[ ]` | Refreshing again while the pill stands grows the tongue out of it | P2 | S | B-228 |
+| [B-251](docs/backlog/B-251-a-new-instance-does-not-step-back.md) `[ ]` | In the browser a body's next instance does not step back a tick | P2 | S | B-228 |
 | [B-139](docs/backlog/B-139-the-sample-under-the-status-bar-on-ios.md) `[ ]` | The sample under the status bar on iOS | P3 | S | - |
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 

@@ -96,6 +96,13 @@ compose.resources {
 // UP-TO-DATE over a change and reports the last run's verdict. The generator-boundary test reads the
 // generator's sources; later tests read the vendored design.
 tasks.withType<Test>().configureEach {
+    // B-228: test classes run side by side, four at a time: the gate's own are split for it.
+    maxParallelForks = 4
+    // The gate's list of components is held to the public API's.
+    inputs
+        .dir(layout.projectDirectory.dir("api"))
+        .withPropertyName("publicApi")
+        .withPathSensitivity(org.gradle.api.tasks.PathSensitivity.RELATIVE)
     inputs
         .dir(layout.projectDirectory.dir("src/commonMain/kotlin/io/github/youndie/mutant/gen"))
         .withPropertyName("generatorSources")
