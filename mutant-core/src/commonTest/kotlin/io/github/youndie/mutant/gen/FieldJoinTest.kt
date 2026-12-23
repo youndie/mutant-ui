@@ -15,9 +15,10 @@ class FieldJoinTest {
     private fun pair(
         i: Int,
         k: Double,
+        set: String = "j",
     ) = listOf(
-        JoinScene.body(JoinScene.slots[i % 4], "j/$i/a", k, 5000.0 + i * 700),
-        JoinScene.body(JoinScene.slots[(i + 1 + i / 4) % 4], "j/$i/b", k, 5000.0 + i * 700),
+        JoinScene.body(JoinScene.slots[i % 4], "$set/$i/a", k, 5000.0 + i * 700),
+        JoinScene.body(JoinScene.slots[(i + 1 + i / 4) % 4], "$set/$i/b", k, 5000.0 + i * 700),
     )
 
     @Test
@@ -101,8 +102,9 @@ class FieldJoinTest {
     @Test
     fun `no web between a body's own drips shuts because a neighbour came near`() {
         val k = 24.0
-        for (i in 0 until 6) {
-            val (a, b) = pair(i, k)
+        // The last three have a web that is all but shut: the pull alone shut it, 20.5 to 22.5 dp away.
+        for ((set, i) in List(6) { "j" to it } + listOf("w" to 11, "w" to 14, "w" to 16)) {
+            val (a, b) = pair(i, k, set)
             val scene = JoinScene(listOf(a, b), k)
             val el = a.g.slot
 
@@ -112,13 +114,55 @@ class FieldJoinTest {
             for (side in listOf(0 to 1, 1 to 0, 1 to 1)) {
                 // Until the drips themselves could reach the neighbour.
                 var gap = 45.0
-                while (gap > (if (side.first == 0) el.over + 12 else k)) {
+                val until =
+                    when {
+                        set == "w" -> 20.5
+                        side.first == 0 -> el.over + 12
+                        else -> k
+                    }
+                while (gap >= until) {
                     JoinScene.place(a, b, side, gap)
-                    assertEquals(own, webs(scene.draw().outline()), "pair $i from $side at a gap of $gap dp")
+                    assertEquals(own, webs(scene.draw().outline()), "pair $set/$i from $side at a gap of $gap dp")
                     gap -= .5
                 }
             }
         }
+    }
+
+    @Test
+    fun `a neck fills the mosaic it grows over and leaves no strip beside it`() {
+        // The first body's blocks stand on the side the second comes from.
+        val k = 16.0
+        val (a, b) = pair(10, k, "w")
+        assertEquals(MosaicSide.Right, a.g.mosaicSide)
+        val scene = JoinScene(listOf(a, b), k)
+        val el = a.g.slot
+        for (gap in listOf(14.5, 13.5, 12.5, 11.5)) {
+            JoinScene.place(a, b, 1 to 0, gap)
+            val o = scene.draw().outline()
+            // Along every row up to half-way between them the body ends once.
+            for (y in 10..40) {
+                val row = List(((8 + gap / 2) / .25).toInt()) { o.inside(o.fills[0], el.w - 8 + it * .25, y + .13) }
+                val ends = row.zipWithNext().count { (left, right) -> left && !right }
+                assertTrue(ends <= 1, "at a gap of $gap dp there is a strip beside the body at $y")
+            }
+        }
+    }
+
+    @Test
+    fun `a fill ends a little way under its neighbour's`() {
+        val k = 16.0
+        val (a, b) = pair(0, k)
+        JoinScene.place(a, b, 1 to 0, 2.0)
+        val scene = JoinScene(listOf(a, b), k)
+        val own = scene.alone().fills[0].maxOf { p -> p.indices.step(2).maxOf { p[it] } }
+        val joined =
+            scene
+                .draw()
+                .outline()
+                .fills[0]
+                .maxOf { p -> p.indices.step(2).maxOf { p[it] } }
+        assertTrue(joined - own in 2.0..k / 4 + 3, "the fill goes ${joined - own} dp past the body's own")
     }
 
     @Test
