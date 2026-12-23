@@ -1,7 +1,7 @@
 ---
 id: B-222
 title: "A moving sheet, drawer, dialog, snackbar and slider do not recompose"
-status: open
+status: wip
 priority: P1
 size: M
 stage: stage-7-smooth
