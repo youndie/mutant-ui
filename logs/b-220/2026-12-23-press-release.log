@@ -1,0 +1,123 @@
+host: MacBook Air M1, macOS 27.0.1; JVM openjdk version "25.0.4.1" 2026-08-18; commit 3b9f0b2c plus the probe; desktop test runtime, 2026-12-23
+probe: logs/b-230/ScratchMorphProbeTest.kt.txt (a scratch test, not kept in the suite)
+browser=true: LocalMutantFirstFrameWaits false, LocalMutantBodyOnGpu true; the unpressed twin is the same body on the same clock, never pressed
+
+press browser=true rest diffs [0, 0, 0, 0, 136, 0, 0, 0, 0, 0, 0, 0, 189, 0, 0, 0, 0, 0, 0, 0, 231, 0, 0]
+press start diffs [458, 0, 238, 0, 0, 0, 9330, 0, 0]
+unpressed twin drew this picture at t=null..null, now t=4224.0, unlike the twin now: 9009
+after release f=0 t=4224.0 diff=195 equalsPrePressFrame=-1
+after release f=1 t=4240.0 diff=0 equalsPrePressFrame=-1
+unpressed twin drew this picture at t=null..null, now t=4256.0, unlike the twin now: 9357
+after release f=2 t=4256.0 diff=1075 equalsPrePressFrame=-1
+after release f=3 t=4272.0 diff=0 equalsPrePressFrame=-1
+after release f=4 t=4288.0 diff=0 equalsPrePressFrame=-1
+after release f=5 t=4304.0 diff=0 equalsPrePressFrame=-1
+after release f=6 t=4320.0 diff=0 equalsPrePressFrame=-1
+unpressed twin drew this picture at t=null..null, now t=4336.0, unlike the twin now: 9211
+after release f=7 t=4336.0 diff=9321 equalsPrePressFrame=-1
+after release f=8 t=4352.0 diff=0 equalsPrePressFrame=-1
+after release f=9 t=4368.0 diff=0 equalsPrePressFrame=-1
+after release f=10 t=4384.0 diff=0 equalsPrePressFrame=-1
+after release f=11 t=4400.0 diff=0 equalsPrePressFrame=-1
+after release f=12 t=4416.0 diff=0 equalsPrePressFrame=-1
+unpressed twin drew this picture at t=null..null, now t=4432.0, unlike the twin now: 9068
+after release f=13 t=4432.0 diff=8840 equalsPrePressFrame=-1
+after release f=14 t=4448.0 diff=0 equalsPrePressFrame=-1
+after release f=15 t=4464.0 diff=0 equalsPrePressFrame=-1
+after release f=16 t=4480.0 diff=0 equalsPrePressFrame=-1
+after release f=17 t=4496.0 diff=0 equalsPrePressFrame=-1
+unpressed twin drew this picture at t=null..null, now t=4512.0, unlike the twin now: 9025
+after release f=18 t=4512.0 diff=8781 equalsPrePressFrame=-1
+after release f=19 t=4528.0 diff=0 equalsPrePressFrame=-1
+after release f=20 t=4544.0 diff=0 equalsPrePressFrame=-1
+after release f=21 t=4560.0 diff=0 equalsPrePressFrame=-1
+after release f=22 t=4576.0 diff=0 equalsPrePressFrame=-1
+unpressed twin drew this picture at t=null..null, now t=4592.0, unlike the twin now: 8750
+after release f=23 t=4592.0 diff=8550 equalsPrePressFrame=-1
+after release f=24 t=4608.0 diff=0 equalsPrePressFrame=-1
+after release f=25 t=4624.0 diff=0 equalsPrePressFrame=-1
+after release f=26 t=4640.0 diff=0 equalsPrePressFrame=-1
+after release f=27 t=4656.0 diff=0 equalsPrePressFrame=-1
+unpressed twin drew this picture at t=null..null, now t=4672.0, unlike the twin now: 345
+after release f=28 t=4672.0 diff=8471 equalsPrePressFrame=-1
+after release f=29 t=4688.0 diff=0 equalsPrePressFrame=-1
+after release f=30 t=4704.0 diff=0 equalsPrePressFrame=-1
+after release f=31 t=4720.0 diff=0 equalsPrePressFrame=-1
+after release f=32 t=4736.0 diff=0 equalsPrePressFrame=-1
+unpressed twin drew this picture at t=2384.0..2496.0, now t=4752.0, unlike the twin now: 1006
+after release f=33 t=4752.0 diff=926 equalsPrePressFrame=-1
+after release f=34 t=4768.0 diff=0 equalsPrePressFrame=-1
+after release f=35 t=4784.0 diff=0 equalsPrePressFrame=-1
+after release f=36 t=4800.0 diff=0 equalsPrePressFrame=-1
+after release f=37 t=4816.0 diff=0 equalsPrePressFrame=-1
+after release f=38 t=4832.0 diff=0 equalsPrePressFrame=-1
+after release f=39 t=4848.0 diff=0 equalsPrePressFrame=-1
+after release f=40 t=4864.0 diff=0 equalsPrePressFrame=-1
+unpressed twin drew this picture at t=4880.0..4992.0, now t=4880.0, unlike the twin now: 0
+after release f=41 t=4880.0 diff=983 equalsPrePressFrame=-1
+after release f=42 t=4896.0 diff=0 equalsPrePressFrame=-1
+after release f=43 t=4912.0 diff=0 equalsPrePressFrame=-1
+after release f=44 t=4928.0 diff=0 equalsPrePressFrame=-1
+after release f=45 t=4944.0 diff=0 equalsPrePressFrame=-1
+after release f=46 t=4960.0 diff=0 equalsPrePressFrame=-1
+after release f=47 t=4976.0 diff=0 equalsPrePressFrame=-1
+press browser=false rest diffs [0, 0, 0, 0, 134, 0, 0, 0, 0, 0, 0, 0, 218, 0, 0, 0, 0, 0, 0, 0, 225, 0, 0]
+press start diffs [382, 0, 238, 0, 0, 0, 9330, 0, 0]
+unpressed twin drew this picture at t=null..null, now t=4224.0, unlike the twin now: 9010
+after release f=0 t=4224.0 diff=195 equalsPrePressFrame=-1
+after release f=1 t=4240.0 diff=0 equalsPrePressFrame=-1
+unpressed twin drew this picture at t=null..null, now t=4256.0, unlike the twin now: 9354
+after release f=2 t=4256.0 diff=1075 equalsPrePressFrame=-1
+after release f=3 t=4272.0 diff=0 equalsPrePressFrame=-1
+after release f=4 t=4288.0 diff=0 equalsPrePressFrame=-1
+after release f=5 t=4304.0 diff=0 equalsPrePressFrame=-1
+after release f=6 t=4320.0 diff=0 equalsPrePressFrame=-1
+unpressed twin drew this picture at t=null..null, now t=4336.0, unlike the twin now: 9207
+after release f=7 t=4336.0 diff=9321 equalsPrePressFrame=-1
+after release f=8 t=4352.0 diff=0 equalsPrePressFrame=-1
+after release f=9 t=4368.0 diff=0 equalsPrePressFrame=-1
+after release f=10 t=4384.0 diff=0 equalsPrePressFrame=-1
+after release f=11 t=4400.0 diff=0 equalsPrePressFrame=-1
+after release f=12 t=4416.0 diff=0 equalsPrePressFrame=-1
+unpressed twin drew this picture at t=null..null, now t=4432.0, unlike the twin now: 9066
+after release f=13 t=4432.0 diff=8840 equalsPrePressFrame=-1
+after release f=14 t=4448.0 diff=0 equalsPrePressFrame=-1
+after release f=15 t=4464.0 diff=0 equalsPrePressFrame=-1
+after release f=16 t=4480.0 diff=0 equalsPrePressFrame=-1
+after release f=17 t=4496.0 diff=0 equalsPrePressFrame=-1
+unpressed twin drew this picture at t=null..null, now t=4512.0, unlike the twin now: 9064
+after release f=18 t=4512.0 diff=8781 equalsPrePressFrame=-1
+after release f=19 t=4528.0 diff=0 equalsPrePressFrame=-1
+after release f=20 t=4544.0 diff=0 equalsPrePressFrame=-1
+after release f=21 t=4560.0 diff=0 equalsPrePressFrame=-1
+after release f=22 t=4576.0 diff=0 equalsPrePressFrame=-1
+unpressed twin drew this picture at t=null..null, now t=4592.0, unlike the twin now: 8775
+after release f=23 t=4592.0 diff=8550 equalsPrePressFrame=-1
+after release f=24 t=4608.0 diff=0 equalsPrePressFrame=-1
+after release f=25 t=4624.0 diff=0 equalsPrePressFrame=-1
+after release f=26 t=4640.0 diff=0 equalsPrePressFrame=-1
+after release f=27 t=4656.0 diff=0 equalsPrePressFrame=-1
+unpressed twin drew this picture at t=null..null, now t=4672.0, unlike the twin now: 366
+after release f=28 t=4672.0 diff=8471 equalsPrePressFrame=-1
+after release f=29 t=4688.0 diff=0 equalsPrePressFrame=-1
+after release f=30 t=4704.0 diff=0 equalsPrePressFrame=-1
+after release f=31 t=4720.0 diff=0 equalsPrePressFrame=-1
+after release f=32 t=4736.0 diff=0 equalsPrePressFrame=-1
+unpressed twin drew this picture at t=4752.0..4864.0, now t=4752.0, unlike the twin now: 0
+after release f=33 t=4752.0 diff=335 equalsPrePressFrame=-1
+after release f=34 t=4768.0 diff=0 equalsPrePressFrame=-1
+after release f=35 t=4784.0 diff=0 equalsPrePressFrame=-1
+after release f=36 t=4800.0 diff=0 equalsPrePressFrame=-1
+after release f=37 t=4816.0 diff=0 equalsPrePressFrame=-1
+after release f=38 t=4832.0 diff=0 equalsPrePressFrame=-1
+after release f=39 t=4848.0 diff=0 equalsPrePressFrame=-1
+after release f=40 t=4864.0 diff=0 equalsPrePressFrame=-1
+unpressed twin drew this picture at t=4880.0..4992.0, now t=4880.0, unlike the twin now: 0
+after release f=41 t=4880.0 diff=318 equalsPrePressFrame=-1
+after release f=42 t=4896.0 diff=0 equalsPrePressFrame=-1
+after release f=43 t=4912.0 diff=0 equalsPrePressFrame=-1
+after release f=44 t=4928.0 diff=0 equalsPrePressFrame=-1
+after release f=45 t=4944.0 diff=0 equalsPrePressFrame=-1
+after release f=46 t=4960.0 diff=0 equalsPrePressFrame=-1
+after release f=47 t=4976.0 diff=0 equalsPrePressFrame=-1
+BUILD SUCCESSFUL in 44s

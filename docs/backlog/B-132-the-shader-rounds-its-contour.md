@@ -2,7 +2,7 @@
 id: B-132
 title: "The shader rounds its contour as the paths do"
 status: open
-priority: P3
+priority: P2
 size: M
 stage: stage-6-later
 blocked_by: []
@@ -15,6 +15,10 @@ the marched polyline itself; the paths round it through `smoothPath` (`gen/GenPa
 midpoints, the vertices as control points, and points closer than the step dropped (0.9 dp for the contour, 1.1 for the
 highlight), loops under `minHole` (5 dp) left out. A drip's end is therefore a shade more angular on the GPU
 ([drips](../../logs/b-130/2026-11-18-drips-paths-vs-shader.png)).
+
+**Raised to P2 on 2026-12-23**: a body goes from the shader to paths and back at every press, hover, pour and slide in
+the browser ([B-223](B-223-a-hot-and-a-pouring-body-by-the-shader.md)), so this difference is a change of the edge in the
+frame of the touch, not only between platforms.
 
 ## The known departure, accepted by the owner on 2026-11-18
 

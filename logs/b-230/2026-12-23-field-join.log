@@ -1,0 +1,11 @@
+host: MacBook Air M1, macOS 27.0.1; JVM openjdk version "25.0.4.1" 2026-08-18; commit 3b9f0b2c plus the probe; desktop test runtime, 2026-12-23
+probe: logs/b-230/ScratchMorphProbeTest.kt.txt (a scratch test, not kept in the suite)
+two bodies side by side, 120x48 and 56x48 dp, their fields resampled on one 0.9 dp grid and joined by smoothMin(k); gap in dp : loops of the contour : area inside, dp2
+one loop beside the bodies is there at every gap (not looked at: a falling drop or a hole in a web), so 3 is read as two bodies and 2 as one
+
+k=8.0 gap:loops:insideArea 30.0:3:8995 28.0:3:8991 26.0:3:8987 24.0:3:8990 22.0:3:8993 20.0:3:8995 18.0:3:8993 16.0:3:8984 14.0:3:8995 12.0:3:8995 10.0:3:8992 8.0:3:9010 6.0:2:9050 4.0:2:9042 2.0:2:9013 0.0:2:8966 -2.0:2:8905 
+k=16.0 gap:loops:insideArea 30.0:3:8995 28.0:3:8991 26.0:3:8987 24.0:3:8990 22.0:3:8993 20.0:3:8995 18.0:3:8993 16.0:3:8991 14.0:3:9021 12.0:3:9074 10.0:2:9144 8.0:2:9157 6.0:2:9157 4.0:2:9130 2.0:2:9089 0.0:2:9037 -2.0:2:8974 
+k=24.0 gap:loops:insideArea 30.0:3:8995 28.0:3:8991 26.0:3:8987 24.0:3:8995 22.0:3:9010 20.0:3:9030 18.0:3:9067 16.0:3:9132 14.0:2:9264 12.0:2:9308 10.0:2:9319 8.0:2:9306 6.0:2:9288 4.0:2:9251 2.0:2:9216 0.0:2:9171 -2.0:2:9118 
+cost r=0 joined=335us two own frames=778us 913
+cost r=1 joined=304us two own frames=748us 913
+cost r=2 joined=329us two own frames=770us 913

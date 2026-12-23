@@ -1,0 +1,29 @@
+---
+id: B-234
+title: "A joined body drawn by the shader"
+status: open
+priority: P1
+size: M
+stage: stage-8-morph
+blocked_by: [B-233]
+---
+
+# B-234 — A joined body drawn by the shader
+
+In the browser the CPU is the page's one thread and a joined pair changes its contour on every frame of a move. The
+shader already reads a body's field as a texture and marches the cells around each pixel, so two fields at two offsets
+are two reads and one smooth minimum: moving a body then changes a uniform and builds nothing.
+
+- **The decision.** The body's shader takes up to four fields, their offsets and the neck's strands as uniforms. A larger
+  cluster is drawn by paths. The distance near the contour is exact for one body because its cells are marched; for a
+  join it comes from the joined values of the same cells, so the outline keeps its width through the neck.
+- It runs where [B-230](B-230-two-bodies-as-one-field.md) chose it: the browser, and iOS and Android 13 if
+  [B-224](B-224-the-shader-on-ios-and-android.md) brings the shader there.
+- Channels become numbers only through `c5`, `c6`, `c8` (B-167).
+
+- AC:
+  - against the paths, a pair at eight gaps in both themes is within the body shader's own parity line, 0.5 %
+  - a move of a joined pair uploads no texture between ticks (counted)
+  - on the Pixel 6a in Chrome a pair under a finger holds B-245's bar; the outlines looked at on the phone
+- Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/BodyShader.kt`,
+  `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/BodyShaderField.kt`

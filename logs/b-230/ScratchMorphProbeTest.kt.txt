@@ -1,0 +1,172 @@
+package io.github.youndie.mutant.surface
+
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import io.github.youndie.mutant.clock.MutantClock
+import io.github.youndie.mutant.clock.ProvideMutantClock
+import io.github.youndie.mutant.gen.DistanceField
+import io.github.youndie.mutant.gen.FieldCache
+import io.github.youndie.mutant.gen.Instance
+import io.github.youndie.mutant.gen.MutantGenerator
+import io.github.youndie.mutant.gen.Slot
+import io.github.youndie.mutant.gen.frame
+import io.github.youndie.mutant.gen.march
+import io.github.youndie.mutant.gen.smoothMin
+import io.github.youndie.mutant.gen.smoothPath
+import io.github.youndie.mutant.tokens.MutantBody
+import kotlinx.coroutines.launch
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.test.Test
+
+@OptIn(ExperimentalTestApi::class)
+class ScratchMorphProbeTest {
+    private val control = HashMap<Double, List<Color>>()
+
+    private fun press(browser: Boolean, doPress: Boolean = true) {
+        BodyPool.clear()
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            val source = MutableInteractionSource()
+            val clock = MutantClock()
+            lateinit var scope: kotlinx.coroutines.CoroutineScope
+            setContent {
+                scope = androidx.compose.runtime.rememberCoroutineScope()
+                CompositionLocalProvider(
+                    LocalDensity provides Density(1f),
+                    LocalMutantFirstFrameWaits provides if (browser) false else null,
+                    LocalMutantPoolBodies provides false,
+                    LocalMutantBodyOnGpu provides browser,
+                    LocalMutantBodyAsImage provides !browser,
+                ) {
+                    ProvideMutantClock(clock) {
+                        Box(Modifier.size(240.dp, 140.dp).testTag("stage")) {
+                            Box(Modifier.padding(30.dp)) {
+                                MutantSurface(MutantBody.Card, "scratch/1", Modifier.size(160.dp, 60.dp), interactionSource = source) {}
+                            }
+                        }
+                    }
+                }
+            }
+            fun step() { Thread.sleep(6); mainClock.advanceTimeByFrame() }
+            fun shot() = onNodeWithTag("stage").captureToImage().toPixelMap().let { p -> List(p.width * p.height) { p[it % p.width, it / p.width] } }
+            fun d(a: List<Color>, b: List<Color>) = a.indices.count { kotlin.math.abs(a[it].red - b[it].red) + kotlin.math.abs(a[it].green - b[it].green) + kotlin.math.abs(a[it].blue - b[it].blue) > .3f }
+            repeat(120) { step() }
+            if (!doPress) {
+                repeat(200) { step(); control[clock.nowMs] = shot() }
+                return@runComposeUiTest
+            }
+            val before = ArrayList<List<Color>>()
+            repeat(24) { step(); before += shot() }
+            val pre = before.last()
+            println("SCRATCH press browser=$browser rest diffs " + before.zipWithNext { a, b -> d(a, b) })
+            val p = PressInteraction.Press(Offset(80f, 30f))
+            scope.launch { source.emit(p) }
+            val hot = ArrayList<List<Color>>()
+            repeat(120) { step(); if (it > 116 || it < 6) hot += shot() }
+            println("SCRATCH press start diffs " + (listOf(pre) + hot).zipWithNext { a, b -> d(a, b) })
+            scope.launch { source.emit(PressInteraction.Release(p)) }
+            var last = hot.last()
+            repeat(48) {
+                step()
+                val s = shot()
+                val same = before.indexOfLast { b -> d(b, s) == 0 }
+                val twin = control.entries.filter { e -> d(e.value, s) == 0 }.map { e -> e.key }.sorted()
+                if (d(last, s) > 0) println("SCRATCH unpressed twin drew this picture at t=${twin.firstOrNull()}..${twin.lastOrNull()}, now t=${clock.nowMs}, unlike the twin now: ${control[clock.nowMs]?.let { c -> d(c, s) }}")
+                println("SCRATCH after release f=$it t=${clock.nowMs} diff=${d(last, s)} equalsPrePressFrame=$same")
+                last = s
+            }
+        }
+    }
+
+    @Test fun pressBrowser() { press(true, doPress = false); press(true) }
+
+    @Test fun pressDesktop() { press(false, doPress = false); press(false) }
+
+    private fun slot(w: Double, h: Double, r: Double, over: Double) =
+        Slot(ox = 0.0, oy = 0.0, w = w, h = h, r = r, over = over, dripShare = .5, wobble = 1.0, round = false, calm = 1.0,
+            dead = false, marks = false, edge = false, textZone = doubleArrayOf(-99.0, -99.0, 0.0, 0.0), cleanZone = doubleArrayOf(0.0, 0.0, 0.0, 0.0))
+
+    private fun DistanceField.at(x: Double, y: Double): Double {
+        val gx = (x - x0) / step + pad
+        val gy = (y - y0) / step + pad
+        if (gx < 0 || gy < 0 || gx > nx - 1.001 || gy > ny - 1.001) return 1e3
+        val i = floor(gx).toInt(); val j = floor(gy).toInt(); val u = gx - i; val v = gy - j
+        fun f(a: Int, b: Int) = values[b * nx + a].toDouble()
+        return (f(i, j) * (1 - u) + f(i + 1, j) * u) * (1 - v) + (f(i, j + 1) * (1 - u) + f(i + 1, j + 1) * u) * v
+    }
+
+    private fun join(a: DistanceField, b: DistanceField, dx: Double, dy: Double, k: Double, wa: Double, ha: Double, wb: Double, hb: Double, over: Double): DistanceField {
+        val x0 = min(0.0, dx) - 20; val y0 = min(0.0, dy) - 20
+        val x1 = max(wa, dx + wb) + 20; val y1 = max(ha, dy + hb) + over + 24
+        val s = .9
+        val nx = ceil((x1 - x0) / s).toInt() + 1; val ny = ceil((y1 - y0) / s).toInt() + 1
+        val f = FloatArray(nx * ny)
+        for (j in 0 until ny) for (i in 0 until nx) {
+            val x = x0 + i * s; val y = y0 + j * s
+            val p = a.at(x, y); val q = b.at(x - dx, y - dy)
+            f[j * nx + i] = (if (k > 0) smoothMin(p, q, k) else min(p, q)).toFloat()
+        }
+        return DistanceField(f, nx, ny, x0, y0, s)
+    }
+
+    @Test
+    fun morph() {
+        val gen = MutantGenerator("tape")
+        val wa = 120.0; val h = 48.0; val wb = 56.0
+        val ga = gen.instance(slot(wa, h, 14.0, 14.0), "m/a"); val gb = gen.instance(slot(wb, h, 20.0, 14.0), "m/b")
+        val pad = ceil(16 / .9).toInt()
+        val ca = FieldCache().also { it.pad = pad }; val cb = FieldCache().also { it.pad = pad }
+        repeat(8) { gen.frame(ga, ca, it * 125.0); gen.frame(gb, cb, it * 125.0) }
+        val fa = gen.frame(ga, ca, 5000.0).field; val fb = gen.frame(gb, cb, 5000.0).field
+        for (k in listOf(8.0, 16.0, 24.0)) {
+            val sb = StringBuilder("SCRATCH k=$k gap:loops:insideArea ")
+            var g = 30.0
+            while (g >= -2) {
+                val f = join(fa, fb, wa + g, 0.0, k, wa, h, wb, h, 14.0)
+                val lines = march(f, 0.0)
+                var n = 0; for (v in f.values) if (v < 0) n++
+                sb.append("$g:${lines.count}:${(n * .81).toInt()} ")
+                g -= 2
+            }
+            println(sb)
+        }
+        // the cost of a joined frame: resample, march, smooth
+        repeat(3) { r ->
+            val t0 = System.nanoTime(); var c = 0
+            repeat(300) { q -> val f = join(fa, fb, wa + 4 + q % 7 * .3, 0.0, 16.0, wa, h, wb, h, 14.0); c += smoothPath(march(f, 0.0), .9, 5.0).loops.size }
+            val join = (System.nanoTime() - t0) / 300 / 1000
+            val t1 = System.nanoTime()
+            repeat(300) { q -> c += gen.frame(ga, ca, 5000 + q * 125.0).contour.loops.size; c += gen.frame(gb, cb, 5000 + q * 125.0).contour.loops.size }
+            println("SCRATCH cost r=$r joined=${join}us two own frames=${(System.nanoTime() - t1) / 300 / 1000}us $c")
+        }
+        // resampled alone against its own grid: how far the contour moves
+        val far = join(fa, fb, wa + 60, 0.0, 16.0, wa, h, wb, h, 14.0)
+        val own = march(fa, 0.0); val re = march(far, 0.0)
+        var worst = 0.0; var sum = 0.0; var m = 0
+        for (i in 0 until own.starts.last()) {
+            var best = 1e9
+            for (q in 0 until re.starts.last()) { val ax = own.xs[i] - re.xs[q]; val ay = own.ys[i] - re.ys[q]; best = min(best, (ax * ax + ay * ay).toDouble()) }
+            val dd = kotlin.math.sqrt(best); worst = max(worst, dd); sum += dd; m++
+        }
+        println("SCRATCH resample contour point distance dp mean=${sum / m} worst=$worst")
+    }
+}
