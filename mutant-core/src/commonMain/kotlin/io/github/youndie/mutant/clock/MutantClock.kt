@@ -21,7 +21,8 @@ import kotlin.math.min
  * The kit clock (research D6): one per screen, in milliseconds, the engine's (`mutant-engine.js`,
  * `frame`). Every body is drawn from it and from nothing else; no component reads system time.
  *
- * Time moves by each frame's step, `min(1000, now − last)` and 16 ms on the first frame, times [speed],
+ * Time moves by each frame's step, `min(50, now − last)` and 16 ms on the first frame, times [speed] — the engine's cap is
+ * 1000, which let one long frame take a movement to its end unseen; here it delays the movement instead (B-221) —
  * and stands while [paused] — the kit's reduce motion (D7). Readers do not observe the time itself but
  * the ticks: [restTick] steps [fps] times a second, [hotTick] 1.5 times as often (a pressed body and a
  * transition), so a body recomposes and redraws once per tick, not once per frame.
@@ -158,7 +159,9 @@ internal class MutantClock(
     internal companion object {
         const val REST_FPS: Double = 8.0
         const val FIRST_STEP_MS: Double = 16.0
-        const val MAX_STEP_MS: Double = 1000.0
+
+        /** The most a frame moves the time, ms: real down to 20 frames a second, slower than the wall clock below (B-221). */
+        const val MAX_STEP_MS: Double = 50.0
         const val NO_FRAME: Long = Long.MIN_VALUE
 
         /** The scene's step, ms: fixed, unlike the resting tick (`stageStep`'s 125). */

@@ -32,6 +32,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -71,6 +72,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.youndie.mutant.clock.SteadyFrameClock
 import io.github.youndie.mutant.surface.BodyState
 import io.github.youndie.mutant.surface.MutantSurface
 import io.github.youndie.mutant.surface.SlideRequest
@@ -90,7 +92,9 @@ import io.github.youndie.mutant.type.MutantFaceMetrics
 import io.github.youndie.mutant.type.cssLine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.sign
 
@@ -271,10 +275,14 @@ private class CarouselGlide(
                 if (instant) {
                     state.scrollToPage(page)
                 } else {
-                    state.animateScrollToPage(
-                        page,
-                        animationSpec = tween(MutantMotion.SLIDE_MS.toInt(), easing = carouselSlide(steps)),
-                    )
+                    // B-221: on frames capped as the kit's clock is, so a long one does not carry the shelf to its end.
+                    val frames = SteadyFrameClock(checkNotNull(currentCoroutineContext()[MonotonicFrameClock]))
+                    withContext(frames) {
+                        state.animateScrollToPage(
+                            page,
+                            animationSpec = tween(MutantMotion.SLIDE_MS.toInt(), easing = carouselSlide(steps)),
+                        )
+                    }
                 }
             }
     }

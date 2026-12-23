@@ -37,7 +37,7 @@ class MutantClockTest {
     }
 
     @Test
-    fun `a frame steps by the engine's dt clamped to a second and 16 ms first`() {
+    fun `a frame steps by the engine's dt but at most 50 ms and 16 ms first`() {
         val rows = goldenClockSteps
         for (i in rows.indices step 3) {
             val now = rows[i]
@@ -46,7 +46,8 @@ class MutantClockTest {
             if (last != 0.0) clock.onFrame((last * 1e6).toLong())
             val before = clock.nowMs
             clock.onFrame((now * 1e6).toLong())
-            assertEquals(rows[i + 2], clock.nowMs - before, 1e-6, "dt at now $now, last $last")
+            // B-221: the engine's cap is a second; here a long frame delays a movement instead of ending it.
+            assertEquals(minOf(50.0, rows[i + 2]), clock.nowMs - before, 1e-6, "dt at now $now, last $last")
         }
     }
 
