@@ -1,0 +1,26 @@
+---
+id: B-239
+title: "The morph in the sample, under a finger"
+status: open
+priority: P1
+size: S
+stage: stage-8-morph
+blocked_by: [B-233]
+---
+
+# B-239 — The morph in the sample, under a finger
+
+The look of a join is the owner's to judge and no test can: it needs a page where bodies are dragged into each other.
+
+- **The decision.** A Morph group on the Components page: two bodies dragged by a finger or a mouse over a stage; a row
+  whose spacing is a slider; one body that splits into four; one that becomes a card; pairs of fills and states. The
+  group's spacing and the tear's ratio are sliders on the stage, so numbers are chosen by looking. Both themes, reduce
+  motion, right to left, through the header's switches.
+- `?scene=Morph` opens the stage alone, for a phone and for the bench. It is built with the group and grows with each item
+  after it.
+- Demo content keeps to the brief: no brand, no system's own icons.
+
+- AC: the owner opens it on the Mac, the iPhone and the Pixel and says which numbers stay; they are written into B-232 and
+  B-233 with the date.
+- Anchors: `sample/src/commonMain/kotlin/io/github/youndie/mutant/sample/ComponentsPage.kt`,
+  `sample/src/commonMain/kotlin/io/github/youndie/mutant/sample/SpecCatalogue.kt`

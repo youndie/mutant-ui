@@ -38,6 +38,16 @@ maintains.
 6. **The library as a product** (stage 5): licence, a QA pass and a real window, publishing,
    re-importing the design.
 7. **Later** (stage 6): the components the brief puts after publication, and keyframe loss.
+8. **Smooth everywhere** (stage 7, the owner's word of 2026-12-23): a bar for motion first
+   ([B-245](docs/backlog/B-245-the-bar-for-smooth-motion.md)), one bench that runs every gesture on every host, and a
+   baseline; the causes found by reading are re-ranked by it. Two jumps already proved do not wait for it
+   ([B-220](docs/backlog/B-220-a-release-shows-the-picture-before-the-press.md),
+   [B-221](docs/backlog/B-221-a-long-frame-does-not-eat-a-motion.md)), and the gate that finds the next one follows them
+   ([B-228](docs/backlog/B-228-the-continuity-gate.md)). Four of the design's own cuts go as well, on the owner's answer
+   to [B-229](docs/backlog/B-229-which-steps-of-the-design-stay.md) (B-241 to B-244).
+9. **The morph** (stage 8, the same day): surfaces that grow together and tear apart. Its spike
+   ([B-230](docs/backlog/B-230-two-bodies-as-one-field.md)) comes first and runs beside stage 7, as it can change how a
+   body is drawn; the geometry, the group, the neck's life, the looks and the components follow.
 
 The owner answered on 2026-11-14: the licence is MIT ([B-39](docs/backlog/B-39-licence.md)); what the
 design does not draw is designed in this repository, as in plakat-ui
@@ -55,21 +65,52 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | `stage-4-v1` | Each v1 component matches its page and behaves as the owner's answer to B-43 says |
 | `stage-5-product` | The owner's questions answered; the QA pass triaged; the repository public and publishing |
 | `stage-6-later` | Built only when the owner asks |
+| `stage-7-smooth` | Every gesture on every host of B-245's matrix holds its bar, and the continuity gate is green |
+| `stage-8-morph` | Bodies in a group join, part, bud and become one another on every host within the same bar |
 
 <!-- BEGIN INDEX -->
 
-## Open (6)
+## Open (35)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
+| [B-216](docs/backlog/B-216-one-motion-bench-for-every-host.md) `[ ]` | One motion bench that runs every gesture on every host | P0 | L | B-245 |
+| [B-217](docs/backlog/B-217-the-sample-on-a-real-iphone.md) `[ ]` | The sample on a real iPhone, at 120 Hz | P0 | M | - |
+| [B-218](docs/backlog/B-218-the-browser-bench-in-safari-and-on-windows.md) `[ ]` | The browser bench in Safari and in Chrome on Windows | P0 | M | B-216 |
+| [B-219](docs/backlog/B-219-the-baseline-on-every-platform.md) `[ ]` | The motion baseline on every platform | P0 | M | B-216, B-217, B-218 |
+| [B-220](docs/backlog/B-220-a-release-shows-the-picture-before-the-press.md) `[ ]` | In the browser, a released body steps back to its picture from before the press | P0 | S | - |
+| [B-221](docs/backlog/B-221-a-long-frame-does-not-eat-a-motion.md) `[ ]` | A long frame does not eat a motion | P0 | S | - |
+| [B-228](docs/backlog/B-228-the-continuity-gate.md) `[ ]` | A gate that fails when anything drawn jumps, flicks or comes from nowhere | P0 | M | B-220, B-221 |
+| [B-230](docs/backlog/B-230-two-bodies-as-one-field.md) `[ ]` | Two bodies as one field: how surfaces join and part, a spike | P0 | M | - |
+| [B-245](docs/backlog/B-245-the-bar-for-smooth-motion.md) `[ ]` | The bar for smooth motion, and the matrix it is held on | P0 | S | - |
 | [B-151](docs/backlog/B-151-a-real-screen-under-a-finger.md) `[~]` | A real screen under a finger: tabs and scroll on the phone | P1 | L | - |
+| [B-222](docs/backlog/B-222-moves-without-recomposition.md) `[ ]` | A moving sheet, drawer, dialog, snackbar and slider do not recompose | P1 | M | - |
+| [B-223](docs/backlog/B-223-a-hot-and-a-pouring-body-by-the-shader.md) `[ ]` | A pressed, pouring, sliding or hovered body stays on the shader | P1 | L | B-219 |
+| [B-225](docs/backlog/B-225-a-body-whose-size-moves.md) `[ ]` | A body whose size changes on every frame keeps its shape | P1 | M | B-236 |
+| [B-226](docs/backlog/B-226-a-screens-first-visit.md) `[ ]` | A screen composed for the first time holds the bar | P1 | M | B-219 |
+| [B-227](docs/backlog/B-227-gpu-programs-before-the-gesture.md) `[ ]` | GPU programs compile before the gesture that needs them | P1 | M | B-218 |
+| [B-231](docs/backlog/B-231-the-joined-field.md) `[ ]` | The generator joins fields | P1 | M | B-230 |
+| [B-232](docs/backlog/B-232-the-life-of-a-neck.md) `[ ]` | A neck catches, holds, tears and draws back | P1 | M | B-233 |
+| [B-233](docs/backlog/B-233-mutant-morph-group.md) `[ ]` | MutantMorphGroup: the bodies inside flow into each other | P1 | L | B-231 |
+| [B-234](docs/backlog/B-234-the-joined-body-by-the-shader.md) `[ ]` | A joined body drawn by the shader | P1 | M | B-233 |
+| [B-235](docs/backlog/B-235-two-looks-in-one-body.md) `[ ]` | Two fills, two states, one body | P1 | M | B-233 |
+| [B-236](docs/backlog/B-236-one-body-becomes-another.md) `[ ]` | One body becomes another | P1 | L | B-231 |
+| [B-237](docs/backlog/B-237-bodies-bud-and-return.md) `[ ]` | A new body buds from its neighbour and returns into it | P1 | M | B-232 |
+| [B-239](docs/backlog/B-239-the-morph-in-the-sample.md) `[ ]` | The morph in the sample, under a finger | P1 | S | B-233 |
+| [B-240](docs/backlog/B-240-the-morph-on-every-platform.md) `[ ]` | The morph holds the bar on every platform | P1 | M | B-216, B-234, B-236, B-237, B-239 |
+| [B-241](docs/backlog/B-241-a-pressed-colour-on-every-frame.md) `[ ]` | A pressed body's colour changes on every frame | P1 | S | - |
+| [B-242](docs/backlog/B-242-the-old-screen-leaves-by-a-mosaic.md) `[ ]` | The old screen leaves through a mosaic | P1 | M | - |
+| [B-243](docs/backlog/B-243-focus-calms-over-a-slide.md) `[ ]` | Focus: the brackets at once, the drips over 330 ms | P1 | M | - |
+| [B-244](docs/backlog/B-244-a-key-glides-the-slider.md) `[ ]` | A key moves the slider on the slide curve | P1 | S | - |
 | [B-109](docs/backlog/B-109-bodies-as-vectors-in-the-browser.md) `[ ]` | Resting bodies as vectors in the browser | P2 | S | - |
+| [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P2 | M | - |
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
-| [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P3 | M | - |
+| [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
+| [B-238](docs/backlog/B-238-components-that-morph.md) `[ ]` | The kit's own components take the morph | P2 | L | B-235, B-236, B-237 |
 | [B-139](docs/backlog/B-139-the-sample-under-the-status-bar-on-ios.md) `[ ]` | The sample under the status bar on iOS | P3 | S | - |
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 
-## Closed (209)
+## Closed (210)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -300,5 +341,9 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-97](docs/backlog/B-97-a-risen-sheet-tears-a-wedge.md) `[x]` - A risen bottom sheet tears a wedge out of its body
 - [B-98](docs/backlog/B-98-the-loss-crashes-on-a-popup.md) `[x]` - The keyframe loss crashes the window when a popup is open over it
 - [B-99](docs/backlog/B-99-components-page-structured-and-neat.md) `[x]` - The Components page is to be structured and neat
+
+**Every gesture on every host of B-245's matrix holds its bar, and the continuity gate is green**
+
+- [B-229](docs/backlog/B-229-which-steps-of-the-design-stay.md) `[x]` - Which of the design's own steps and cuts stay
 
 <!-- END INDEX -->
