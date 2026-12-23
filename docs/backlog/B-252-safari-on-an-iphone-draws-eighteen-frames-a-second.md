@@ -1,7 +1,7 @@
 ---
 id: B-252
 title: "Safari on an iPhone holds the display's pace"
-status: open
+status: wip
 priority: P0
 size: M
 stage: stage-7-smooth
@@ -30,5 +30,24 @@ Components page at 112 of 120 on that very phone.
   - the cause is shown by an A/B on the phone, not by reading
   - `scripts/motion-browser.mjs <frames.csv> 3 iphone`: the median interval inside gestures is one T, and every gesture not held is named
   - Chrome's and the Mac's Safari's runs do not get worse
-- Anchors: `mutant-core/src/wasmJsMain/kotlin/io/github/youndie/mutant/surface/AheadDispatcher.wasmJs.kt`,
-  `sample/src/wasmJsMain/resources/webkit-tail-call-fix.js`
+- Anchors: `scripts/motion-browser.mjs`, `scripts/motion-summary.py`,
+  `sample/src/wasmJsMain/kotlin/io/github/youndie/mutant/sample/BrowserMotionHost.kt`
+
+## Findings, 2026-12-23: the bench, not the kit
+
+**Safari runs a page of plain `http` without its JIT**, unless the page is its own machine's: WebKit's Enhanced Security
+(`EnhancedSecurityTracking.cpp`, `isURLCandidateForEnhancedSecurity`; reported from outside as
+[WebKit 324968](https://bugs.webkit.org/show_bug.cgi?id=324968)). B-218's `iphone` opened the page at the Mac's address on the LAN,
+so what it measured was an interpreter. The other places open `127.0.0.1`, by a tunnel where need be. Numbers in
+[`logs/b-252/`](../../logs/README.md).
+
+- **Both suspects were tried on the phone.** With builds ahead turned off the median interval was 17 ms; with a budget of 4 ms a frame,
+  19 ms, and 79 at the 95th percentile; as they are, 51. So the queue is what filled the frame. But every part of a build was slower
+  than on the M1 by the same twenty times, a plain loop over an array as much as a call into Skia: not a matter of how they are queued.
+- **The A/B is the address alone.** One loop in JavaScript and in WebAssembly, in Safari on the M1: 11 and 7 ms from `127.0.0.1`, 79
+  and 70 from the same Mac's LAN address, where the page got the process `WebContent.EnhancedSecurity`. On the iPhone from the LAN: 45 and 64,
+  from the first turn to the last, so nothing was ever compiled.
+- **The bench is what changes.** `iphone` opens the published site, by `https`, and the page brings its frames to the Mac in an address,
+  after the `#`; `motion-summary.py` calls Safari's run from plain `http` void. Rejected: a certificate of our own on the phone, which would
+  have it trust this Mac for every site; a budget a frame in `AheadDispatcher`, a cure for an illness the kit does not have.
+- **Left**: the run on the phone by `https`, once the site has this page.

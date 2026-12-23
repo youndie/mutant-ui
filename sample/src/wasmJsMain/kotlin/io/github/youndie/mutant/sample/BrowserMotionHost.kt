@@ -72,14 +72,31 @@ private external fun tell(line: String)
 
 @JsFun(
     """(frames) => { window.__motion = frames;
-      fetch('frames', { method: 'POST', body: frames }).then(r => { if (r.ok) location.replace('about:blank'); }, () => {}); }""",
+      const back = new URLSearchParams(location.search).get('back');
+      if (back === null) {
+        fetch('frames', { method: 'POST', body: frames }).then(r => { if (r.ok) location.replace('about:blank'); }, () => {});
+        return;
+      }
+      if (!/^(10\.\d+|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+:\d+${'$'}/.test(back)) return;
+      const packed = new Blob([frames]).stream().pipeThrough(new CompressionStream('gzip'));
+      new Response(packed).blob().then(b => {
+        const read = new FileReader();
+        read.onload = () => location.replace(`http://${'$'}{back}/back#${'$'}{read.result.split(',')[1]}`);
+        read.readAsDataURL(b);
+      }); }""",
 )
 private external fun hand(frames: String)
+
+/** Safari runs a page of plain http without its JIT, some twenty times slower, unless the page is its own machine's (B-252). */
+@JsFun("() => window.isSecureContext")
+private external fun secure(): Boolean
 
 /**
  * B-216: the motion bench in a browser. It needs no driver, so any browser that opens the page runs it, Safari on an
  * iPhone among them; the page posts its frames to the server it came from (`scripts/motion-browser.mjs`) and then leaves for a
- * blank one, so no tab goes on drawing; a server that does not take them finds them in `window.__motion`.
+ * blank one, so no tab goes on drawing; a server that does not take them finds them in `window.__motion`. A page of the
+ * published site cannot post to the Mac, which has no https: opened with `back=<address:port>`, an address of a private
+ * network, it goes there at the end with the frames, packed, after the `#`, which no server is sent (B-252).
  */
 internal object BrowserMotionHost : MotionHost {
     init {
@@ -93,6 +110,7 @@ internal object BrowserMotionHost : MotionHost {
                 "page ${browser()}",
                 "gpu ${gpu()}",
                 "hidden ${hiddenMs()} ms of the run",
+                if (secure()) "a secure page" else "not a secure page",
                 means(),
                 "interval from one requestAnimationFrame callback to the next, by performance.now(); a frame the " +
                     "compositor shows late is not seen",

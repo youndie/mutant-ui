@@ -63,7 +63,8 @@ files. Desktop tests only, and slow — a few files of a recent fix take hours; 
 (`sample/.../motion/`), and `python3 scripts/motion-summary.py <frames.csv> …` reads what any of them records:
 `./gradlew :sample:motionBench --args="<commit> <frames.csv> [visits]"` on the JVM, `node scripts/motion-browser.mjs
 <frames.csv> [visits] [headless|chrome|safari|android|windows|iphone|open]`, `scripts/sim-bench.sh motion <log> [visits]`,
-`scripts/iphone-bench.sh motion <log> [visits]`, `scripts/device-bench.sh motion <frames.csv> [visits]`.
+`scripts/iphone-bench.sh motion <log> [visits]`, `scripts/device-bench.sh motion <frames.csv> [visits]`. Safari on the iPhone
+measures the published site, by `https`: from plain `http` Safari runs without its JIT (B-252).
 
 **Builds run on this Mac, not on the Linux box** (research D12). The project is not in
 `mutagen sync list`, and references and goldens are a claim about the rasteriser that recorded them.

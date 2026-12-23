@@ -1,0 +1,22 @@
+# 2 000 000 turns of one loop, ms, twelve times over; js, then WebAssembly with linear memory, then with a GC array
+## Safari on the M1, http://127.0.0.1
+Version/27.0.1
+js 9 8 11 10 11 11 11 12 11 11 11 11
+lin 10 9 9 10 10 10 10 7 6 7 7 7
+gc 7 7 6 7 7 6 8 7 8 8 15 17
+## Safari on the M1, http://<its address on the LAN>
+Version/27.0.1
+js 74 76 78 78 79 78 79 79 78 79 79 79
+lin 70 69 69 70 70 69 70 69 70 71 70 70
+gc 85 85 84 85 85 85 85 85 85 86 85 86
+## Safari on the iPhone 17, http://<the Mac's address on the LAN>
+Version/27.2
+js 46 44 45 45 46 44 45 45 46 46 46 47
+lin 98 63 64 65 64 63 65 64 66 64 65 64
+gc 59 41 41 40 47 49 44 40 41 42 42 41
+
+# the bench, one visit, the kit's builds ahead by part: calls, ms in all, ms at most
+## Safari on the M1, http://127.0.0.1
+# COST instance n=213 ms=14 max=1; columns n=94899 ms=4741 max=2; frame n=5480 ms=237 max=1; still n=5228 ms=0 max=0; texels n=5228 ms=1330 max=4; rasterImage n=10151 ms=278 max=0; builder n=5228 ms=10 max=2; makeShader n=5228 ms=7 max=0; aheadOf n=5480 ms=2440 max=5; flowBins n=1641 ms=505 max=0; piece n=18 ms=87 max=12
+## Safari on the iPhone 17, http://<the Mac's address on the LAN>
+# COST instance n=123 ms=186 max=14; columns n=25001 ms=26139 max=12; frame n=1311 ms=203 max=18; still n=1430 ms=1 max=1; texels n=1430 ms=7525 max=27; rasterImage n=1823 ms=1021 max=5; builder n=1430 ms=28 max=21; makeShader n=1430 ms=10 max=1; aheadOf n=1311 ms=7467 max=100; flowBins n=131 ms=472 max=17; piece n=18 ms=2188 max=294
