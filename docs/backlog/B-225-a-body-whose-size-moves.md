@@ -1,7 +1,7 @@
 ---
 id: B-225
 title: "A body whose size changes on every frame keeps its shape"
-status: open
+status: wip
 priority: P1
 size: M
 stage: stage-7-smooth
