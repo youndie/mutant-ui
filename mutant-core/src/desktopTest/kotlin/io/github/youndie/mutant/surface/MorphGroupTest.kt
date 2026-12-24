@@ -601,10 +601,11 @@ class MorphGroupTest {
         fun at(
             first: Color?,
             second: Color?,
+            gap: Int,
         ) = MorphStage {
             MutantMorphGroup {
                 Box(Modifier.fillMaxSize()) {
-                    for ((name, x, fill) in listOf(Triple("a", 30, first), Triple("b", 126, second))) {
+                    for ((name, x, fill) in listOf(Triple("a", 30, first), Triple("b", 120 + gap, second))) {
                         MutantSurface(
                             MutantBody.Btn,
                             name,
@@ -615,13 +616,18 @@ class MorphGroupTest {
                 }
             }
         }.use { it.frames(2) }
-        val lime = at(null, null)
-        assertEquals(0, lime.differs(at(null, Color.Magenta), xs = 0..118), "the later one's on the earlier")
-        assertEquals(
-            0,
-            lime.differs(at(Color.Magenta, null), xs = 129 until MorphStage.WIDE),
-            "the earlier one's on the later",
-        )
+        // Short of the seam's place by 6 dp: its wave is 1.6, and the bodies' own edges are uneven.
+        for (gap in listOf(3, 6, 9)) {
+            val lime = at(null, null, gap)
+            val seam = 120 + gap / 2
+            val second = lime.differs(at(null, Color.Magenta, gap), xs = 0..seam - 6)
+            assertEquals(0, second, "the later one's on the earlier, $gap dp apart")
+            val first = lime.differs(at(Color.Magenta, null, gap), xs = seam + 6 until MorphStage.WIDE)
+            assertEquals(0, first, "the earlier one's on the later, $gap dp apart")
+        }
+        // By the later one's top corner, where its highlight is: the wave alone is 4 px here, a highlight over it 15.
+        val corner = at(null, null, 3).differs(at(null, Color.Magenta, 3), xs = 0..119, ys = 20..64)
+        assertTrue(corner <= 8, "its highlight on the earlier: $corner px")
     }
 
     @Test
@@ -649,7 +655,7 @@ class MorphGroupTest {
                 x: Int,
                 y: Int,
             ) = (shown[x, y] shr 8 and 255) > 200 && (shown[x, y] and 255) < 120
-            return (124..140).minOf { x ->
+            return (129..131).minOf { x ->
                 val top = (20..110).first { y -> lime(x, y) }
                 (top - 6..top).sumOf { y -> 1 - min(1.0, (shown[x, y] shr 8 and 255) / 230.0) }
             }
