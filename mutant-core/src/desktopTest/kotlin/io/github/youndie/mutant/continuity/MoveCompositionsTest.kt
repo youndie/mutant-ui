@@ -105,6 +105,13 @@ class MoveCompositionsTest {
     @Test
     fun `a snackbar rides without composing`() = check("MutantSnackbar.kt", named("snackbar"))
 
+    /** B-237: four of them, each of its own neighbour's side. */
+    @Test
+    fun `bodies bud and return without composing`() {
+        check("MutantAppear.kt", named("a fab splits into four"))
+        check("MutantSurface.kt", named("a fab splits into four"))
+    }
+
     @Test
     fun `a slider glides without composing`() = check("MutantSlider.kt", named("slider"))
 

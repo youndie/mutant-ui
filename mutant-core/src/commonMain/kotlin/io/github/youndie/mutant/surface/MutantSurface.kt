@@ -268,7 +268,7 @@ internal fun MutantSurface(
     turn.hold(
         tuneStill,
         state != BodyState.Disabled && state != BodyState.Success,
-        tuneBodies?.hidden == true,
+        tuneBodies?.hidesNow(clock) == true,
         steps,
     )
     val pastContour = io.github.youndie.mutant.theme.LocalMutantMosaicPastContour.current

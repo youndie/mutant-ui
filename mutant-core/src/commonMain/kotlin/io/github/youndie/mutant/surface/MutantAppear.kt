@@ -178,6 +178,19 @@ internal fun MutantTune.hides(
     return look(now, still) != MutantTuneLook.Whole
 }
 
+/** [MutantTuneBodies.hidden] for a composition, which hears of the bodies' coming alone and of no frame before it (B-237). */
+@Composable
+internal fun MutantTuneBodies.hidesNow(clock: MutantClock): Boolean {
+    val later =
+        remember(this, clock) {
+            derivedStateOf {
+                clock.frame
+                hidden
+            }
+        }
+    return Snapshot.withoutReadObservation { hidden }.also { if (it) later.value }
+}
+
 /**
  * Draws what it modifies as [tune] says at each frame: whole, nothing, or [mosaics] with the blocks' side in dp. Under
  * the mosaics the content is still drawn, into an empty clip, so its bodies are built and ready for the third step. While
