@@ -40,5 +40,8 @@ sixth frame of the pill's second and at every frame of its way out; all 81 turns
 movement of its own, `pulled from the pill`. Its first script never pressed, by a rounding, and passed: a film whose hand presses nothing now fails.
 Not looked at in a browser or on a phone.
 
+Ten hand mutants, nine killed, beside a control with nothing broken. The one alive: the pill keeps its own corners while the tongue over it fades,
+which nothing held in B-105 either.
+
 **Found on the way:** the tongue's word appears in one frame when refreshing starts with no pill there, as it did before:
 [B-265](B-265-the-tongues-word-comes-in.md).
