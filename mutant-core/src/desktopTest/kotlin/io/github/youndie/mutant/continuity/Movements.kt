@@ -205,6 +205,9 @@ private val signalLoss =
 
 private const val SLIDE = 330.0
 
+/** A held key's repeat, ms. */
+private const val KEY_REPEAT = 33
+
 /** A hot body's tick, px: its running mosaic's blocks of 16 dp come and go, with a sliver of the ones beside them. */
 private const val HOT_BOIL = 20
 
@@ -302,11 +305,10 @@ internal val movements: List<Movement> =
             "slider by a key",
             Gesture.Slide,
             listOf("MutantSlider"),
-            300,
-            pace = .0,
+            450,
+            pace = 2 * 254 / SLIDE,
             boil = HOT_BOIL,
             heat = true,
-            cuts = listOf(Cut("B-244", 48, on = listOf(0))),
             hand = { _, frame -> if (frame == 0) key(Key.MoveEnd) },
         ) { _ ->
             var v by remember { mutableIntStateOf(-10) }
@@ -783,6 +785,24 @@ internal val movements: List<Movement> =
                     }
                 }
             }
+        },
+        // Its glide aimed anew at every repeat, about five values behind (B-244).
+        Movement(
+            "slider by a key held",
+            Gesture.Slide,
+            listOf("MutantSlider"),
+            1100,
+            pace = 2 * 254 / SLIDE,
+            boil = HOT_BOIL,
+            heat = true,
+            hand = { ms, frame ->
+                if (frame == 0 || ms / KEY_REPEAT != (ms - ms / frame) / KEY_REPEAT) key(Key.DirectionRight)
+            },
+        ) { _ ->
+            var v by remember { mutableIntStateOf(-10) }
+            val focus = remember { FocusRequester() }
+            LaunchedEffect(Unit) { focus.requestFocus() }
+            MutantSlider(v, { v = it }, Modifier.width(288.dp).focusRequester(focus))
         },
     )
 
