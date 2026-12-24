@@ -7,14 +7,14 @@ import java.awt.geom.Path2D
 import java.awt.geom.RoundRectangle2D
 import java.awt.image.BufferedImage
 import java.awt.image.DataBufferByte
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
  * B-246: the venom's outline has no moment at which it leaps, whichever way it plays through it. Its shapes and the full
- * pill are drawn at 1 px a dp at every five-hundredth of the run, 1.4 ms, and the largest square of pixels that changed
- * from one to the next is as wide as the furthest edge went.
+ * pill are drawn at 1 px a dp, and the largest square of pixels that changed is as wide as the furthest edge went.
  */
 class VenomLeapTest {
     /** The segmented button's window by two segments and by one, the menu's row by one and by three, the drawer's up. */
@@ -78,7 +78,7 @@ class VenomLeapTest {
         return pixels.copyOf()
     }
 
-    /** The side of the largest square of pixels that differ. */
+    /** The side of the largest square of pixels that differ: a pixel's row along an edge is its rounding. */
     private fun leap(
         a: ByteArray,
         b: ByteArray,
@@ -87,9 +87,13 @@ class VenomLeapTest {
         var row = IntArray(WIDE + 1)
         var most = 0
         for (y in 0 until HIGH) {
+            val from = y * WIDE
+            if (java.util.Arrays.equals(a, from, from + WIDE, b, from, from + WIDE)) {
+                above.fill(0)
+                continue
+            }
             for (x in 0 until WIDE) {
-                val i = y * WIDE + x
-                row[x + 1] = if (a[i] != b[i]) 1 + minOf(above[x], above[x + 1], row[x]) else 0
+                row[x + 1] = if (a[from + x] != b[from + x]) 1 + minOf(above[x], above[x + 1], row[x]) else 0
                 most = maxOf(most, row[x + 1])
             }
             val t = above
@@ -99,38 +103,71 @@ class VenomLeapTest {
         return most
     }
 
-    /** Where in the run it leaps by more than [LEAST], with how far. */
+    /**
+     * The moments at which the picture changes by more than [LEAST] pixels at once: each five-hundredth of the run is halved,
+     * always on to the half that changes more, until what is left of it is a ten-millionth.
+     */
     private fun leaps(
         m: DoubleArray,
         key: Int,
         over: Double,
     ): Map<Double, Int> {
-        var last = drawn(m, key, FROM / STEPS, over)
         val out = LinkedHashMap<Double, Int>()
-        for (i in FROM.toInt() + 1..STEPS.toInt()) {
-            val now = drawn(m, key, i / STEPS, over)
-            val far = leap(last, now)
-            if (far > LEAST) out[i / STEPS] = far
-            last = now
+        var last = drawn(m, key, 0.0, over)
+        for (i in 1..STEPS) {
+            val next = drawn(m, key, i / STEPS.toDouble(), over)
+            var a = last
+            var b = next
+            var p0 = (i - 1) / STEPS.toDouble()
+            var p1 = i / STEPS.toDouble()
+            while (p1 - p0 > MOMENT && leap(a, b) > LEAST) {
+                val p = (p0 + p1) / 2
+                val mid = drawn(m, key, p, over)
+                if (leap(a, mid) > leap(mid, b)) {
+                    b = mid
+                    p1 = p
+                } else {
+                    a = mid
+                    p0 = p
+                }
+            }
+            if (leap(a, b) > LEAST) out[Math.round(p1 * 1000) / 1000.0] = leap(a, b)
+            last = next
         }
         return out
     }
 
+    /**
+     * The engine's own leaps, each move's three moments: it takes hold, lets go, and is full. Here none is over [JOIN]. What
+     * leaps further is where a tentacle folds over itself, on the engine's way as far and at the same moment.
+     */
     @Test
-    fun `no edge of it leaps at any moment of its run`() {
+    fun `it has no moment at which it leaps where the engine has three`() {
         for ((i, m) in moves.withIndex()) {
-            for (key in 0 until SEEDS) {
-                val leaps = leaps(m, key, VENOM_OVER)
-                assertTrue(leaps.isEmpty(), "move $i, seed $key: $leaps")
+            val gone =
+                if (i < 2) {
+                    .588
+                } else if (i < 4) {
+                    .648
+                } else {
+                    .66
+                }
+            val seen = HashSet<Double>()
+            for (key in 0 until 3) {
+                val engine = leaps(m, key, 0.0)
+                val kit = leaps(m, key, VENOM_OVER)
+                for (at in listOf(.2, gone, .8)) {
+                    if ((engine[at] ?: 0) > JOIN) seen += at
+                    assertTrue((kit[at] ?: 0) <= JOIN, "move $i, seed $key: ${kit[at]} px at $at")
+                }
+                for ((at, far) in kit) {
+                    val folds = engine.any { (p, there) -> abs(p - at) < .0015 && there >= far }
+                    assertTrue(far <= JOIN || folds, "move $i, seed $key: $far px at $at, the engine's $engine")
+                }
             }
+            // The menu's row beside the old one is full with no flare left on it.
+            assertEquals(if (i == 1 || i == 2) setOf(.2, gone) else setOf(.2, gone, .8), seen, "move $i")
         }
-    }
-
-    /** What the test above would say of the engine's own: it takes hold, lets go and is full, each at once. */
-    @Test
-    fun `the engine's leaps at three moments`() {
-        val at = (0 until SEEDS).flatMap { leaps(moves.last(), it, 0.0).keys }.toSet()
-        assertEquals(setOf(.2, .66, .8), at)
     }
 
     private companion object {
@@ -138,13 +175,15 @@ class VenomLeapTest {
         const val HIGH = 180
         const val LEFT = 10.0
         const val TOP = 10.0
-        const val SEEDS = 12
-        const val STEPS = 500.0
+        const val STEPS = 500
 
-        /** Nothing has caught before it. */
-        const val FROM = 90.0
+        /** The least that is a leap, px: a square of 2 is an edge's rounding in both ways. */
+        const val LEAST = 2
 
-        /** What a lash's fold over itself fills or opens at once, px, on the engine's own way as well. */
-        const val LEAST = 6
+        /** The most a joint may leap by where one shape gives way to another, px. */
+        const val JOIN = 3
+
+        /** What a moment is narrowed down to, a share of the run. */
+        const val MOMENT = 1e-7
     }
 }

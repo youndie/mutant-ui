@@ -62,7 +62,8 @@ class VenomOverTest {
                 run.pressAt(case.from[2].toFloat(), case.from[3].toFloat())
                 val clock = MutantClock(startMs = 0.0)
                 run.follow(1, 0.0, still = false)
-                clock.setTime(.22 * MutantMotion.VENOM_MS)
+                // In steps too, a moment while it takes hold: the fourth of 41.67 ms.
+                clock.setTime(.25 * MutantMotion.VENOM_MS)
                 val (p, drawn) = checkNotNull(run.now(clock, 1))
                 val over = if (steps) 0.0 else VENOM_OVER
                 assertEquals(shapes(case, p, over), drawn.written(), "${case.name}, in steps $steps, at $p")

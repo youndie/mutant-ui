@@ -389,11 +389,8 @@ internal fun MutantGenerator.venomShapes(
             if (isFat) tail = doubleArrayOf(starts, cA, rT)
         }
         if (mass != null && caught < 1) {
-            // It swells from the lash's tip.
             mass[1] *= caught
             mass[2] *= caught
-            mass[3] = lerp(st, mass[3], caught)
-            mass[4] = lerp(ct, mass[4], caught)
         }
         if (mass != null && caught > 0) {
             val a = pt(mass[3] - mass[1], mass[4] - mass[2])
