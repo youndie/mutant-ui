@@ -89,7 +89,7 @@ internal class FieldCache {
     var joinRadius: Double = 0.0
 
     /** The cells [g]'s grid is padded by: [pad], and at least what [joinRadius] needs (research D26). */
-    fun padFor(g: Instance): Int = max(pad, ceil(max(0.0, 1.25 * joinRadius - 5) / gridStep(g)).toInt())
+    fun padFor(g: Instance): Int = max(pad, joinPad(joinRadius, gridStep(g)))
 
     /**
      * Whether a resting frame of [g] would only read this cache: its static layers built and, where the body boils
@@ -104,6 +104,12 @@ internal class FieldCache {
 
 /** The boil phases a body trembles through, 0…3 ([boilPhase]). */
 private const val BOIL_PHASES = 4
+
+/** The cells of [step] dp a grid needs past the engine's to feel a neighbour at a [radius]. */
+internal fun joinPad(
+    radius: Double,
+    step: Double,
+): Int = ceil(max(0.0, 1.25 * radius - 5) / step).toInt()
 
 private fun gridStep(g: Instance) = if (g.slot.w > 200) 1.5 else .9
 
@@ -341,7 +347,7 @@ private class FieldOn(
                 }
             // A web's saddle is flat, so the boil's tremble opened and shut it at every phase; damped there, it
             // follows its drips (B-84).
-            val still = if (web > 0) (1 - web).pow(STEADY_POWER) else 1.0
+            val still = webGive(web)
             val kept = if (steadyWebs) still else 1.0
             f[idx] = (d + rough * st.noise[idx].toDouble() + tremble * kept).toFloat()
             if (bodyLayer != null && noiseLayer != null && giveLayer != null) {
@@ -376,6 +382,9 @@ private class FieldOn(
  * of 61 963 ticks as the engine draws it, at 246 with no boil at all, and at 444 with this; a power of 1 left 730.
  */
 private const val STEADY_POWER: Double = 2.0
+
+/** What a node takes of a tremble or a neighbour's pull where a [web] is, 0 outside one … 1 in its middle. */
+internal fun webGive(web: Double): Double = if (web > 0) (1 - web).pow(STEADY_POWER) else 1.0
 
 private fun fieldStatic(
     g: Instance,

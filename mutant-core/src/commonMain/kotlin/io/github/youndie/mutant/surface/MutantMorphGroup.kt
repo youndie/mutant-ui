@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.MutantClock
 import io.github.youndie.mutant.gen.BodyFrame
+import io.github.youndie.mutant.gen.DeadPixels
 import io.github.youndie.mutant.gen.FieldCache
 import io.github.youndie.mutant.gen.FieldJoin
 import io.github.youndie.mutant.gen.Instance
@@ -35,6 +36,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
+import kotlin.math.min
 
 /**
  * Lets the slime bodies in [content] flow into each other (B-233): two that come nearer than [spacing] reach for each other
@@ -50,6 +52,8 @@ import kotlin.math.max
  *
  * The bodies are those of the kit's components placed in [content], at any depth, but for a body inside another: a card's
  * button is the card's content and joins nothing. A group inside a group is its own, and its bodies join each other alone.
+ * One that a [MutantAppear] brings in buds from a neighbour beside its place, and one it takes out goes back into it (B-237).
+ *
  * They may be moved in any way that keeps their size: by layout, `Modifier.offset`, a scroll, a layer's translation; one
  * that a layer turns or scales stands by itself meanwhile. So does one that a clip parts from its neighbour, as the last row
  * a list shows from a body under the list; one that shows no slime (disabled, or a clean frame of success); and one that is
@@ -68,7 +72,16 @@ public fun MutantMorphGroup(
     val k = spacing.value.toDouble()
     val group = remember(k) { if (k > 0) MorphGroup(k) else null }
     Box(
-        modifier.onGloballyPositioned { group?.coords = it },
+        modifier
+            .onGloballyPositioned { group?.coords = it }
+            // B-237: bodies on their way out of each other are told of each frame before it is drawn.
+            .layout { measurable, c ->
+                val p = measurable.measure(c)
+                layout(p.width, p.height) {
+                    group?.travel()
+                    p.place(0, 0)
+                }
+            },
         propagateMinConstraints = true,
     ) {
         CompositionLocalProvider(LocalMutantMorphGroup provides group) { content() }
@@ -136,7 +149,59 @@ internal class MorphGroup(
 
     fun remove(member: MorphMember) {
         members -= member
+        travellers -= member
         for (o in member.near.keys.toList()) part(member, o)
+    }
+
+    // B-237: the bodies on their way out of a neighbour or into it.
+    private val travellers = LinkedHashSet<MorphMember>()
+    private var setOut by mutableIntStateOf(0)
+
+    /** [member] sets out from a neighbour or for one; a [new] one is nothing to anybody in the slot it is not in yet. */
+    fun sets(
+        member: MorphMember,
+        new: Boolean,
+    ) {
+        if (new) for (o in member.near.keys.toList()) part(member, o)
+        moved(member)
+        if (travellers.add(member)) setOut++
+    }
+
+    /** Moves the bodies on their way to where they are in this frame. Run as the group is placed: it is told of each frame. */
+    fun travel() {
+        setOut
+        if (travellers.isEmpty()) return
+        for (m in travellers.toList()) {
+            m.clock.frame
+            moved(m)
+            m.stirred++
+            changed(m)
+            if (!m.travels()) travellers -= m
+        }
+    }
+
+    /**
+     * The body that [member] comes out of or goes back into: the one with the key [named], or, with none, [last], or the nearest.
+     * It has slime, stands still, was there before, and is beside the slot, within the reach of a neck unless it is named; null: none.
+     */
+    fun beside(
+        member: MorphMember,
+        named: Any?,
+        last: MorphMember?,
+        now: Double,
+    ): MorphMember? {
+        var best: MorphMember? = null
+        var least = if (named != null) Double.POSITIVE_INFINITY else NeckPlace.TEAR * k
+        for (o in members) {
+            if (o === member || (named != null && o.key != named)) continue
+            if (o.since.isNaN() || o.since >= now || o.travels() || !o.joins()) continue
+            val gap = member.placeOf(o, member.besides(o, held = true) ?: continue).gap
+            if (gap < 0 || gap >= least) continue
+            if (o === last) return o
+            best = o
+            least = gap
+        }
+        return best
     }
 
     /** [a] and [b] are nothing to each other from this frame on. */
@@ -174,7 +239,7 @@ internal class MorphGroup(
                 part(member, o)
                 continue
             }
-            val neck = had ?: Neck(member, NeckLife(false)).also { it.between(member, o) }
+            val neck = had ?: Neck(member, o, NeckLife(false)).also { it.between(member, o) }
             neck.place = if (neck.first === member) member.placeOf(o, at) else o.placeOf(member, at.back())
             if (had == null) {
                 neck.over = if (later(member, o, at)) member else o
@@ -224,7 +289,7 @@ internal class MorphGroup(
         // The pause ends what moves, as it does every transition (D7).
         if (neck.first.instant || clock.paused || clock.frozen) neck.life.land()
         if (neck.life.runs(clock.nowMs, pace)) clock.frame
-        return neck.life.at(clock.nowMs, pace)
+        return neck.life.at(clock.nowMs, pace) * neck.share()
     }
 
     /**
@@ -258,6 +323,7 @@ internal class MorphGroup(
                     },
                     all.map { o -> m.necks[o]?.let { lifeOf(it) } ?: 0.0 },
                     all.map { o -> m.necks[o]?.over === m },
+                    if (m.travels()) all.indexOf(m.bud?.source) else -1,
                 )
             }
         return if (standing.size == 1 && standing[0].arms.isEmpty()) emptyList() else standing
@@ -291,8 +357,8 @@ internal class MorphGroup(
             if (s.of === member) {
                 Beside(g, s.part(frame, member.density))
             } else {
-                val built = checkNotNull(s.of.built())
-                Beside(built.first, s.part(s.of.pick(built.first, built.second).frame, member.density))
+                val (of, drawn) = checkNotNull(s.of.shown())
+                Beside(of, s.part(drawn, member.density))
             }
         }
 
@@ -331,6 +397,7 @@ private val HERE = BesideAt(0.0, 0.0)
 internal class Neck(
     /** The one of the two that [place] is seen from. */
     val first: MorphMember,
+    val second: MorphMember,
     val life: NeckLife,
 ) {
     lateinit var place: NeckPlace
@@ -340,6 +407,18 @@ internal class Neck(
 
     /** One of the two was not there to be joined when they last drew. */
     var away = false
+
+    /**
+     * How much of its life a pair shows while one of them is on its way (B-237), 0…1: a body still inside the one it comes out
+     * of does not swell it, and pulls nothing else before it is out.
+     */
+    fun share(): Double {
+        val a = first.way()
+        val b = second.way()
+        if (a >= 1 && b >= 1) return 1.0
+        val own = (a < 1 && first.bud?.source === second) || (b < 1 && second.bud?.source === first)
+        return if (own) max(place.out, min(a, b)) else min(a, b)
+    }
 
     /** [of]'s half of the strand at [life]. */
     fun armOf(
@@ -359,11 +438,12 @@ private class Standing(
     val arms: List<NeckArm>,
     val pulls: List<Double>,
     val over: List<Boolean>,
+    val outOf: Int,
 ) {
     fun part(
         frame: BodyFrame,
         density: Float,
-    ) = JoinPart(frame, at.dx / density, at.dy / density, arms, pulls, over, of.ink, of.casts, of.red)
+    ) = JoinPart(frame, at.dx / density, at.dy / density, arms, pulls, over, of.ink, of.casts, of.red, outOf)
 }
 
 /** A body at a draw, itself or one beside it: its instance, its frame and place. */
@@ -397,6 +477,7 @@ internal data class JoinPart(
     val ink: Double,
     val casts: Boolean,
     val red: Boolean,
+    val outOf: Int = -1,
 )
 
 /** The frame a body is drawn from at one moment, and how it was come by (`MutantSurface`). */
@@ -449,18 +530,39 @@ internal class MorphMember(
     /** Counts what asks this body to draw again: a neighbour that moved, came, went or changed. Read by its draw. */
     var stirred by mutableIntStateOf(0)
 
+    /** Its [MutantMorphKey]. */
+    var key: Any? = null
+
+    /** Its way out of a neighbour and back (B-237), and when the last one set out from this body or for it. */
+    var bud: MutantBud? = null
+    var budAt = Double.NEGATIVE_INFINITY
+
+    fun travels(): Boolean = bud?.travels(clock.nowMs) == true
+
+    /** How far it is on its way, 1 at home. */
+    fun way(): Double = bud?.at(clock.nowMs) ?: 1.0
+
+    /** Whether it goes on from a body that had its key (B-236). */
+    var comes: () -> Boolean = { false }
+
     /** The bodies near enough to be felt, and where each stands from this one. */
     val near = LinkedHashMap<MorphMember, BesideAt>()
 
     /** What holds it to each of [near]. */
     val necks = LinkedHashMap<MorphMember, Neck>()
 
+    /** Whether its state has slime at all. */
+    var slime: () -> Boolean = { false }
+
     /** Whether it shows slime that can join, now. */
     var joins: () -> Boolean = { false }
 
     /** The instance it has or takes in this frame; null while the browser still builds it. */
-    var built: () -> Triple<Instance, FieldCache, *>? = { null }
+    var built: () -> Triple<Instance, FieldCache, DeadPixels?>? = { null }
     var pick: (Instance, FieldCache) -> BodyPick = { _, _ -> error("a member's surface sets it") }
+
+    /** The instance and the frame it is drawn from now: on its way, the picture's, in a slot of its own. */
+    var shown: () -> Pair<Instance, BodyFrame>? = { null }
 
     /** Its resting frame at the next tick, being built; null where it will not rest. */
     var next: (Double) -> Deferred<BodyFrame>? = { null }
@@ -546,13 +648,31 @@ internal class MorphMember(
         o: MorphMember,
         at: BesideAt,
     ): Boolean {
-        val a = coords?.size ?: return false
-        val b = o.coords?.size ?: return false
-        val r = (group.reach * density).toFloat()
-        val x = at.dx.toFloat()
-        val y = at.dy.toFloat()
-        val mine = Rect(-r, -r, a.width + r, a.height + (over * density).toFloat() + r)
-        return mine.overlaps(Rect(x, y, x + b.width, y + b.height + (o.over * density).toFloat()))
+        val a = box() ?: return false
+        val b = o.box() ?: return false
+        val r = group.reach
+
+        fun rect(
+            of: DoubleArray,
+            x: Double,
+            y: Double,
+            by: Double,
+            drips: Double,
+        ) = Rect(
+            (of[0] + x - by).toFloat(),
+            (of[1] + y - by).toFloat(),
+            (of[0] + x + of[2] + by).toFloat(),
+            (of[1] + y + of[3] + drips + by).toFloat(),
+        )
+        return rect(a, 0.0, 0.0, r, over).overlaps(rect(b, at.dx / density, at.dy / density, 0.0, o.over))
+    }
+
+    /** The box it is drawn in, dp from its slot's corner: the slot, but on its way (B-237). */
+    private fun box(): DoubleArray? {
+        val size = coords?.size ?: return null
+        val w = size.width / density.toDouble()
+        val h = size.height / density.toDouble()
+        return bud?.box(clock.nowMs, 0.0, 0.0, w, h) ?: doubleArrayOf(0.0, 0.0, w, h)
     }
 
     /** How the slot of [o], at [at] from this body, stands to this one's. */
@@ -560,18 +680,18 @@ internal class MorphMember(
         o: MorphMember,
         at: BesideAt,
     ): NeckPlace {
-        val a = checkNotNull(coords).size
-        val b = checkNotNull(o.coords).size
+        val a = checkNotNull(box())
+        val b = checkNotNull(o.box())
         val d = density.toDouble()
         return NeckPlace.of(
-            a.width / d,
-            a.height / d,
+            a[2],
+            a[3],
             radius,
-            b.width / d,
-            b.height / d,
+            b[2],
+            b[3],
             o.radius,
-            at.dx / d,
-            at.dy / d,
+            at.dx / d + b[0] - a[0],
+            at.dy / d + b[1] - a[1],
         )
     }
 
@@ -628,7 +748,7 @@ internal fun joinedPaths(
 ): BodyPaths? {
     val bodies =
         parts.mapIndexed { i, p ->
-            JoinBody(of[i], p.frame, p.dx, p.dy, p.arms, p.pulls, p.over, p.ink, p.casts, p.red)
+            JoinBody(of[i], p.frame, p.dx, p.dy, p.arms, p.pulls, p.over, p.ink, p.casts, p.red, p.outOf)
         }
     if (!join.join(bodies, 0, k, out)) return null
     return BodyPaths(

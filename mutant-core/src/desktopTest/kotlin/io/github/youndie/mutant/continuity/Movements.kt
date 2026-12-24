@@ -746,6 +746,42 @@ internal val movements: List<Movement> =
             val size = if (on) DpSize((WIDE_LEAST + WIDE_WAY).dp, 150.dp) else DpSize(WIDE_LEAST.dp, 90.dp)
             MutantCard(Modifier.size(size), key = "size") { MutantCardTitle("№3") }
         },
+        // B-237: one within the spacing, which stays joined, and one body that splits into four.
+        Movement(
+            "a button buds from its neighbour",
+            null,
+            listOf("MutantAppear"),
+            500,
+            pace = 2 * BUD_WAY / SLIDE,
+        ) { on ->
+            MutantMorphGroup {
+                MutantIconButton(MutantIcons.Home, null, {})
+                MutantAppear(on, Modifier.absoluteOffset(60.dp)) { MutantIconButton(MutantIcons.Search, null, {}) }
+            }
+        },
+        Movement(
+            "a fab splits into four",
+            null,
+            listOf("MutantAppear"),
+            700,
+            pace = 2 * SPLIT_WAY / SLIDE,
+            tall = 240,
+        ) { on ->
+            MutantMorphGroup(Modifier.fillMaxWidth().height(200.dp)) {
+                Box {
+                    MutantMorphKey("fab") {
+                        MutantFab(MutantIcons.Search, null, {}, Modifier.align(Alignment.BottomEnd))
+                    }
+                    for ((i, at) in listOf(80 to 0, 160 to 0, 80 to 72, 0 to 72).withIndex()) {
+                        MutantAppear(
+                            on,
+                            Modifier.align(Alignment.BottomEnd).absoluteOffset(-at.first.dp, -at.second.dp),
+                            from = "fab",
+                        ) { MutantIconButton(MutantIcons.Home, null, {}, key = "of$i") }
+                    }
+                }
+            }
+        },
     )
 
 private val channels =
@@ -800,6 +836,10 @@ private const val WIDE_LEAST = 120
 
 /** The dirty corner's blocks, 8 dp and less, side by side: carried with an edge, they turn a square so much wider than its step. */
 private const val CORNER = 12
+
+/** The furthest a side of a budding body goes, dp: out of the neighbour's middle to 60 dp from its corner, and to 160. */
+private const val BUD_WAY = 78
+private const val SPLIT_WAY = 190
 
 /** 0 to 1 and back on the slide's curve, moved on every frame by its caller's own hand. */
 @Composable

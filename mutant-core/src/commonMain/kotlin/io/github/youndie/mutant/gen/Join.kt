@@ -28,6 +28,8 @@ internal class JoinBody(
     var casts: Boolean = false,
     /** Whether it needs [JoinedBody.still]: it is in error. */
     var red: Boolean = false,
+    /** B-237: the body of the list it is on its way out of, or into: it shows only past that one's edge. −1: none. */
+    var outOf: Int = -1,
 )
 
 /**
@@ -261,7 +263,7 @@ internal class FieldJoin {
                 val o = j * nx + i
                 val own = f.values[o].toDouble()
                 // Deeper in, a join only deepens it, and no line runs there. Further out the point is a neighbour's.
-                if (own <= DEEP) continue
+                if (own <= DEEP && body.outOf < 0) continue
                 val x = left + i * s + body.dx
                 armsAt(x, y, me, bodies.size)
                 // The body goes as far as its half of a strand, and a fill ends sooner past that.
@@ -286,7 +288,7 @@ internal class FieldJoin {
                     val by = y - b.dy
                     if (bx < el.ox - reach || bx > el.ox + el.w + reach) continue
                     if (by < el.oy - reach || by > el.oy + el.h + el.over + reach) continue
-                    if (further(b.frame.field, bx, by, own + k + UNFELT)) continue
+                    if (othersAt[q] != body.outOf && further(b.frame.field, bx, by, own + k + UNFELT)) continue
                     near[c] = b
                     nearAt[c] = othersAt[q]
                     ownAt[c] = read(b.frame.field, bx, by, c)
@@ -338,7 +340,10 @@ internal class FieldJoin {
             val pull = body.pulls?.get(nearAt[q]) ?: 1.0
             val theirs = armOf[nearAt[q]]
             val to = (mine - min(whole[q], theirs)) / 2
-            if (body.over?.get(nearAt[q]) == true) {
+            if (nearAt[q] == body.outOf) {
+                // The other's edge, and past it the seam: beside each other the two are one line.
+                past = max(past, max(min(to + wave, cap * zone - ownAt[q]), -ownAt[q]) - COVER)
+            } else if (body.over?.get(nearAt[q]) == true) {
                 val covered = cap * zone - min(ownAt[q], theirs + cap - FILL_OVER) - COVER
                 // What is its own it keeps: a button laid over a card is whole.
                 past = max(past, min(min(to + wave, covered), own))

@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.MutantClock
@@ -85,6 +87,16 @@ internal class MorphStage(
             Thread.sleep(REAL_MS)
         }
         return frame()
+    }
+
+    /** A press and its release at ([x], [y]) with nothing between them. */
+    fun click(
+        x: Int,
+        y: Int,
+    ) {
+        for (type in listOf(PointerEventType.Press, PointerEventType.Release)) {
+            scene.sendPointerEvent(type, Offset(x.toFloat(), y.toFloat()))
+        }
     }
 
     override fun close() = scene.close()

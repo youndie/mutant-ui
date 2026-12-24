@@ -1,0 +1,208 @@
+package io.github.youndie.mutant.surface
+
+import androidx.compose.ui.geometry.Offset
+import io.github.youndie.mutant.clock.MutantClock
+import io.github.youndie.mutant.gen.NeckPlace
+import io.github.youndie.mutant.tokens.MutantMotion
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * How the body of a [MutantAppear] comes out of a neighbour in its [MutantMorphGroup] and goes back into it (B-237).
+ *
+ * The way is one number, 0 inside the neighbour and 1 at home, which grows or falls at one rate: leaving is coming backwards,
+ * and a turn goes on from where the body is. Only the picture goes, from [START] of the neighbour's shorter side inside it
+ * to the slot; the slot stands. All of it is the frame's thread's.
+ */
+internal class MutantBud {
+    /** The [MutantMorphKey] of the body to come out of; null: the nearest one beside the place. */
+    var named: Any? = null
+
+    /** The body it came out of or goes into, and the body itself. */
+    var source: MorphMember? = null
+        private set
+    private var member: MorphMember? = null
+
+    /** The neighbour is still to be looked for: the content has only just been composed. */
+    var pending = false
+        private set
+
+    /** Whether the body goes this way; else it tunes in and out. */
+    var leads = false
+        private set
+
+    private var out = true
+    private var from = 0.0
+
+    /** When it set out from [from]; NaN while the browser still builds it. */
+    private var since = Double.NaN
+
+    // The box it starts from, dp from its slot's corner, as it was when the neighbour last stood there.
+    private var x = 0.0
+    private var y = 0.0
+    private var w = 0.0
+    private var h = 0.0
+
+    private var asked = Double.NaN
+
+    /** The content is composed anew at [now]. */
+    fun ask(now: Double) {
+        pending = true
+        leads = false
+        asked = now
+    }
+
+    /** Whether the layout of now is that composition's; one laid out later has begun to tune in. */
+    fun inTime(now: Double): Boolean = now - asked <= MutantClock.MAX_STEP_MS
+
+    /** What stands beside the place is known: [source] is what the body [of] comes out of; null if it is to tune in. */
+    fun come(
+        of: MorphMember?,
+        source: MorphMember?,
+    ) {
+        pending = false
+        if (of == null || source == null) return
+        leads = true
+        out = true
+        from = 0.0
+        since = Double.NaN
+        between(of, source)
+        of.group.sets(of, new = true)
+    }
+
+    /** The body can be drawn. */
+    fun ready(now: Double) {
+        if (leads && since.isNaN()) since = inTurn(now)
+    }
+
+    /** Turns back out half-way. */
+    fun back(now: Double) {
+        if (!leads) return
+        from = at(now)
+        out = true
+        since = now
+    }
+
+    /** Leaves for the neighbour, if there is one now; one half-way turns and goes back to where it came from. */
+    fun leave(now: Double) {
+        pending = false
+        val of = member ?: return
+        if (leads && !home(now)) {
+            from = at(now)
+            out = false
+            since = now
+            return
+        }
+        val to = of.group.beside(of, named, source, now)
+        leads = to != null
+        if (to == null) return
+        from = 1.0
+        out = false
+        between(of, to)
+        since = inTurn(now)
+        of.group.sets(of, new = false)
+    }
+
+    /** It is where it was going, at once: the pause ends every transition (D7). */
+    fun land() {
+        pending = false
+        if (!leads) return
+        leads = false
+        member?.let { it.group.sets(it, new = false) }
+    }
+
+    /** The bodies of one neighbour go one after another, the brief's cascade, and all are home by its 500 ms. */
+    private fun inTurn(now: Double): Double {
+        val source = checkNotNull(source)
+        val at = min(max(now, source.budAt + CASCADE_MS), now + LAST_MS)
+        source.budAt = at
+        return at
+    }
+
+    private fun between(
+        of: MorphMember,
+        source: MorphMember,
+    ) {
+        this.source = source
+        if (member !== of) {
+            member = of
+            of.bud = this
+        }
+        place()
+    }
+
+    /** 0 in the neighbour, 1 at home. */
+    fun at(now: Double): Double {
+        if (!leads) return 1.0
+        val p =
+            if (since.isNaN()) 0.0 else stepped(now - since, MutantMotion.SLIDE_MS, member?.group?.steps == true)
+        return if (out) min(1.0, from + p) else max(0.0, from - p)
+    }
+
+    fun home(now: Double): Boolean = out && at(now) >= 1
+
+    /** Whether the body is drawn elsewhere than in its slot, or is about to be. */
+    fun travels(now: Double): Boolean = leads && !home(now)
+
+    fun runs(now: Double): Boolean = leads && if (out) at(now) < 1 else at(now) > 0
+
+    fun gone(now: Double): Boolean = !out && at(now) <= 0
+
+    /** Where the neighbour has it start: well inside, as near to the slot as that goes. */
+    private fun place() {
+        val of = checkNotNull(member)
+        val source = checkNotNull(source)
+        val a = of.coords?.takeIf { it.isAttached } ?: return
+        val b = source.coords?.takeIf { it.isAttached } ?: return
+        val d = of.density.toDouble()
+        val at = a.localPositionOf(b, Offset.Zero)
+        val bw = b.size.width / d
+        val bh = b.size.height / d
+        val side = min(bw, bh) * START
+        w = min(a.size.width / d, side)
+        h = min(a.size.height / d, side)
+        // Its middle is where a strand of the neighbour's may start, so the two are not yet out of each other at all.
+        val inset = max(NeckPlace.roundOf(bw, bh, source.radius), side / 2 + INSIDE + source.radius * CORNER)
+        val x0 = at.x / d
+        val y0 = at.y / d
+
+        fun near(
+            middle: Double,
+            from: Double,
+            length: Double,
+        ) = if (length <= 2 * inset) from + length / 2 else middle.coerceIn(from + inset, from + length - inset)
+        x = near(a.size.width / d / 2, x0, bw) - w / 2
+        y = near(a.size.height / d / 2, y0, bh) - h / 2
+    }
+
+    /** Where the picture of a body is whose own box is ([bx], [by], [bw], [bh]), dp from the slot's corner. */
+    fun box(
+        now: Double,
+        bx: Double,
+        by: Double,
+        bw: Double,
+        bh: Double,
+    ): DoubleArray {
+        if (!travels(now)) return doubleArrayOf(bx, by, bw, bh)
+        place()
+        val left = (1 - at(now)) * (1 - at(now))
+        return doubleArrayOf(bx + (x - bx) * left, by + (y - by) * left, bw + (w - bw) * left, bh + (h - bh) * left)
+    }
+
+    private companion object {
+        /** What it is as it starts, of the neighbour's shorter side: a square this large lies well inside a circle. */
+        const val START = .5
+
+        /** How far inside the neighbour's slot it is then, dp, past its corner: neither its edge's waves nor its outline show. */
+        const val INSIDE = 5.0
+
+        /** How far a square's corner is to go in to lie within a round one, of its radius: 1 − 1 / √2. */
+        const val CORNER = .293
+
+        /** How far apart the bodies of one neighbour set out, ms: the brief's cascade of a card's appearing. */
+        const val CASCADE_MS = 40.0
+
+        /** The latest a body of a cascade sets out, ms: the brief has a screen whole by 500. */
+        const val LAST_MS = 500 - MutantMotion.SLIDE_MS
+    }
+}

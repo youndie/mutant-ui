@@ -461,6 +461,12 @@ internal class MutantTune(
     /** When the current run began, its steps counted from here. */
     private var since: Double = if (visible && play) now else Double.NEGATIVE_INFINITY
 
+    /** Whether it begins to come at [now]. */
+    fun begins(now: Double): Boolean = shown && since == now
+
+    /** Its way out of a neighbour and back (B-237), in a [MutantMorphGroup]: where that leads the body does not tune. */
+    var bud: MutantBud? = null
+
     /** The picture the body shows, for [restartFor]: a new one tunes in again. */
     private var picture: Any? = Unset
 
@@ -471,6 +477,15 @@ internal class MutantTune(
     ) {
         if (visible != shown) {
             val was = look(now, still)
+            bud?.let {
+                if (!visible) {
+                    if (!still) it.leave(now)
+                } else if (gone(now, still)) {
+                    it.ask(now)
+                } else {
+                    it.back(now)
+                }
+            }
             shown = visible
             since =
                 when {
@@ -480,7 +495,10 @@ internal class MutantTune(
                     else -> now
                 }
         }
-        if (still) since = Double.NEGATIVE_INFINITY
+        if (still) {
+            since = Double.NEGATIVE_INFINITY
+            bud?.land()
+        }
     }
 
     /**
@@ -502,6 +520,7 @@ internal class MutantTune(
         still: Boolean,
     ): MutantTuneLook {
         if (still) return if (shown) MutantTuneLook.Whole else MutantTuneLook.Nothing
+        if (bud?.leads == true) return MutantTuneLook.Whole
         val e = now - since
         return if (shown) {
             when {
@@ -520,13 +539,14 @@ internal class MutantTune(
     fun running(
         now: Double,
         still: Boolean,
-    ): Boolean = !still && now - since < if (shown) TUNE_IN_MS else TUNE_OUT_MS
+    ): Boolean =
+        !still && (bud?.takeIf { it.leads }?.runs(now) ?: (now - since < if (shown) TUNE_IN_MS else TUNE_OUT_MS))
 
     /** Whether the body has left: hidden, and its 160 ms over (at once when [still]). */
     fun gone(
         now: Double,
         still: Boolean,
-    ): Boolean = !shown && (still || now - since >= TUNE_OUT_MS)
+    ): Boolean = !shown && (still || (bud?.takeIf { it.leads }?.gone(now) ?: (now - since >= TUNE_OUT_MS)))
 
     private object Unset
 }
@@ -557,9 +577,47 @@ internal class MutantTuneBodies(
     var tuning: () -> Boolean = { false }
     val hidden: Boolean get() = tuning() || parent?.hidden == true
 
+    /**
+     * Whether the content is one body of [group] and nothing beside it (B-237), and which: a body smaller than a finger's target
+     * stands in one. Words that stood free would be there before the body is.
+     */
+    private fun one(group: MorphGroup): MorphMember? {
+        if (parent?.hidden == true) return null
+        val body = bodies.singleOrNull { it.member?.group === group }?.member ?: return null
+        if (!body.slime() || body.bud?.leads == true || body.comes()) return null
+        val all = host?.takeIf { it.isAttached } ?: return null
+        val own = body.coords?.takeIf { it.isAttached } ?: return null
+        val at = all.localBoundingBoxOf(own, clipBounds = false)
+        val spare = TARGET_SPARE * body.density
+        val fills =
+            at.left <= spare && at.top <= spare && all.size.width - at.right <= spare &&
+                all.size.height - at.bottom <= spare
+        return body.takeIf { fills }
+    }
+
+    /** The way its content may come and go by, and the group that is in. */
+    var bud: MutantBud? = null
+    var group: MorphGroup? = null
+
+    /**
+     * After the host or a body of it was laid out: once both are, whether the content buds, and from which body, is known (B-237).
+     * Before the frame is drawn, so what it changes is drawn in it.
+     */
+    fun placed(now: Double) {
+        parent?.placed(now)
+        val bud = bud?.takeIf { it.pending } ?: return
+        val group = group ?: return
+        if (host == null || bodies.any { it.coords == null }) return
+        val body = one(group)?.takeIf { bud.inTime(now) }
+        bud.come(body, body?.let { group.beside(it, bud.named, null, now) })
+    }
+
     /** The host's own coordinates, which the slots are drawn in. */
     var host: androidx.compose.ui.layout.LayoutCoordinates? = null
 }
+
+/** The most a finger's target of 48 dp reaches past a body on each side, dp. */
+private const val TARGET_SPARE = 12f
 
 /** The hosts' registry, provided by a tuning host to its content; null outside one. */
 internal val LocalMutantTuneBodies =
@@ -567,6 +625,8 @@ internal val LocalMutantTuneBodies =
 
 /** One body's slot as a tuning host draws it: where it stands, its corner, its fill and its seed. */
 internal class MutantTunedBody {
+    /** What it is in its [MutantMorphGroup]; null outside one, and for a body that is another's content. */
+    var member: MorphMember? = null
     var coords: androidx.compose.ui.layout.LayoutCoordinates? = null
     var fill: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified
     var radius: Double = 0.0

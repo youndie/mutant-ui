@@ -232,9 +232,16 @@ internal class MorphTurn(
     var stretches = false
         private set
 
+    // B-237: the body out of a neighbour or into it, as it is at one moment: who draws it first has it made.
+    private var way: Triple<MorphFrame, Instance, DeadPixels?>? = null
+    private var wayOf: List<Any?> = emptyList()
+
     /** The body stands: reduce motion, a clock that does, no slime. What it is on its way from is forgotten. */
     private var stands = false
     private var steps = false
+
+    /** The body does not go out of a neighbour or into it: as [stands], but one in a host that still tunes may be about to. */
+    private var stays = false
 
     /** Whether a change of the body's own size is run: not where a neighbour holds it. */
     var follows: () -> Boolean = { true }
@@ -242,12 +249,14 @@ internal class MorphTurn(
     fun hold(
         stands: Boolean,
         slime: Boolean,
+        hidden: Boolean,
         steps: Boolean,
     ) {
-        this.stands = stands || !slime
+        stays = stands || !slime
+        this.stands = stays || hidden
         this.steps = steps
         if (this.stands) drop()
-        if (!slime) shown = null
+        if (!slime || hidden) shown = null
     }
 
     /** It is where it is laid out, with an instance of its own. */
@@ -274,9 +283,59 @@ internal class MorphTurn(
     /** Whether the body is on its way; its reader then hears of the next frame. */
     fun runs(clock: MutantClock): Boolean {
         val now = clock.nowMs
-        layered = !stands && (stretches || shapeRuns(now) || leaps(now))
+        layered = buds() || (!stands && (stretches || shapeRuns(now) || leaps(now)))
         if (layered) clock.frame
         return layered
+    }
+
+    /** Whether it is on its way out of a neighbour or into it (B-237). */
+    fun buds(): Boolean = !stays && member?.travels() == true
+
+    /** Whether the body goes on from another that had its key. */
+    val comes: Boolean get() = from != null
+
+    /**
+     * The body on its way out of a neighbour or into it, [g] as [frame] draws it, in the box of now: its lines, what stands
+     * still on it, and its dead pixels. Its own drips, mosaic and flow lines come in the second half of the way.
+     */
+    fun budding(
+        clock: MutantClock,
+        g: Instance,
+        frame: BodyFrame,
+        dead: DeadPixels?,
+        slot: Slot,
+    ): Triple<MorphFrame, Instance, DeadPixels?> {
+        val now = clock.nowMs
+        val bud = checkNotNull(member?.bud)
+        val of = listOf(now, frame, slot.w, slot.h, bud.at(now))
+        way?.takeIf { wayOf == of }?.let { return it }
+        val (x, y, w, h) = bud.box(now, slot.ox, slot.oy, slot.w, slot.h).map { it }
+        val out = max(0.0, 2 * bud.at(now) - 1)
+        val shape = MorphShape.of(g, frame)
+        field.joinRadius = checkNotNull(member).group.k
+        val drawn = field.draw(shape, null, x, y, max(LEAST, w), max(LEAST, h), (1 - out) / 2, 0.0)
+
+        // The words are not there yet, but their room is, and grows with the body: at home a neck finds it as it was.
+        fun DoubleArray.put() =
+            if (this[2] <= 0) {
+                this
+            } else {
+                doubleArrayOf(
+                    this[0] * w / slot.w,
+                    this[1] * h / slot.h,
+                    this[2] * w / slot.w,
+                    this[3] * h / slot.h,
+                )
+            }
+        val (body, spots) = MorphStill(shape, g, dead).of(drawn, slot.with(slot.textZone.put(), slot.cleanZone.put()))
+        if (out <= 0) {
+            body.mosaicTiles = emptyList()
+            body.spillTiles = emptyList()
+        }
+        return Triple(drawn, body, spots.takeIf { out > 0 }).also {
+            way = it
+            wayOf = of
+        }
     }
 
     /** Whether it is still to be told what it comes to: the browser builds that between frames. */
@@ -344,7 +403,8 @@ internal class MorphTurn(
     }
 
     /** Whether the words of now are not to be seen: they come with a body that was another, whole. */
-    fun hidesWords(clock: MutantClock): Boolean = foreign && !stands && shapeRuns(clock.nowMs) && runs(clock)
+    fun hidesWords(clock: MutantClock): Boolean =
+        (buds() || (foreign && !stands && shapeRuns(clock.nowMs))) && runs(clock)
 
     /** Where the picture ends short of its slot, px of [slot]: the words past it come with it. Null where it does not. */
     fun shortOf(
@@ -406,6 +466,11 @@ internal class MorphTurn(
         to: BodyLook,
     ): MorphMoment {
         val now = clock.nowMs
+        if (g != null && frame != null && buds()) {
+            val (drawn, body, spots) = budding(clock, g, frame, dead, slot)
+            return MorphMoment(drawn, body, spots, to)
+        }
+        field.joinRadius = 0.0
         if (g == null) waited = true
         val f = from?.takeIf { g == null || shapeRuns(now) }
         val x = slot.ox + across.nearNow(now, steps)
@@ -449,26 +514,13 @@ internal class MorphTurn(
     ): Slot {
         fun DoubleArray.put() =
             if (this[2] <= 0) this else doubleArrayOf(this[0] + slot.ox - x, this[1] + slot.oy - y, this[2], this[3])
-        return with(slot) {
-            Slot(
-                ox,
-                oy,
-                w,
-                h,
-                r,
-                this.over,
-                dripShare,
-                wobble,
-                round,
-                calm,
-                dead,
-                marks,
-                edge,
-                textZone.put(),
-                cleanZone.put(),
-            )
-        }
+        return slot.with(slot.textZone.put(), slot.cleanZone.put())
     }
+
+    private fun Slot.with(
+        text: DoubleArray,
+        clean: DoubleArray,
+    ) = Slot(ox, oy, w, h, r, over, dripShare, wobble, round, calm, dead, marks, edge, text, clean)
 
     /**
      * Notes what this draw shows: [g] at rest or, with a [moment], on its way. [fill] is its fill at rest,

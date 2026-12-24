@@ -162,7 +162,13 @@ internal class MorphFrame(
     val h: Double,
     val r: Double,
     val over: Double,
-)
+    /** The field and the drips the lines are of; with its layers only where [FieldMorph.joinRadius] is set. */
+    private val field: DistanceField,
+    private val drips: List<Primitive>,
+) {
+    /** This as a frame of a body in that slot, for [FieldJoin]. Good until the next moment is drawn, as its field is. */
+    val body: BodyFrame by lazy { BodyFrame(contour, highlight, flowLines, drips, field, 0, 0.0) }
+}
 
 /**
  * One body becoming another (B-236). Both are stretched to the slot of the moment with their corners kept, and the distance
@@ -182,6 +188,13 @@ internal class FieldMorph {
     private var acrossTo = Reads()
     private var downTo = Reads()
     private var pad = 0
+
+    // For a neighbour (B-237): the field before its mosaic, and what a node takes of a pull.
+    private var whole = FloatArray(0)
+    private var give = FloatArray(0)
+
+    /** The radius the body on its way joins its neighbours with, dp; 0: it joins none ([FieldCache.joinRadius]). */
+    var joinRadius = 0.0
 
     // What [shape] is made from: the last moment drawn.
     private var last: MorphFrame? = null
@@ -218,9 +231,11 @@ internal class FieldMorph {
         val blocks = blocks(a, left, w, h) + if (b != null) blocks(b, come, w, h) else emptyList()
         val step = if (w > 200) 1.5 else .9
         val over = max(from.over, to?.over ?: 0.0)
+        pad = max(pad, joinPad(joinRadius, step))
         var grid = fields(a, b, x, y, w, h, over, step, e)
         while (true) {
             runOver(grid, drips)
+            if (joinRadius > 0) values.copyInto(whole, 0, 0, grid.nx * grid.ny)
             square(grid, blocks, x, y)
             if (!grid.cut || pad * step >= MOST_PAD) break
             pad = if (pad == 0) ceil(PAD / step).toInt() else 2 * pad
@@ -228,7 +243,9 @@ internal class FieldMorph {
         }
         val r = from.r + ((to?.r ?: from.r) - from.r) * e
         march.lines(grid, values, 0.0)
-        val contour = smoothPath(lines(grid, 0.0), OUTLINE_STEP, MIN_HOLE)
+        val rim = lines(grid, 0.0)
+        val contour = smoothPath(rim, OUTLINE_STEP, MIN_HOLE)
+        if (joinRadius > 0) rim.shutHoles(MIN_HOLE)
         march.lines(
             grid,
             values,
@@ -246,7 +263,7 @@ internal class FieldMorph {
             min(max(from.corner / a.small, if (to != null && b != null) to.corner / b.small else 0.0), min(w, h) / 2)
         lastDrips = drips
         lastBlocks = blocks
-        return MorphFrame(contour, highlight, GenPath(flow), x, y, w, h, r, over).also { last = it }
+        return MorphFrame(contour, highlight, GenPath(flow), x, y, w, h, r, over, grid, drips).also { last = it }
     }
 
     /** The last moment drawn, for another body to start from: a turn half-way goes on from it. */
@@ -300,6 +317,12 @@ internal class FieldMorph {
             body = FloatArray(n)
             noise = FloatArray(n)
         }
+        val joins = joinRadius > 0
+        if (joins && whole.size < n) {
+            whole = FloatArray(n)
+            give = FloatArray(n)
+        }
+        if (joins) give.fill(1f, 0, n)
         across.of(nx, pad, step, LEFT, a.x, a.of.nx, a.of)
         down.of(ny, pad, step, TOP, a.y, a.of.ny, a.of)
         if (b != null) {
@@ -324,12 +347,15 @@ internal class FieldMorph {
                     d += (read(b.of.body, b.of.nx, acrossTo, i, downTo, j) / b.small - d) * e
                     s += (read(b.of.noise, b.of.nx, acrossTo, i, downTo, j) - s) * e
                 }
+                // Past the body's own grid no line runs, but a neighbour's pull reads how far it is there.
+                if (joins) d += jsHypot(across.past[i], down.past[j]) / a.small
                 body[o] = d.toFloat()
                 noise[o] = s.toFloat()
             }
         }
         body.copyInto(values, 0, 0, n)
-        return DistanceField(values, nx, ny, x - LEFT, y - TOP, step, pad)
+        val layers = if (joins) FieldLayers(whole, body, noise, give) else null
+        return DistanceField(values, nx, ny, x - LEFT, y - TOP, step, pad, layers)
     }
 
     /** Runs [drips] over the body, as the generator does. */
@@ -350,6 +376,10 @@ internal class FieldMorph {
                     val o = j * grid.nx + i
                     val x = grid.x0 + (i - pad) * s
                     val cap = unequalCapsule(x, y, p[0], p[1], p[2], p[3], p[4], p[5]) + noise[o]
+                    if (joinRadius > 0) {
+                        val web = max(p[6] - abs(values[o] - cap), 0.0) / p[6]
+                        give[o] = min(give[o], webGive(web).toFloat())
+                    }
                     values[o] = smoothMin(values[o].toDouble(), cap, p[6]).toFloat()
                 }
             }
@@ -527,6 +557,9 @@ internal class FieldMorph {
         var at = IntArray(0)
         var share = DoubleArray(0)
 
+        /** How far past the body's own grid a node is, dp of that body. */
+        var past = DoubleArray(0)
+
         fun of(
             n: Int,
             pad: Int,
@@ -539,6 +572,7 @@ internal class FieldMorph {
             if (at.size < n) {
                 at = IntArray(n)
                 share = DoubleArray(n)
+                past = DoubleArray(n)
             }
             for (i in 0 until n) {
                 val own = (side.back((i - pad) * step - before) + before) / of.step + of.pad
@@ -546,6 +580,7 @@ internal class FieldMorph {
                 val low = min(floor(on).toInt(), count - 2)
                 at[i] = low
                 share[i] = on - low
+                past[i] = (own - on) * of.step
             }
         }
     }

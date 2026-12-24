@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
@@ -111,6 +112,29 @@ class OffScreenTicksTest {
             framesOver(count, 250)
             val grown = framesOver(count, 2_000)
             assertTrue(grown >= 14, "once the box reaches it, it ticks again: $grown in 2 s")
+        }
+
+    /** An `offset` lays its content out past its own box, which clips nothing: B-237 found such a body drawn once and then never. */
+    @Test
+    fun `a body offset past its own box ticks`() =
+        runComposeUiTest {
+            val count = Count()
+            mainClock.autoAdvance = false
+            setContent {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(1f),
+                    LocalMutantFrameProbe provides { _, _, _ -> count.frames++ },
+                ) {
+                    ProvideMutantClock(remember { MutantClock() }) {
+                        Box(Modifier.size(400.dp, 300.dp)) {
+                            MutantSurface(MutantBody.Btn, "b237", Modifier.offset(300.dp, 200.dp).size(48.dp)) {}
+                        }
+                    }
+                }
+            }
+            framesOver(count, 1_000)
+            val shown = framesOver(count, 2_000)
+            assertTrue(shown >= 14, "on the screen, a tick's frame eight times a second: $shown in 2 s")
         }
 
     /**
