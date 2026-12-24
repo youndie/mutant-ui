@@ -143,6 +143,8 @@ private fun slideStretchJoin(
 internal class MutantPourBand(
     val color: Color,
     val p: Double,
+    /** The body whose pour it was, where that is not the one it is drawn on (B-236): its front is then fitted to that one. */
+    private val of: Instance? = null,
 ) {
     private var madeFor: Instance? = null
     private var path: Path? = null
@@ -150,11 +152,15 @@ internal class MutantPourBand(
 
     private fun make(g: Instance) {
         if (madeFor === g) return
-        val front = MutantGenerator().pourFront(g, p)
-        path = front.toPath()
-        depth = front.depthUnderLabel(g.slot.ox, g.slot.oy, g.slot.w)
+        val from = of ?: g
+        val front = MutantGenerator().pourFront(from, p)
+        path = front.toPath().fitted(from.slot, g.slot)
+        depth = front.depthUnderLabel(from.slot.ox, from.slot.oy, from.slot.w) * g.slot.h / from.slot.h
         madeFor = g
     }
+
+    /** The same band for another body to go on with, after [g] that shows it now. */
+    fun left(g: Instance): MutantPourBand = if (of != null) this else MutantPourBand(color, p, g)
 
     fun path(g: Instance): Path {
         make(g)
@@ -278,6 +284,33 @@ internal class BodyMoves {
             slideRun = run
             slideId = slide.id
         }
+    }
+
+    /** The body's fill pours over [under] from [since] on: what the body it comes from showed (B-236). */
+    fun over(
+        under: MutantPourUnder,
+        since: Double,
+    ) {
+        pourUnder = under
+        pourSince = since
+    }
+
+    /**
+     * What shows of the fill at [now] on [g], for another body to pour over, and whether a pour is under way. [fill] is the
+     * colour above the front.
+     */
+    fun picture(
+        g: Instance,
+        fill: Color,
+        now: Double,
+        steps: Boolean,
+        instant: Boolean,
+    ): Pair<MutantPourUnder, Boolean> {
+        val under = pourUnder
+        val p = if (instant) 1.0 else stepped(now - pourSince, pourDuration(g.slot.h), steps)
+        if (under == null || p >= 1) return MutantPourUnder(fill) to false
+        val bands = (under.bands.filter { it.p > p } + MutantPourBand(fill, p)).map { it.left(g) }
+        return MutantPourUnder(under.base, bands) to true
     }
 
     /**

@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -77,6 +78,7 @@ import io.github.youndie.mutant.icons.MutantIcons
 import io.github.youndie.mutant.surface.MutantAppear
 import io.github.youndie.mutant.surface.MutantKeyframeLoss
 import io.github.youndie.mutant.surface.MutantMorphGroup
+import io.github.youndie.mutant.surface.MutantMorphKey
 import io.github.youndie.mutant.surface.MutantScreen
 import io.github.youndie.mutant.surface.MutantSurface
 import io.github.youndie.mutant.tokens.MutantBody
@@ -682,6 +684,36 @@ internal val movements: List<Movement> =
                 }
             }
         },
+        // B-236: round to square, small to large, one fill to another, and across the scene.
+        Movement(
+            "a button becomes a card",
+            null,
+            listOf("MutantMorphKey"),
+            700,
+            pace = 2 * KEY_WAY / SLIDE + KEY_POUR,
+            tall = 240,
+        ) { on ->
+            MutantMorphGroup(Modifier.fillMaxWidth().height(200.dp)) {
+                Box {
+                    MutantMorphKey("note") {
+                        if (on) {
+                            MutantCard(Modifier.size(200.dp, 120.dp)) { MutantCardTitle("№3") }
+                        } else {
+                            MutantFab(MutantIcons.Search, null, {}, Modifier.align(Alignment.BottomEnd))
+                        }
+                    }
+                }
+            }
+        },
+        Movement(
+            "a keyed button takes a longer word",
+            null,
+            listOf("MutantMorphKey"),
+            500,
+            pace = 2 * WORD_WAY / SLIDE,
+        ) { on ->
+            MutantMorphGroup { MutantMorphKey("word") { MutantButton(if (on) "Стереть всё сразу" else "Да", {}) } }
+        },
     )
 
 private val channels =
@@ -718,6 +750,13 @@ private fun Pressed(on: Boolean) {
 
 /** How far the bodies of [Joined] are brought together, dp: from out of each other's reach to touching. */
 private const val MORPH_WAY = 30
+
+/** The furthest a side of the body goes, dp: the left one of the card and the right one of the button. */
+private const val KEY_WAY = 232
+private const val WORD_WAY = 118
+
+/** The card's fill runs down 190 dp in 620 ms while the body goes, dp a ms. */
+private const val KEY_POUR = .31
 
 /** From joined at 14 dp to torn at 32, and the most a strand's tip moves meanwhile, dp a ms. */
 private const val NECK_WAY = 18

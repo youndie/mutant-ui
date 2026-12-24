@@ -67,7 +67,10 @@ public fun MutantMorphGroup(
 ) {
     val k = spacing.value.toDouble()
     val group = remember(k) { if (k > 0) MorphGroup(k) else null }
-    Box(modifier, propagateMinConstraints = true) {
+    Box(
+        modifier.onGloballyPositioned { group?.coords = it },
+        propagateMinConstraints = true,
+    ) {
         CompositionLocalProvider(LocalMutantMorphGroup provides group) { content() }
     }
 }
@@ -96,6 +99,31 @@ internal class MorphGroup(
     /** Whether the theme steps its transitions; a member's surface tells it. */
     var steps = false
     private val pace = { elapsed: Double, duration: Double -> stepped(elapsed, duration, steps) }
+
+    var coords: LayoutCoordinates? = null
+
+    /** Where [at] stands in the group, px; null before the group is laid out. */
+    fun placeOf(at: LayoutCoordinates): Offset? {
+        val c = coords?.takeIf { it.isAttached } ?: return null
+        return if (at.isAttached) c.localPositionOf(at, Offset.Zero) else null
+    }
+
+    // B-236: what the keyed bodies that left in this frame showed.
+    private val left = HashMap<Any, MorphFrom>()
+
+    fun leave(
+        key: Any,
+        from: MorphFrom,
+    ) {
+        left.values.removeAll { it.left != from.left }
+        left[key] = from
+    }
+
+    /** What the body with [key] that left at [now] showed, once; null if none did. */
+    fun take(
+        key: Any,
+        now: Double,
+    ): MorphFrom? = left.remove(key)?.takeIf { it.left == now }
 
     // Bodies composed together are of one batch, which the layout after them ends.
     private var batch = 0
@@ -568,8 +596,11 @@ internal class MorphMember(
                 .matchParentSize()
                 .layout { measurable, c ->
                     val r = (group.reach * density).toInt()
-                    val p = measurable.measure(Constraints.fixed(c.maxWidth + 2 * r, c.maxHeight + 2 * r))
-                    layout(c.maxWidth, c.maxHeight) { p.place(-r, -r) }
+                    // Asked for its intrinsic size, as a chip asks its body, it has no bounds, and takes no room (B-236).
+                    val w = if (c.hasBoundedWidth) c.maxWidth else 0
+                    val h = if (c.hasBoundedHeight) c.maxHeight else 0
+                    val p = measurable.measure(Constraints.fixed(w + 2 * r, h + 2 * r))
+                    layout(w, h) { p.place(-r, -r) }
                 }.onGloballyPositioned {
                     around = it
                 },
