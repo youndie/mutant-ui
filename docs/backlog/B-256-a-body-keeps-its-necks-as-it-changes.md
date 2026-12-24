@@ -1,7 +1,7 @@
 ---
 id: B-256
 title: "A body keeps its necks as it becomes another"
-status: open
+status: wip
 priority: P1
 size: M
 stage: stage-8-morph
