@@ -40,7 +40,7 @@ Choices, for the owner:
 **The venom.** A new selection reaches its row by venom, as the segmented button's does (B-31): tentacles from the old window, the mass along them, the window shown once filled, then springing. The run is now one internal `VenomRun` that both use. Each gives its slots' geometry: the segmented button's horizontal, the menu's vertical. The segmented button's parity and behaviour are unchanged.
 
 **Designed here (D15).**
-- The menu opens and closes at once, as the tooltip does. The brief's event table has no menu row.
+- The menu opens and closes at once, as the tooltip does. (Since [B-247](B-247-the-menu-tunes-in.md) it tunes in and out.) The brief's event table has no menu row.
 - The dropdown closes once the venom has arrived (720 ms), at once under reduce motion, on a timer of its own rather than on the screen's clock.
 - Up and Down move the keyboard's focus from row to row, wrapping. Moving focus with `FocusManager` did not reach the popup's rows, so each row holds a `FocusRequester`.
 - Enter or Space picks; Escape and a press outside dismiss.

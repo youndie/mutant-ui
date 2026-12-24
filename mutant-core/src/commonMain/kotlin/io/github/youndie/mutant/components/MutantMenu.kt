@@ -218,7 +218,7 @@ public fun MutantMenu(
                 },
                 key,
                 "$key-pill",
-                focusOnOpen = expanded,
+                focusOnOpen = true,
                 scrolls = true,
             )
         }

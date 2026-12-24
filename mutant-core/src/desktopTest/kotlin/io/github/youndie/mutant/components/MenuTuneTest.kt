@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.theme.MutantTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /** B-247: a menu tunes in and steps out, and neither holds up a press or a key. Density 1: a dp is a pixel. */
 @OptIn(ExperimentalTestApi::class)
@@ -161,36 +160,68 @@ class MenuTuneTest {
             assertEquals(1, dismissed)
         }
 
-    @Test
-    fun `closed as its rows go, it leaves with the rows it had`() {
-        /** The frame drawn 48 ms after closing, with [rest] for rows from then on. */
-        fun leaving(rest: List<String>): ByteArray {
-            var on by mutableStateOf(true)
-            var rows by mutableStateOf(items)
-            val scene =
-                ImageComposeScene(260, 230, Density(1f)) {
-                    MutantTheme {
-                        Box(Modifier.size(260.dp, 230.dp).background(MutantTheme.colors.background)) {
-                            MutantMenu(on, {}, rows, if (rows.isEmpty()) -1 else 1, {}, key = "m")
-                        }
+    /** A menu open from its first frame, its pictures and its rows in a test's hands. */
+    private inner class Film {
+        var on by mutableStateOf(true)
+        var rows by mutableStateOf(items)
+        private var frame = 0
+        private val scene =
+            ImageComposeScene(260, 230, Density(1f)) {
+                MutantTheme {
+                    Box(Modifier.size(260.dp, 230.dp).background(MutantTheme.colors.background)) {
+                        MutantMenu(on, {}, rows, if (rows.isEmpty()) -1 else 1, {}, key = "m")
                     }
                 }
-            for (f in 0..30) scene.render(f * FRAME)
-            on = false
-            rows = rest
-            for (f in 31..33) scene.render(f * FRAME)
-            val bytes =
-                scene
-                    .render(34 * FRAME)
-                    .peekPixels()!!
-                    .buffer.bytes
-            scene.close()
-            return bytes
+            }
+
+        /** The picture [frames] on, at 60 Hz. */
+        fun after(frames: Int): List<Byte> {
+            repeat(frames - 1) { scene.render(frame++ * FRAME) }
+            return scene
+                .render(frame++ * FRAME)
+                .peekPixels()!!
+                .buffer.bytes
+                .toList()
         }
-        val whole = leaving(items)
-        assertTrue(whole.toSet().size > 8, "a mosaic is drawn")
-        assertTrue(whole.contentEquals(leaving(emptyList())), "the mosaic of the rows it had")
     }
+
+    @Test
+    fun `it comes by the 16 dp mosaic and the 8 dp one, and goes by the 8 dp one`() {
+        val film = Film()
+        val coarse = film.after(3)
+        assertEquals(coarse, film.after(3), "the first step stands")
+        val fine = film.after(4)
+        assertEquals(fine, film.after(3), "the second step stands")
+        val menu = film.after(20)
+        film.on = false
+        assertEquals(fine, film.after(3), "it leaves by the second step's picture")
+        val none = film.after(8)
+        assertEquals(1, none.chunked(4).toSet().size, "nothing of it is left")
+        assertEquals(4, setOf(coarse, fine, menu, none).size)
+    }
+
+    @Test
+    fun `closed as its rows go, it leaves with the rows it had`() {
+        val film = Film()
+        val fine = film.after(10)
+        film.after(20)
+        film.on = false
+        film.rows = emptyList()
+        assertEquals(fine, film.after(3))
+    }
+
+    @Test
+    fun `new rows given while it is open are shown`() =
+        runComposeUiTest {
+            var rows by mutableStateOf(items)
+            mainClock.autoAdvance = false
+            setContent { MutantTheme { MutantMenu(true, {}, rows, 1, {}) } }
+            mainClock.advanceTimeByFrame()
+            rows = listOf("NTSC")
+            mainClock.advanceTimeByFrame()
+            onNodeWithText("NTSC").assertExists()
+            onNodeWithText("SP").assertDoesNotExist()
+        }
 
     private companion object {
         const val FRAME = 16_666_667L
