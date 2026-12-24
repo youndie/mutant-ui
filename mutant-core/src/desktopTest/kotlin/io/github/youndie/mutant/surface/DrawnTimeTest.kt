@@ -96,7 +96,11 @@ class DrawnTimeTest {
                                     "card/b220",
                                     Modifier.padding(30.dp).size(160.dp, 60.dp),
                                     interactionSource = stage.source,
-                                ) { Box(Modifier.mutantCleanZone().size(if (stage.wide) 90.dp else 40.dp, 20.dp)) }
+                                ) {
+                                    Box {
+                                        Box(Modifier.mutantCleanZone().size(if (stage.wide) 90.dp else 40.dp, 20.dp))
+                                    }
+                                }
                                 Spacer(Modifier.height(2_000.dp))
                             }
                         }

@@ -175,9 +175,15 @@ internal fun film(
 private class LateBuilds(
     private val late: Int,
 ) : CoroutineDispatcher() {
-    private val due = ArrayDeque<Pair<Int, Runnable>>()
+    private class Due(
+        val frame: Int,
+        val job: Job?,
+        val block: Runnable,
+    )
+
+    private val due = ArrayDeque<Due>()
     private var frame = 0
-    private var running = false
+    private var running: Job? = null
 
     /** What the next build asked for is late by besides, once. */
     var slow = 0
@@ -186,22 +192,27 @@ private class LateBuilds(
         context: CoroutineContext,
         block: Runnable,
     ) {
-        // One under way lets the thread go every few ms: it goes on in the same frame, however fast the machine.
-        if (running) due.addFirst(frame to block) else due.addLast(frame + 1 + late + slow to block)
-        if (!running) slow = 0
+        val job = context[Job]
+        // One under way lets the thread go every few ms: it goes on in the same frame, however fast the machine. Another
+        // asked for as it ends is a build of its own (B-251).
+        if (job != null && job === running) {
+            due.addFirst(Due(frame, job, block))
+        } else {
+            due.addLast(Due(frame + 1 + late + slow, job, block))
+            slow = 0
+        }
     }
 
-    /** Before a frame: what is due by it. */
+    /** Before a frame: what is due by it. One held up holds up none asked for after it. */
     fun frame() {
         frame++
-        running = true
         while (true) {
-            // One held up holds up none asked for after it.
-            val next = due.firstOrNull { it.first <= frame } ?: break
+            val next = due.firstOrNull { it.frame <= frame } ?: break
             due.remove(next)
-            next.second.run()
+            running = next.job
+            next.block.run()
+            running = null
         }
-        running = false
     }
 }
 
