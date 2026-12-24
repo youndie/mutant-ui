@@ -30,6 +30,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.MutantClock
 import io.github.youndie.mutant.clock.ProvideMutantClock
+import io.github.youndie.mutant.continuity.Take
+import io.github.youndie.mutant.continuity.film
+import io.github.youndie.mutant.continuity.movements
 import io.github.youndie.mutant.surface.HeatMachine
 import io.github.youndie.mutant.surface.TRANSITION_STEP_MS
 import io.github.youndie.mutant.theme.MutantTheme
@@ -301,6 +304,23 @@ class SliderGlideTest {
                 mainClock.advanceTimeBy(1_000)
             }
         }
+
+    /** Between the hot ticks nothing else on it changes, so a frame like the one before is a handle that stands. */
+    @Test
+    fun `at 60 and 120 Hz a key's glide moves on every frame`() {
+        for (hz in listOf(60, 120)) {
+            var last: IntArray? = null
+            film(movements.single { it.name == "slider by a key" }, Take(hz, browser = false)) { shot ->
+                val from = (shot.ms - 1000.0 / hz) / MutantMotion.SLIDE_MS
+                // Up to three quarters of the way in time: past it the curve takes less than a pixel a frame at 120 Hz.
+                val was = last
+                if (was != null && from > 1.0 / hz && from < .75) {
+                    assertTrue(!was.contentEquals(shot.px), "$hz Hz: it stands at ${shot.ms.toInt()} ms")
+                }
+                last = shot.px
+            }
+        }
+    }
 
     @Test
     fun `the number is the new one in a key's first frame`() =

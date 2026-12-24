@@ -51,7 +51,8 @@ What the slider moves by itself — a tap on the channel (up to 234 dp), the set
   `SLIDER_KEY_IMPULSE`), even mid-glide. Designed here (D15), as the answer names only the arrow's step: Home and End are
   keys too and land in a frame with the same impulse, and a key at the end of the range, which moves nothing, still
   kicks the heat. The new value must reach the slider in the key's own frame to land (the composition after it reads
-  the key); a consumer that sets it a frame later sees it glide.
+  the key); a consumer that sets it a frame later sees it glide. *Since [B-244](B-244-a-key-glides-the-slider.md),
+  2026-12-24, a key glides as well; this holds under `steppedMotion` alone.*
 - **Under reduce motion**, and on any clock that stands (frozen, paused, held by a dialog), every move lands at once
   (D24); the impulse does nothing under the pause (B-201's rule).
 - **Not changed**: a value the app sets while the handle is held is still shown at the pointer's place (F-slider-05, the
