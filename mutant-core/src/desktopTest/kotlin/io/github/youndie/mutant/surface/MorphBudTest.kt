@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.MutantClock
+import io.github.youndie.mutant.tokens.MutantBody
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -87,37 +88,34 @@ class MorphBudTest {
     @Test
     fun `one body splits into four and takes them back`() {
         for (browser in listOf(false, true)) {
-            val alone = stage(emptyList(), MorphLook(browser)).use { s -> List(FRAMES) { s.settled(browser) } }
+            val alone = stage(emptyList(), MorphLook(browser)).use { s -> List(FRAMES) { s.settled() } }
             stage(FOUR, MorphLook(browser)).use { s ->
                 var pieces = 1
                 val film =
                     List(FRAMES) {
                         if (it == START) on = true
                         if (it == BACK) on = false
-                        s.settled(browser)
+                        s.settled()
                     }
                 // Nothing is to be seen of it as it sets out: it starts well inside.
                 assertEquals(0, film[START].differs(alone[START]), "the first frame, browser $browser")
+                // A strand as thin as a pixel is lost for a frame between two columns: torn is what stays so for two.
+                val counts = film.map { it.pieces() }.zipWithNext { a, b -> minOf(a, b) }
                 for (i in START until BACK) {
-                    val now = film[i].pieces()
+                    val now = counts[i]
                     assertTrue(now in pieces..pieces + 1, "frame $i: $pieces pieces, then $now")
                     pieces = now
                 }
                 // Two are beside it, within the spacing, and stay; two are further and tear off.
                 assertEquals(3, pieces, "all home")
-                for (i in BACK until FRAMES) {
-                    val now = film[i].pieces()
+                for (i in BACK until counts.size) {
+                    val now = counts[i]
                     assertTrue(now <= pieces, "frame $i, on the way back: $pieces pieces, then $now")
                     pieces = now
                 }
                 assertEquals(0, film.last().differs(alone.last()), "all back, it is what it was, browser $browser")
             }
         }
-    }
-
-    private fun MorphStage.settled(browser: Boolean): Shown {
-        if (browser) Thread.sleep(REAL_MS)
-        return frame()
     }
 
     @Test
@@ -232,6 +230,48 @@ class MorphBudTest {
         }
     }
 
+    /** Up and to the left of its neighbour, where a row would have it drawn before that one. */
+    @Test
+    fun `the seam stays where it is as the body comes home`() {
+        MorphStage(MutantClock(startMs = 5_000.0)) {
+            MutantMorphGroup {
+                Box(Modifier.fillMaxSize()) {
+                    Lime("one", Modifier.absoluteOffset(130.dp, 90.dp), ONE, ONE)
+                    MutantAppear(on, Modifier.absoluteOffset(76.dp, 96.dp)) {
+                        MutantSurface(MutantBody.Btn, "red", Modifier.size(48.dp, 44.dp), fill = Color.Red) {}
+                    }
+                }
+            }
+        }.use { s ->
+            s.frames(8)
+            on = true
+            val film = List(30) { s.frame() }
+            val moved = film.zipWithNext { a, b -> b.differs(a, xs = 118..138, ys = 100..136, over = 60) }
+            // From the 19th frame on it stands but for its last dp: a tick of the boil moves 50 px of the seam, a leap of it 170.
+            assertTrue(moved.drop(18).max() < 100, "$moved")
+        }
+    }
+
+    @Test
+    fun `a pause on its way ends the way`() {
+        val p = Place(200, 94)
+        stage(listOf(p)).use { s ->
+            s.frames(8)
+            on = true
+            s.frames(6)
+            s.clock.paused = true
+            assertTrue(s.frame().words(p), "paused")
+            s.clock.paused = false
+            for (i in 0 until 6) assertTrue(s.frame().words(p), "frame $i after it")
+            on = false
+            s.frames(6)
+            s.clock.paused = true
+            assertTrue(s.frame().right(p) < p.x + 8, "paused as it goes")
+            s.clock.paused = false
+            assertTrue(s.frame().right(p) < p.x + 8, "after it")
+        }
+    }
+
     @Test
     fun `it takes a press once it is home`() {
         val p = Place(250, 96)
@@ -293,9 +333,6 @@ class MorphBudTest {
         const val START = 10
         const val BACK = 55
         const val FRAMES = 110
-
-        /** Between the browser's frames, for what it builds between them. */
-        const val REAL_MS = 12L
 
         /** The furthest an edge goes in 16 ms, px: 2 × 125 dp / 330 ms, and the boil. */
         const val STEP = 15

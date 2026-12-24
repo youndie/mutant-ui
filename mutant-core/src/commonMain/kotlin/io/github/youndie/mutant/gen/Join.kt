@@ -341,9 +341,11 @@ internal class FieldJoin {
             val theirs = armOf[nearAt[q]]
             val to = (mine - min(whole[q], theirs)) / 2
             if (nearAt[q] == body.outOf) {
-                // The other's edge, and past it the seam: beside each other the two are one line.
-                past = max(past, max(min(to + wave, cap * zone - ownAt[q]), -ownAt[q]) - COVER)
-            } else if (body.over?.get(nearAt[q]) == true) {
+                // The other's edge, and past it the seam: beside each other the two are one line. The wave is not there yet at the
+                // edge, where it would cut a crumb off.
+                val waved = to + wave * clamp01(ownAt[q] / SEAM_WAVE)
+                past = max(past, max(min(waved, cap * zone - ownAt[q]), -ownAt[q]) - COVER)
+            } else if (body.over?.get(nearAt[q]) == true && b.outOf != nearAt[0]) {
                 val covered = cap * zone - min(ownAt[q], theirs + cap - FILL_OVER) - COVER
                 // What is its own it keeps: a button laid over a card is whole.
                 past = max(past, min(min(to + wave, covered), own))

@@ -145,10 +145,10 @@ internal fun film(
 
 /** The job every coroutine of a scene runs under. */
 @OptIn(ExperimentalCoroutinesApi::class)
-private tailrec fun Job.top(): Job = (parent ?: return this).top()
+internal tailrec fun Job.top(): Job = (parent ?: return this).top()
 
 /** Waits for every body being built off the frame under this job: each is an `async` of its surface's scope. */
-private fun Job.waitForBuilds() {
+internal fun Job.waitForBuilds() {
     fun Job.building(): Boolean = (this is Deferred<*> && isActive) || children.any { it.building() }
     val until = System.nanoTime() + BUILD_LIMIT_NS
     while (building() && System.nanoTime() < until) Thread.sleep(1)

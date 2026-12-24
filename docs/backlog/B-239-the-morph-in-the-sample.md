@@ -29,6 +29,8 @@ The look of a join is the owner's to judge and no test can: it needs a page wher
   edge on the way, and its new lines and drips come 125 ms after the size has rested.
 - From [B-236](B-236-one-body-becomes-another.md), to judge by eye: 330 ms for the way; words that wait for the whole of it; a fill that goes
   on pouring some 300 ms after the shape is home.
+- From [B-237](B-237-bodies-bud-and-return.md), to judge by eye: 330 ms out and back, 40 ms between two of one neighbour, and a start as
+  a square of half the neighbour's side. The section has a button that splits into four.
 
 - AC: the owner opens it on the Mac, the iPhone and the Pixel and says which numbers stay; they are written into B-232 and
   B-233 with the date.

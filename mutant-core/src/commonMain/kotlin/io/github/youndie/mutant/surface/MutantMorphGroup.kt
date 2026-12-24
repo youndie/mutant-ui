@@ -265,6 +265,9 @@ internal class MorphGroup(
         b: MorphMember,
         at: BesideAt,
     ): Boolean {
+        // B-237: one that came out of the other ends at their seam on its way, so it does at home too.
+        if (a.bud?.source === b) return true
+        if (b.bud?.source === a) return false
         if (a.batch == b.batch) return members.indexOf(a) > members.indexOf(b)
         if (abs(at.dy) >= abs(at.dx)) return at.dy < 0
         return if (a.rightToLeft) at.dx > 0 else at.dx < 0

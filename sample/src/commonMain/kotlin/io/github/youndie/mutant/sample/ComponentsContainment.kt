@@ -5,12 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.components.MutantBadge
@@ -22,11 +24,13 @@ import io.github.youndie.mutant.components.MutantCarousel
 import io.github.youndie.mutant.components.MutantCarouselItem
 import io.github.youndie.mutant.components.MutantDataTable
 import io.github.youndie.mutant.components.MutantDivider
+import io.github.youndie.mutant.components.MutantFab
 import io.github.youndie.mutant.components.MutantIconButton
 import io.github.youndie.mutant.components.MutantListItem
 import io.github.youndie.mutant.components.MutantTableCellStyle
 import io.github.youndie.mutant.components.MutantTableColumn
 import io.github.youndie.mutant.icons.MutantIcons
+import io.github.youndie.mutant.surface.MutantAppear
 import io.github.youndie.mutant.surface.MutantMorphGroup
 import io.github.youndie.mutant.surface.MutantMorphKey
 
@@ -128,7 +132,7 @@ internal fun Tables(s: SampleStrings) {
     }
 }
 
-/** B-233: one row at two gaps, joined and apart; B-236: a button that becomes a card. Dragging bodies together is B-239's. */
+/** B-233: one row at two gaps, joined and apart; B-236: a button that becomes a card; B-237: one that splits into four. Dragging bodies together is B-239's. */
 @Composable
 internal fun Morphs(s: SampleStrings) {
     Variants(s) {
@@ -161,7 +165,44 @@ internal fun Morphs(s: SampleStrings) {
                 }
             }
         }
+        Cell("1 → 4", BAR) {
+            var split by remember { mutableStateOf(false) }
+            val four =
+                listOf(
+                    MutantIcons.Play to s.play,
+                    MutantIcons.Edit to s.rename,
+                    MutantIcons.Share to s.shareWord,
+                    MutantIcons.Delete to s.erase,
+                )
+            MutantMorphGroup(Modifier.fillMaxWidth().height(SPLIT_ROOM)) {
+                Box {
+                    MutantMorphKey("split") {
+                        MutantFab(
+                            MutantIcons.Add,
+                            s.newRecording,
+                            { split = !split },
+                            Modifier.align(Alignment.CenterStart),
+                            key = "morph/fab",
+                        )
+                    }
+                    for ((i, of) in four.withIndex()) {
+                        MutantAppear(
+                            split,
+                            Modifier.align(Alignment.CenterStart).offset(x = SPLIT_FIRST + SPLIT_STEP * i),
+                            from = "split",
+                        ) {
+                            MutantIconButton(of.first, of.second, { split = false }, key = "morph/of$i")
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
 private val MORPH_ROOM = 120.dp
+private val SPLIT_ROOM = 80.dp
+
+/** Where the first of the four stands, past the button's 56 dp, and how far the next is: the first stays joined to it. */
+private val SPLIT_FIRST = 64.dp
+private val SPLIT_STEP = 72.dp

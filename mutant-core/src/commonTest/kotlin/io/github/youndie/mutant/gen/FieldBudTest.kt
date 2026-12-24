@@ -3,6 +3,7 @@ package io.github.youndie.mutant.gen
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -29,6 +30,24 @@ class FieldBudTest {
                 assertTrue(far <= SAME, "$gap dp on $side at $k: $far dp apart")
             }
         }
+    }
+
+    @Test
+    fun `a web between its drips gives as little as when it stands`() {
+        var webs = 0
+        for (slot in JoinScene.slots) {
+            val b = JoinScene.body(slot, "w/web", 16.0)
+            val stands = b.frame.field
+            val goes = b.onItsWay(16.0).frame.field
+            assertEquals(stands.nx to stands.ny, goes.nx to goes.ny)
+            val was = checkNotNull(stands.layers).give
+            val now = checkNotNull(goes.layers).give
+            for (o in 0 until stands.nx * stands.ny) {
+                assertEquals(was[o], now[o], .05f, "node $o")
+                if (was[o] < .5f) webs++
+            }
+        }
+        assertTrue(webs > 20, "$webs nodes in webs")
     }
 
     @Test
@@ -68,6 +87,82 @@ class FieldBudTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun `whoever is taken to be above it leaves no gap to its neighbour as it comes away`() {
+        val k = 16.0
+        for (side in JoinScene.sides) {
+            for (gap in listOf(-4.0, -1.0, 1.0, 4.0)) {
+                val source = JoinScene.body(JoinScene.slots[1], "g/fab", k)
+                val bud = JoinScene.body(JoinScene.slots[3], "g/chip", k)
+                val scene = JoinScene(listOf(source, bud), k)
+                JoinScene.place(source, bud, side, gap)
+                scene.neck(1.0)
+                val whole = scene.draw().outline()
+                bud.outOf = 0
+                source.over = listOf(false, true)
+                bud.over = listOf(false, false)
+                val cut = scene.draw().outline()
+                for (j in -80..160) {
+                    val y = j * .5
+                    val was = whole.fills.map { whole.row(it, y) }
+                    val now = cut.fills.map { cut.row(it, y) }
+                    for (i in -200..280) {
+                        val x = i * .5
+                        if (was.none { it.has(x) } || now.any { it.has(x) }) continue
+                        assertTrue(
+                            whole.lines.any { near(it, x, y, 1.0) },
+                            "$gap dp on $side: the ground shows at $x, $y",
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `the seam leaves no crumb of it at the edge of its neighbour`() {
+        val k = 16.0
+        var most = 0
+        for (side in JoinScene.sides) {
+            for (step in 0..16) {
+                val source = JoinScene.body(JoinScene.slots[1], "g/fab", k)
+                val bud = JoinScene.body(JoinScene.slots[3], "g/chip", k)
+                val scene = JoinScene(listOf(source, bud), k)
+                JoinScene.place(source, bud, side, step * .5 - 4)
+                scene.neck(1.0)
+                bud.outOf = 0
+                val drawn = scene.draw().outline()
+                most = maxOf(most, crumbs(drawn, drawn.fills[1]))
+            }
+        }
+        // A cell or two at a point of the edge; with the seam's wave whole there it was 162.
+        assertTrue(most <= 2, "$most cells apart from the rest")
+    }
+
+    /** The cells, half a dp wide, of [fill] that are not of its largest piece. */
+    private fun crumbs(
+        of: Outline,
+        fill: List<DoubleArray>,
+    ): Int {
+        val left = HashSet<Pair<Int, Int>>()
+        for (j in -80..160) {
+            val row = of.row(fill, j * .5)
+            for (i in -200..280) if (row.has(i * .5)) left += i to j
+        }
+        val pieces = ArrayList<Int>()
+        while (left.isNotEmpty()) {
+            val next = arrayListOf(left.first().also { left -= it })
+            var size = 0
+            while (next.isNotEmpty()) {
+                val (i, j) = next.removeAt(next.size - 1)
+                size++
+                for (at in listOf(i - 1 to j, i + 1 to j, i to j - 1, i to j + 1)) if (left.remove(at)) next += at
+            }
+            pieces += size
+        }
+        return pieces.sum() - (pieces.maxOrNull() ?: 0)
     }
 
     /** Whether the second body alone has all that is 2 dp round (x, y). */
