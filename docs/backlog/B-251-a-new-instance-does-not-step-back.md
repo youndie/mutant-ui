@@ -1,7 +1,7 @@
 ---
 id: B-251
 title: "In the browser a body's next instance does not step back a tick"
-status: open
+status: wip
 priority: P2
 size: S
 stage: stage-7-smooth

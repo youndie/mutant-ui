@@ -85,7 +85,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
 | [B-238](docs/backlog/B-238-components-that-morph.md) `[ ]` | The kit's own components take the morph | P2 | L | B-235, B-236, B-237 |
-| [B-251](docs/backlog/B-251-a-new-instance-does-not-step-back.md) `[ ]` | In the browser a body's next instance does not step back a tick | P2 | S | B-228 |
+| [B-251](docs/backlog/B-251-a-new-instance-does-not-step-back.md) `[~]` | In the browser a body's next instance does not step back a tick | P2 | S | B-228 |
 | [B-253](docs/backlog/B-253-the-gate-passes-by-its-seeds.md) `[ ]` | The continuity gate does not pass or fail by a body's seed | P2 | S | B-228 |
 | [B-257](docs/backlog/B-257-a-moving-size-under-the-pause.md) `[ ]` | Under reduce motion a moving size does not redraw the body anew | P2 | S | B-225 |
 | [B-260](docs/backlog/B-260-the-desktop-suite-fits-its-heap.md) `[ ]` | The desktop suite keeps nothing from one test to the next | P2 | M | - |
