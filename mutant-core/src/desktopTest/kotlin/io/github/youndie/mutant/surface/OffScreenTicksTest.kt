@@ -4,8 +4,10 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
@@ -15,6 +17,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -22,6 +25,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.MutantClock
 import io.github.youndie.mutant.clock.ProvideMutantClock
@@ -179,4 +183,62 @@ class OffScreenTicksTest {
             val near = framesOver(count, 2_000)
             assertTrue(near >= 14, "a body within its reach of the edge ticks: $near in 2 s")
         }
+
+    /** Frames in 2 s of a 48 dp body in a box of 1 024 × 768 dp, the test's window, laid out by [moved]. */
+    private fun framesMoved(
+        moved: Modifier,
+        round: Modifier = Modifier.fillMaxSize(),
+    ): Int {
+        var frames = 0
+        runComposeUiTest {
+            val count = Count()
+            mainClock.autoAdvance = false
+            setContent {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(1f),
+                    LocalMutantFrameProbe provides { _, _, _ -> count.frames++ },
+                ) {
+                    ProvideMutantClock(remember { MutantClock() }) {
+                        // The window's root is as large as what is laid out in it.
+                        Box(Modifier.size(1_024.dp, 768.dp)) {
+                            Box(round) {
+                                MutantSurface(MutantBody.Btn, "b255", moved.size(48.dp)) {}
+                            }
+                        }
+                    }
+                }
+            }
+            framesOver(count, 1_000)
+            frames = framesOver(count, 2_000)
+        }
+        return frames
+    }
+
+    @Test
+    fun `a body moved anywhere in the window ticks as one at rest`() {
+        val rest = framesMoved(Modifier)
+        assertTrue(rest >= 14, "at rest: $rest in 2 s")
+        val off = LinkedHashMap<String, Int>()
+        for (by in listOf(100, 300, 960)) {
+            val half = (by / 2).dp
+            off["an offset of $by"] = framesMoved(Modifier.offset(by.dp))
+            off["two offsets of $by"] = framesMoved(Modifier.offset(half).offset { IntOffset(half.roundToPx(), 0) })
+            off["a layer moved $by"] = framesMoved(Modifier.graphicsLayer { translationX = by.toFloat() })
+        }
+        assertTrue(off.values.all { it >= rest - 1 }, "$rest at rest, $off")
+    }
+
+    /** Moved out of its own boxes and up to a clip's edge, the drips still in reach: the clip hides the box, not the drips. */
+    @Test
+    fun `a body moved far and standing just past a clip's edge ticks`() {
+        val clip = Modifier.padding(top = 200.dp).size(400.dp).clipToBounds()
+        // The body's bottom is 10 dp over the clip's top: its drips hang into it.
+        val near = framesMoved(Modifier.offset(200.dp, (-58).dp), clip)
+        assertTrue(near >= 14, "drips in the clip: $near in 2 s")
+        assertEquals(0, framesMoved(Modifier.offset(200.dp, (-190).dp), clip), "142 dp over the clip")
+        // The clip itself moved out of its own box: the box missed is not the one that clips.
+        val moved =
+            framesMoved(Modifier.offset(0.dp, (-58).dp), Modifier.offset(500.dp, 200.dp).size(300.dp).clipToBounds())
+        assertTrue(moved >= 14, "drips in a clip moved far: $moved in 2 s")
+    }
 }
