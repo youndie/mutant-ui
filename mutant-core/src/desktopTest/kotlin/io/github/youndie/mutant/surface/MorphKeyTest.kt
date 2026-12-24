@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +17,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.MutantClock
 import io.github.youndie.mutant.components.MutantChip
@@ -387,6 +392,33 @@ class MorphKeyTest {
         }
     }
 
+    /** Between two frames it asks for no draw: a group that woke itself hung every test that waits for idle. */
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `on its way it is idle between two frames`() {
+        on = false
+        var draws = 0
+        runDesktopComposeUiTest(MorphStage.WIDE, MorphStage.TALL) {
+            mainClock.autoAdvance = false
+            setContent {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(1f),
+                    // A hang cannot be interrupted, a throw can be read.
+                    LocalMutantFrameProbe provides { _, _, _ -> check(++draws < MOST_DRAWS) { "it draws for ever" } },
+                ) {
+                    MutantTheme { MutantMorphGroup { Beside(both = false) } }
+                }
+            }
+            mainClock.advanceTimeBy(300)
+            on = true
+            repeat(12) {
+                mainClock.advanceTimeByFrame()
+                draws = 0
+                waitForIdle()
+            }
+        }
+    }
+
     /** Drawn out past where a pair catches, a strand holds a body that has come in this frame only if it was the old one's. */
     @Test
     fun `a strand drawn out goes over to the next body`() {
@@ -486,5 +518,10 @@ class MorphKeyTest {
     @Test
     fun `a chip stands in a group`() {
         stage { MutantChip("Шум", true, {}) }.use { assertTrue(it.frames(3).box().isNotEmpty()) }
+    }
+
+    private companion object {
+        /** Between the few that a frame's end asks for and those of a loop. */
+        const val MOST_DRAWS = 200
     }
 }

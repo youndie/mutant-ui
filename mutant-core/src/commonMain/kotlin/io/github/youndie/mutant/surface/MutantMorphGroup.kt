@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -221,10 +222,13 @@ internal class MorphGroup(
         if (travellers.isEmpty()) return
         for (m in travellers.toList()) {
             m.clock.frame
-            moved(m)
-            m.stirred++
-            changed(m)
-            if (!m.travels() && !m.turns()) travellers -= m
+            // What is told here is read by nobody here: a placement that reads what it writes runs again for ever, frame or none.
+            Snapshot.withoutReadObservation {
+                moved(m)
+                m.stirred++
+                changed(m)
+                if (!m.travels() && !m.turns()) travellers -= m
+            }
         }
     }
 
