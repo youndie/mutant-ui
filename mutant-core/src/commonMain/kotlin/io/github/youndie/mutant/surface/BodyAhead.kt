@@ -95,6 +95,36 @@ internal class HeldInstance {
         return built
     }
 
+    // B-225: the instance being built for the size a stretched body stands at.
+    private var next: Deferred<Built>? = null
+    private var nextFor: List<Any?>? = null
+
+    /** The size has changed again: what is being built for the last is not wanted. */
+    fun dropNext() {
+        next?.cancel()
+        next = null
+        nextFor = null
+        pending = null
+    }
+
+    /** Starts [build] for [signature] on a background thread and returns null; what it made, waited for, the next time. */
+    fun takeNext(
+        signature: List<Any?>,
+        scope: CoroutineScope,
+        build: () -> Built,
+    ): Built? {
+        val n = next
+        if (n != null && nextFor == signature) {
+            next = null
+            nextFor = null
+            return n.awaitHere()
+        }
+        n?.cancel()
+        nextFor = signature
+        next = scope.async(aheadDispatcher) { build() }
+        return null
+    }
+
     fun of(
         signature: List<Any?>,
         build: () -> Built,

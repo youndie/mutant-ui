@@ -160,16 +160,21 @@ class FirstFrameOffTheFrameTest {
         }
 
     @Test
-    fun `a later rebuild, a new size, is drawn in its own frame`() =
+    fun `a later rebuild, for a new size, comes once that has stood for a tick`() =
         runComposeUiTest {
             mainClock.autoAdvance = false
             val card = card(offFrame = true)
             repeat(3) { mainClock.advanceTimeByFrame() }
             val first = card.instance
             resize(300)
-            mainClock.advanceTimeByFrame()
-            assertTrue(card.instance !== first, "rebuilt for the new size")
+            var frames = 0
+            while (card.instance === first && frames < 20) {
+                mainClock.advanceTimeByFrame()
+                assertTrue(pixels().fill() > 5000, "never a frame without its body")
+                frames++
+            }
+            // B-225: 125 ms, and the frame it is built beside.
+            assertTrue(frames in 8..10, "rebuilt for the new size after $frames frames")
             assertEquals(300.0, card.instance!!.slot.w)
-            assertTrue(pixels().fill() > 5000, "never a frame without its body")
         }
 }

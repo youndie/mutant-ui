@@ -32,6 +32,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.readMutantClock
@@ -175,6 +176,12 @@ internal class Movement(
 
 /** A body comes by two mosaics, 107 ms a step, and goes by one, 80 ms (the designer's answer 1, B-179). */
 private fun tune(upTo: Int) = Cut("the designer's answer 1", upTo, on = listOf(0, 107, 214), off = listOf(0, 80, 160))
+
+/**
+ * The mosaic and the dead pixels change over whole at the middle of the way to a body's own instance: after a tick, a frame,
+ * half the way and up to a tick more.
+ */
+private val stills = Cut("B-236", 20, on = listOf(290, 335, 380), off = listOf(290, 335, 380))
 
 /** The venom's lash that takes hold becomes a neck, and the old mass is let go, each in one frame. */
 private val venom = Cut("B-246", 30, flicks = true)
@@ -714,6 +721,31 @@ internal val movements: List<Movement> =
         ) { on ->
             MutantMorphGroup { MutantMorphKey("word") { MutantButton(if (on) "Стереть всё сразу" else "Да", {}) } }
         },
+        // B-225: a size that goes on every frame, as `animateContentSize` gives it, and one that is given at once.
+        Movement(
+            "a card's width is animated",
+            null,
+            listOf("MutantCard"),
+            700,
+            pace = 2 * WIDE_WAY / SLIDE,
+            boil = CORNER,
+            tall = 240,
+        ) { on ->
+            val way = way(on)
+            MutantCard(Modifier.width((WIDE_LEAST + WIDE_WAY * way()).dp), key = "wide") { MutantCardTitle("№3") }
+        },
+        Movement(
+            "a card takes another size",
+            null,
+            listOf("MutantCard"),
+            700,
+            pace = 2 * WIDE_WAY / SLIDE,
+            tall = 240,
+            cuts = listOf(stills),
+        ) { on ->
+            val size = if (on) DpSize((WIDE_LEAST + WIDE_WAY).dp, 150.dp) else DpSize(WIDE_LEAST.dp, 90.dp)
+            MutantCard(Modifier.size(size), key = "size") { MutantCardTitle("№3") }
+        },
     )
 
 private val channels =
@@ -762,13 +794,16 @@ private const val KEY_POUR = .31
 private const val NECK_WAY = 18
 private const val NECK_TIP = .34
 
-/** Two pairs in a group each (B-233), side by side and one over the other, brought together on the slide's curve and back. */
+/** How much wider the card of B-225's movements becomes, and what it is before, dp. */
+private const val WIDE_WAY = 90
+private const val WIDE_LEAST = 120
+
+/** The dirty corner's blocks, 8 dp and less, side by side: carried with an edge, they turn a square so much wider than its step. */
+private const val CORNER = 12
+
+/** 0 to 1 and back on the slide's curve, moved on every frame by its caller's own hand. */
 @Composable
-private fun Joined(
-    on: Boolean,
-    least: Int = 0,
-    way0: Int = MORPH_WAY,
-) {
+private fun way(on: Boolean): () -> Float {
     val clock = readMutantClock()
     var way by remember { mutableFloatStateOf(if (on) 1f else 0f) }
     LaunchedEffect(on) {
@@ -781,13 +816,24 @@ private fun Joined(
             way = from + (to - from) * (1 - (1 - p) * (1 - p))
         }
     }
+    return { way }
+}
+
+/** Two pairs in a group each (B-233), side by side and one over the other, brought together on the slide's curve and back. */
+@Composable
+private fun Joined(
+    on: Boolean,
+    least: Int = 0,
+    way0: Int = MORPH_WAY,
+) {
+    val way = way(on)
     Box {
         MutantMorphGroup {
             MutantButton("Да", {}, Modifier.width(90.dp))
             MutantButton(
                 "Нет",
                 {},
-                Modifier.absoluteOffset { IntOffset(90 + (least + (1 - way) * way0).roundToInt(), 0) }.width(90.dp),
+                Modifier.absoluteOffset { IntOffset(90 + (least + (1 - way()) * way0).roundToInt(), 0) }.width(90.dp),
             )
         }
         MutantMorphGroup(Modifier.absoluteOffset(200.dp)) {
@@ -796,7 +842,7 @@ private fun Joined(
                 MutantIcons.Search,
                 null,
                 {},
-                Modifier.absoluteOffset { IntOffset(0, 62 + (least + (1 - way) * way0).roundToInt()) },
+                Modifier.absoluteOffset { IntOffset(0, 62 + (least + (1 - way()) * way0).roundToInt()) },
             )
         }
     }

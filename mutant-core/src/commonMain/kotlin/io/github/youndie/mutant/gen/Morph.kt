@@ -41,16 +41,18 @@ internal class MorphShape(
     val drips: List<Primitive>,
     val blocks: List<MorphBlocks>,
     val flowLines: GenPath,
+    /** Where its words are, by its slot's corner, as [Slot.textZone]: its own flow lines keep out of it. */
+    val zone: DoubleArray? = null,
 ) {
     companion object {
-        /** [g] as [frame] draws it; the frame is built with [FieldCache.joinRadius] set, which keeps its layers. */
+        /** [g] as [frame] draws it; the frame is built with its layers: with [FieldCache.joinRadius] set, or asked for them. */
         fun of(
             g: Instance,
             frame: BodyFrame,
         ): MorphShape {
             val el = g.slot
             val f = frame.field
-            val layers = checkNotNull(f.layers) { "a morphing body's frame is built with its cache's joinRadius set" }
+            val layers = checkNotNull(f.layers) { "a morphing body's frame is built with its layers" }
             val side = g.mosaicSide
             return MorphShape(
                 el.ox,
@@ -75,6 +77,7 @@ internal class MorphShape(
                     listOf(MorphBlocks(side, g.mosaic, middles(g, f, layers), 1.0))
                 },
                 frame.flowLines,
+                el.textZone,
             )
         }
 
@@ -186,10 +189,12 @@ internal class FieldMorph {
     private var lastCorner = 0.0
     private var lastDrips: List<Primitive> = emptyList()
     private var lastBlocks: List<MorphBlocks> = emptyList()
+    private var lastZone: DoubleArray? = null
 
     /**
      * [from] on its way to [to] at [p] of the time and [e] of the way, 0…1, in a slot at ([x], [y]) of [to]'s scene of
-     * [w] by [h] dp. [to] is null while it is not built: [from] then stands as it is.
+     * [w] by [h] dp. [to] is null while it is not built: [from] then stands as it is. [zone] is where the words are now, in the
+     * scene, as a [Slot.textZone]: a flow line the stretch brings under them shrinks away.
      */
     fun draw(
         from: MorphShape,
@@ -200,6 +205,7 @@ internal class FieldMorph {
         h: Double,
         p: Double,
         e: Double,
+        zone: DoubleArray? = null,
     ): MorphFrame {
         val a = Stretched(from, w, h)
         val b = to?.let { Stretched(it, w, h) }
@@ -232,8 +238,9 @@ internal class FieldMorph {
         )
         val highlight = smoothPath(lines(grid, HIGHLIGHT), HIGHLIGHT_STEP)
         val flow = ArrayList<IntArray>()
-        shrunk(a, left, x, y, flow)
-        if (b != null) shrunk(b, come, x, y, flow)
+        shrunk(a, left, x, y, zone, flow)
+        if (b != null) shrunk(b, come, x, y, zone, flow)
+        lastZone = zone?.let { doubleArrayOf(it[0] - x, it[1] - y, it[2], it[3]) }
         lastGrid = grid
         lastCorner =
             min(max(from.corner / a.small, if (to != null && b != null) to.corner / b.small else 0.0), min(w, h) / 2)
@@ -264,6 +271,7 @@ internal class FieldMorph {
             lastDrips,
             lastBlocks,
             f.flowLines,
+            lastZone,
         )
     }
 
@@ -442,6 +450,7 @@ internal class FieldMorph {
         share: Double,
         x: Double,
         y: Double,
+        zone: DoubleArray?,
         out: MutableList<IntArray>,
     ) {
         if (share <= 0) return
@@ -461,15 +470,40 @@ internal class FieldMorph {
             val cy = (ya + yb) / 2.0
             val tx = (x + of.x.put(cx / 10 - s.ox)) * 10
             val ty = (y + of.y.put(cy / 10 - s.oy)) * 10
+            val wide = (xb - xa) / 20.0
+            val tall = (yb - ya) / 20.0
+            val under =
+                if (zone == null) {
+                    0.0
+                } else {
+                    val own = s.zone?.let { depth(it, cx / 10 - s.ox, cy / 10 - s.oy, wide, tall) } ?: 0.0
+                    max(0.0, depth(zone, tx / 10, ty / 10, wide, tall) - own)
+                }
+            val size = share * max(0.0, 1 - under / ROOM)
+            if (size <= 0) continue
             out +=
                 IntArray(loop.size) {
                     if (it % 2 == 0) {
-                        jsRound(tx + (loop[it] - cx) * share).toInt()
+                        jsRound(tx + (loop[it] - cx) * size).toInt()
                     } else {
-                        jsRound(ty + (loop[it] - cy) * share).toInt()
+                        jsRound(ty + (loop[it] - cy) * size).toInt()
                     }
                 }
         }
+    }
+
+    /** How deep a box [wide] and [tall] dp to each side of ([x], [y]) is in [zone]; 0 outside it. */
+    private fun depth(
+        zone: DoubleArray,
+        x: Double,
+        y: Double,
+        wide: Double,
+        tall: Double,
+    ): Double {
+        if (zone[2] <= 0) return 0.0
+        val across = min(x + wide - zone[0], zone[0] + zone[2] - x + wide)
+        val down = min(y + tall - zone[1], zone[1] + zone[3] - y + tall)
+        return max(0.0, min(across, down))
     }
 
     private fun read(
@@ -523,6 +557,9 @@ internal class FieldMorph {
 
         /** How deep inside the slot the outline, the highlight and what moves them can lie, dp. */
         const val RIM = 16.0
+
+        /** How deep in the words' zone, which has 6 dp of its own round them, a flow line is gone, dp. */
+        const val ROOM = 4.0
 
         /** The furthest a node of a block is from its middle, of the block's side. */
         const val HALF_DIAGONAL = .7071

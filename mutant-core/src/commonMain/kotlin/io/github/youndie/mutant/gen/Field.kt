@@ -169,8 +169,10 @@ internal class FieldSteps(
     private val boil0: Double,
     private val steadyWebs: Boolean,
     private val grow: Boolean,
+    private val layers: Boolean = false,
 ) {
-    private var on = FieldOn(g, cache, prims, t, rough, boilPhase, boil, heat, boil0, steadyWebs, cache.padFor(g))
+    private var on =
+        FieldOn(g, cache, prims, t, rough, boilPhase, boil, heat, boil0, steadyWebs, cache.padFor(g), layers)
     private var done: DistanceField? = null
 
     /** Computes up to [count] more columns; true once the field is whole. */
@@ -187,7 +189,7 @@ internal class FieldSteps(
         }
         val wider = if (pad == 0) ceil(PAD_DP / s).toInt() else 2 * pad
         cache.pad = wider
-        on = FieldOn(g, cache, prims, t, rough, boilPhase, boil, heat, boil0, steadyWebs, wider)
+        on = FieldOn(g, cache, prims, t, rough, boilPhase, boil, heat, boil0, steadyWebs, wider, layers)
         return false
     }
 
@@ -207,6 +209,7 @@ private class FieldOn(
     private val boil0: Double,
     private val steadyWebs: Boolean,
     val pad: Int,
+    layers: Boolean,
 ) {
     private val el = g.slot
     private val s = gridStep(g)
@@ -227,9 +230,10 @@ private class FieldOn(
     private var boilRow = -1
     private var boilNoise: FloatArray? = null
     private val f = FloatArray(n)
-    private val bodyLayer = if (cache.joinRadius > 0) FloatArray(n) else null
-    private val noiseLayer = if (cache.joinRadius > 0) FloatArray(n) else null
-    private val giveLayer = if (cache.joinRadius > 0) FloatArray(n) { 1f } else null
+    private val layered = layers || cache.joinRadius > 0
+    private val bodyLayer = if (layered) FloatArray(n) else null
+    private val noiseLayer = if (layered) FloatArray(n) else null
+    private val giveLayer = if (layered) FloatArray(n) { 1f } else null
 
     // Past this the body's distance is taken with no noise and its top still. A neighbour feels it further out (B-231).
     private val far = if (cache.joinRadius > 0) 14 + pad * s else 14.0

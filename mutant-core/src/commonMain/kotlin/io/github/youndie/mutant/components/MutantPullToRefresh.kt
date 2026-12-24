@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -52,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import io.github.youndie.mutant.clock.heard
 import io.github.youndie.mutant.clock.readMutantClock
 import io.github.youndie.mutant.surface.BodyState
+import io.github.youndie.mutant.surface.LocalMutantSizeRuns
 import io.github.youndie.mutant.surface.MutantSurface
 import io.github.youndie.mutant.surface.mutantCleanZone
 import io.github.youndie.mutant.surface.mutantPlaceKey
@@ -468,34 +470,37 @@ private fun Tongue(
             // Becoming the pill, it fades out, its drips outside its box with it.
             .then(if (morphs) Modifier.pullTongueFade { 1f - hang.morph() } else Modifier),
     ) {
-        MutantSurface(
-            MutantBody.Btn,
-            key,
-            Modifier.size(w.dp, h.dp),
-            interactionSource = boil,
-            heat = heat,
-            profile =
-                MutantBody.Btn.profile.with(
-                    radius = (if (m != null) lerp(LONG_R, PILL_R, m) else lerp(SHORT_R, LONG_R, f)).toDouble(),
-                    overhang =
-                        (if (m != null) lerp(LONG_OVER, 0f, m) else lerp(SHORT_OVER, LONG_OVER, f))
-                            .roundToInt()
-                            .toDouble(),
-                    dripShare = if (f >= 1f) 1.0 else 0.0,
-                    outline = OUTLINE,
-                    marks = false,
-                    mosaic = false,
-                ),
-        ) {
-            if (boiling && f >= 1f && !morphs) {
-                Box(Modifier.size(w.dp, h.dp), contentAlignment = Alignment.Center) {
-                    MutantText(
-                        label,
-                        Modifier.mutantCleanZone(),
-                        style = labelStyle,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
+        // The box above stretches it between the ticks it is built at.
+        CompositionLocalProvider(LocalMutantSizeRuns provides false) {
+            MutantSurface(
+                MutantBody.Btn,
+                key,
+                Modifier.size(w.dp, h.dp),
+                interactionSource = boil,
+                heat = heat,
+                profile =
+                    MutantBody.Btn.profile.with(
+                        radius = (if (m != null) lerp(LONG_R, PILL_R, m) else lerp(SHORT_R, LONG_R, f)).toDouble(),
+                        overhang =
+                            (if (m != null) lerp(LONG_OVER, 0f, m) else lerp(SHORT_OVER, LONG_OVER, f))
+                                .roundToInt()
+                                .toDouble(),
+                        dripShare = if (f >= 1f) 1.0 else 0.0,
+                        outline = OUTLINE,
+                        marks = false,
+                        mosaic = false,
+                    ),
+            ) {
+                if (boiling && f >= 1f && !morphs) {
+                    Box(Modifier.size(w.dp, h.dp), contentAlignment = Alignment.Center) {
+                        MutantText(
+                            label,
+                            Modifier.mutantCleanZone(),
+                            style = labelStyle,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
                 }
             }
         }

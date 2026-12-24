@@ -172,6 +172,64 @@ class FieldMorphTest {
         }
     }
 
+    /** The lines' middles go with the slot, their sizes stay; so do the drips' and the outline's reach (B-225). */
+    @Test
+    fun `dragged from 200 to 400 dp nothing goes further in a frame than the edge`() {
+        for (seed in 0 until SEEDS) {
+            val (g, frame) = body(slot(200.0, 120.0, 10.0, 24.0), "drag/$seed", seed)
+            val shape = MorphShape.of(g, frame)
+            val field = FieldMorph()
+
+            fun boxes(f: MorphFrame) =
+                f.flowLines.loops.map { l ->
+                    val xs = l.filterIndexed { i, _ -> i % 2 == 0 }
+                    val ys = l.filterIndexed { i, _ -> i % 2 == 1 }
+                    listOf(xs.min(), xs.max(), ys.min(), ys.max()).map { it / 10.0 }
+                }
+
+            fun foot(f: MorphFrame) = f.contour.loops.maxOf { l -> l.filterIndexed { i, _ -> i % 2 == 1 }.max() } / 10.0
+            var was = field.draw(shape, null, 0.0, 0.0, 200.0, 120.0, 0.0, 0.0)
+            val foot = foot(was)
+            for (i in 1..60) {
+                val now = field.draw(shape, null, 0.0, 0.0, 200 + 200 * i / 60.0, 120.0, 0.0, 0.0)
+                val a = boxes(was)
+                val b = boxes(now)
+                assertEquals(a.size, b.size)
+                for (n in a.indices) {
+                    for (side in 0..3) {
+                        assertTrue(
+                            abs(b[n][side] - a[n][side]) <= 200 / 60.0 + .2,
+                            "$seed, step $i: $a, $b",
+                        )
+                    }
+                }
+                assertTrue(abs(foot(now) - foot) <= 1.5, "$seed, step $i: a drip ends at ${foot(now)}, was $foot")
+                was = now
+            }
+        }
+    }
+
+    @Test
+    fun `a line the stretch brings under the words is gone and the others stand`() {
+        val (g, frame) = body(slot(240.0, 140.0, 10.0, 24.0), "zone", 1)
+        val shape = MorphShape.of(g, frame)
+        val field = FieldMorph()
+
+        fun lines(zone: DoubleArray?) =
+            field
+                .draw(shape, null, 0.0, 0.0, 240.0, 140.0, 0.0, 0.0, zone)
+                .flowLines.loops
+                .map { it.toList() }
+        val all = lines(null)
+        assertTrue(all.size > 1)
+        val xs = all[0].filterIndexed { i, _ -> i % 2 == 0 }.map { it / 10.0 }
+        val ys = all[0].filterIndexed { i, _ -> i % 2 == 1 }.map { it / 10.0 }
+        val zone = doubleArrayOf(xs.min() - 2, ys.min() - 2, xs.max() - xs.min() + 4, ys.max() - ys.min() + 4)
+        val left = lines(zone)
+        assertTrue(all[0] !in left && left.isNotEmpty() && left.any { it in all })
+        assertEquals(all, lines(doubleArrayOf(-99.0, -99.0, 0.0, 0.0)))
+    }
+
     @Test
     fun `a mosaic goes with its side in one piece`() {
         val g = gen.instance(slot(200.0, 120.0, 10.0, 24.0), "m")
