@@ -83,7 +83,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-240](docs/backlog/B-240-the-morph-on-every-platform.md) `[ ]` | The morph holds the bar on every platform | P1 | M | B-216, B-234, B-236, B-237, B-239 |
 | [B-250](docs/backlog/B-250-the-keyframe-loss-heals-without-a-gap.md) `[ ]` | The keyframe loss heals without a frame of empty rows | P1 | S | B-228 |
 | [B-254](docs/backlog/B-254-the-warm-up-on-windows.md) `[ ]` | The warm-up of GPU programs, measured on Windows | P1 | S | B-227 |
-| [B-255](docs/backlog/B-255-moved-by-offset-a-body-stands-still.md) `[ ]` | A body moved far by an offset goes on living | P1 | S | B-87 |
+| [B-255](docs/backlog/B-255-moved-by-offset-a-body-stands-still.md) `[~]` | A body moved far by an offset goes on living | P1 | S | B-87 |
 | [B-256](docs/backlog/B-256-a-body-keeps-its-necks-as-it-changes.md) `[ ]` | A body keeps its necks as it becomes another | P1 | M | B-236 |
 | [B-109](docs/backlog/B-109-bodies-as-vectors-in-the-browser.md) `[ ]` | Resting bodies as vectors in the browser | P2 | S | - |
 | [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P2 | M | - |

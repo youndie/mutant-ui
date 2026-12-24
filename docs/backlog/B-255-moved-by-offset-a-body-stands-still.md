@@ -1,7 +1,7 @@
 ---
 id: B-255
 title: "A body moved far by an offset goes on living"
-status: open
+status: wip
 priority: P1
 size: S
 stage: stage-7-smooth
