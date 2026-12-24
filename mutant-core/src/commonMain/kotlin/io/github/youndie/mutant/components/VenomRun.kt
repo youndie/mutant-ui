@@ -175,6 +175,7 @@ internal class VenomRun(
                     key,
                     VenomFrom(o[0] - n[0], o[1] - n[1], runPx, runPy),
                     p,
+                    if (steps) 0.0 else VENOM_OVER,
                 )
             cachedP = p
         }
@@ -188,6 +189,12 @@ internal class VenomRun(
      */
     val window: Int get() = if (a >= 0) b else stands
 }
+
+/**
+ * How long the venom takes to swell into its neck, to draw in what is left of the old window and to narrow at the new one,
+ * as a share of its run: 80 ms (designed here, B-246), where the engine does each at once.
+ */
+internal const val VENOM_OVER = 80.0 / MutantMotion.VENOM_MS
 
 /** The venom steps at 24 frames a second (the engine's 41.67 ms). */
 private const val VENOM_STEP_MS = 41.67
