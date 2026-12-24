@@ -9,10 +9,12 @@ import io.github.youndie.mutant.gen.BodyFrame
 import io.github.youndie.mutant.gen.FieldCache
 import io.github.youndie.mutant.gen.Instance
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 
@@ -33,6 +35,9 @@ internal class HeldInstance {
     private var signature: List<Any?>? = null
     private var held: Built? = null
     private var pending: List<Any?>? = null
+
+    /** What takes the build under way. */
+    private var building: Job? = null
 
     /** Bumped when an instance built off the frame is taken; a draw cache reads it to be invalidated. */
     var arrivals: Int by mutableIntStateOf(0)
@@ -136,28 +141,34 @@ internal class HeldInstance {
     /**
      * Starts [build] on a background thread for [signature], once, and takes its result in the first frame after it is
      * done (B-153: never built in a frame for being late, as the browser's one thread runs such a build between frames
-     * only when the frames leave it time). What the build made beside the instance goes to [taken] with it.
+     * only when the frames leave it time). What the build made beside the instance goes to [taken] with it. A build for
+     * another signature takes the place of one under way; [inTurn], it waits for that one to be taken (B-249): where each
+     * takes longer than a tick, a body of a new size at every tick would otherwise keep its first to the end.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun <X> buildOffFrame(
         signature: List<Any?>,
         scope: CoroutineScope,
         taken: (Built, X) -> Unit,
+        on: CoroutineDispatcher = aheadDispatcher,
+        inTurn: Boolean = false,
         build: suspend () -> Pair<Built, X>,
     ) {
-        if (signature == pending) return
+        // One whose surface left with it under way is never taken: it holds nothing up.
+        if (building?.isActive == true && pending != null && (inTurn || signature == pending)) return
         pending = signature
-        val off: Deferred<Pair<Built, X>> = scope.async(aheadDispatcher) { build() }
+        val off: Deferred<Pair<Built, X>> = scope.async(on) { build() }
         // Undispatched: the wait for the next frame is registered in this one, so the result is taken in the next.
-        scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            withFrameNanos { }
-            if (pending != signature) return@launch off.cancel()
-            // Done by now, it is taken in this frame; else when it is, and its arrival asks for the next.
-            val made = off.await()
-            if (pending != signature) return@launch
-            if (of(signature) { made.first } === made.first) taken(made.first, made.second)
-            arrivals++
-        }
+        building =
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                withFrameNanos { }
+                if (pending != signature) return@launch off.cancel()
+                // Done by now, it is taken in this frame; else when it is, and its arrival asks for the next.
+                val made = off.await()
+                if (pending != signature) return@launch
+                if (of(signature) { made.first } === made.first) taken(made.first, made.second)
+                arrivals++
+            }
     }
 }
 
@@ -241,6 +252,7 @@ internal class FrameAhead {
         t: Double,
         shown: Rect?,
         scope: CoroutineScope,
+        on: CoroutineDispatcher = aheadDispatcher,
         build: suspend (band: Rect?) -> Ahead,
     ) {
         val b = band
@@ -256,7 +268,7 @@ internal class FrameAhead {
         at = t
         val next = shown?.let { bandAround(it) }
         band = next
-        job = scope.async(aheadDispatcher) { build(next) }
+        job = scope.async(on) { build(next) }
     }
 
     /** The latest frame done for [g] and its time, if any (B-162). */

@@ -107,7 +107,9 @@ internal fun MutantColors.fillOf(fill: MutantFill): Color =
  * tests only, never for a consumer. [heatMachine] is the boil's heat when the caller drives it too, as the menu gives its
  * window a heat impulse (B-201); by default the surface keeps its own. [tune] is the body's own tune-in and leaving
  * (B-179), which its owner follows ([MutantTune]): the body and its content are drawn as the tune's mosaics over the slot,
- * then whole. Inside a [MutantAppear] (or another tuning host) the body instead tells the host its slot.
+ * then whole. Inside a [MutantAppear] (or another tuning host) the body instead tells the host its slot. A [fitted] body
+ * is one whose owner gives it another size at every tick and scales it between (the pulled tongue): where the browser still
+ * builds the size asked for, the instance it has is drawn at that size, not at its own (B-249).
  */
 @Composable
 internal fun MutantSurface(
@@ -130,6 +132,7 @@ internal fun MutantSurface(
     probe: ((io.github.youndie.mutant.gen.Instance) -> Unit)? = null,
     heatMachine: HeatMachine? = null,
     tune: MutantTune? = null,
+    fitted: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = LocalMutantColors.current
@@ -340,6 +343,7 @@ internal fun MutantSurface(
     // or at draw.
     val waits = LocalMutantFirstFrameWaits.current ?: firstFrameWaits
     val tickWaits = waits && LocalMutantTickWaits.current
+    val aheadOn = LocalMutantAheadOn.current
     val standInProbe = LocalMutantStandInProbe.current
     val densityNow = androidx.compose.ui.platform.LocalDensity.current.density
     val directionNow = androidx.compose.ui.platform.LocalLayoutDirection.current
@@ -507,7 +511,7 @@ internal fun MutantSurface(
     }
     // B-225: a body a neighbour is joined to changes its size as before.
     val joinedNow = remember { booleanArrayOf(false) }
-    turn.follows = { engineSize == null && !joinedNow[0] }
+    turn.follows = { engineSize == null && !joinedNow[0] && !fitted }
     if (member != null) {
         member.density = densityNow
         member.over = p.overhang
@@ -975,7 +979,7 @@ internal fun MutantSurface(
                             steadyWebs = steadyWebs,
                             grow = grow,
                             paths = !onGpu || decorNeedsPaths(g, next),
-                            layers = turn.layered,
+                            layers = turn.layered || (fitted && !waits),
                         )
                     return aheadOf(g, dead, next, band, f)
                 }
@@ -1000,7 +1004,7 @@ internal fun MutantSurface(
                             steadyWebs,
                             grow,
                             !onGpu || decorNeedsPaths(g, next),
-                            layers = turn.layered,
+                            layers = turn.layered || (fitted && !waits),
                         )
                     inSteps { steps.columns(it) }
                     return aheadOf(g, dead, next, band, steps.frame())
@@ -1113,6 +1117,7 @@ internal fun MutantSurface(
                         keep.held.buildOffFrame(
                             signature,
                             scope,
+                            on = aheadOn,
                             taken = { built, first: Ahead? ->
                                 first?.let { keep.ahead.preset(built.first, firstAt, it) }
                             },
@@ -1177,6 +1182,7 @@ internal fun MutantSurface(
                             keep.held.buildOffFrame(
                                 signature,
                                 scope,
+                                on = aheadOn,
                                 taken = { built, first: Ahead -> keep.ahead.preset(built.first, at, first) },
                             ) {
                                 val built = build()
@@ -1193,6 +1199,8 @@ internal fun MutantSurface(
                     keep.held.buildOffFrame(
                         signature,
                         scope,
+                        on = aheadOn,
+                        inTurn = fitted,
                         taken = { built, first: Ahead? -> first?.let { keep.ahead.preset(built.first, at, it) } },
                     ) {
                         val built = build()
@@ -1236,7 +1244,13 @@ internal fun MutantSurface(
                                         tearTop,
                                     )
                                 } else {
-                                    drawCleanBody(g, baseFill, look.highlight, look.ink, p.outline.toFloat())
+                                    // B-249: another size's, until its own is built: a clean body has no drip to scale.
+                                    val late = fitted && later
+                                    val sx = if (late) (slot.w / g.slot.w).toFloat() else 1f
+                                    val sy = if (late) (slot.h / g.slot.h).toFloat() else 1f
+                                    scale(sx, sy, Offset(slot.ox.toFloat(), slot.oy.toFloat())) {
+                                        drawCleanBody(g, baseFill, look.highlight, look.ink, p.outline.toFloat())
+                                    }
                                     // B-181: a clean frame losing its signal tears as a slime body does.
                                     if (tearTop != null) {
                                         drawTearBand(slot, tearTop, tearHeight, disabledShiftOf(g.seed), colors) {
@@ -1284,7 +1298,7 @@ internal fun MutantSurface(
                     member?.pathsAhead = onGpu && decorNeedsPaths(g, next)
                     val shared = member?.next(next)
                     val besideNext = if (shared == null) null else member.group.besideAt(member, next)
-                    keep.ahead.prepare(g, next, shown, scope) { band ->
+                    keep.ahead.prepare(g, next, shown, scope, aheadOn) { band ->
                         val f = shared?.orNull()
                         if (f != null) {
                             val frames = besideNext?.map { it.frame.orNull() }
@@ -1370,7 +1384,15 @@ internal fun MutantSurface(
                     return gen.primitives(longer, drawnNow, held) +
                         if (k > 0) gen.bubbles(g, drawnNow, k) else emptyList()
                 }
-                val moment = if (moving) turn.moment(clock, g, layers(), dead, slot, lookNow(), ::dripsOf) else null
+                // B-249: one whose size its owner changes at every tick is stretched to it, its drips and its outline as they
+                // are, until that size is built: scaled, a tongue of 10 dp drawn at 34 had drips three times its own.
+                val stretchedNow = moving || (fitted && later)
+                val moment =
+                    if (stretchedNow) {
+                        turn.moment(clock, g, layers(), dead, slot, lookNow(), ::dripsOf)
+                    } else {
+                        null
+                    }
                 turn.showed(clock, g, dead, moment, { moment?.look ?: lookNow() }, bodyFill, speckleOf(g), boil, d, {
                     MorphShape.of(g, layers())
                 }) { at ->

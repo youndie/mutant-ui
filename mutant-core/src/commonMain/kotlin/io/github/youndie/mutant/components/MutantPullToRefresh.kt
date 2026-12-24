@@ -486,6 +486,7 @@ private fun Tongue(
                     marks = false,
                     mosaic = false,
                 ),
+            fitted = true,
         ) {
             if (boiling && f >= 1f && !morphs) {
                 Box(Modifier.size(w.dp, h.dp), contentAlignment = Alignment.Center) {
@@ -705,6 +706,7 @@ private fun PillBody(
             profile =
                 built.m?.let { MutantBody.Pill.profile.with(radius = lerp(LONG_R, PILL_R, it).toDouble()) }
                     ?: MutantBody.Pill.profile,
+            fitted = true,
         ) {
             if (standing) {
                 Box(Modifier.padding(start = PILL_PAD.dp).height(PILL_H.dp), contentAlignment = Alignment.CenterStart) {

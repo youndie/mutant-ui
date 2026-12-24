@@ -125,3 +125,6 @@ internal val LocalMutantRasterProbe = staticCompositionLocalOf<((nanos: Long, by
 
 /** Called on every draw of the Tape itself: for its tests only (B-141), to tell its draws from its holder's. */
 internal val LocalMutantTapeProbe = staticCompositionLocalOf<(() -> Unit)?> { null }
+
+/** B-249: where the browser's builds between frames run; a test holds them up as a busy page does. */
+internal val LocalMutantAheadOn = staticCompositionLocalOf { aheadDispatcher }
