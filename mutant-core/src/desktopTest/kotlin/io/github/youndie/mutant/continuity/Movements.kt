@@ -180,6 +180,17 @@ private val venom = Cut("B-246", 30, flicks = true)
 /** A tongue or a pill on its way is drawn for a frame at the size it was built at a tick ago. */
 private val swollen = Cut("B-249", 40, browserOnly = true, flicks = true)
 
+/** Three steps of 100 ms going, the tune-in coming back. */
+private val signalLoss =
+    listOf(
+        Cut(
+            "the designer's answer 3 (B-181)",
+            60,
+            on = listOf(0, 100, 200, 300),
+            off = listOf(0, 100, 107, 200, 214, 300),
+        ),
+    )
+
 private const val SLIDE = 330.0
 
 /** A hot body's tick, px: its running mosaic's blocks of 16 dp come and go, with a sliver of the ones beside them. */
@@ -590,16 +601,7 @@ internal val movements: List<Movement> =
             listOf("MutantButton"),
             500,
             pace = .0,
-            // Three steps of 100 ms going, the tune-in coming back.
-            cuts =
-                listOf(
-                    Cut(
-                        "the designer's answer 3 (B-181)",
-                        60,
-                        on = listOf(0, 100, 200, 300),
-                        off = listOf(0, 100, 107, 200, 214, 300),
-                    ),
-                ),
+            cuts = signalLoss,
         ) { on -> MutantButton("Стереть", {}, enabled = !on) },
         Movement(
             "focus",
@@ -664,6 +666,22 @@ internal val movements: List<Movement> =
             pace = 2 * NECK_WAY / SLIDE + NECK_TIP,
             tall = 200,
         ) { on -> Joined(!on, 14, NECK_WAY) },
+        // B-235: the one that stays keeps its half of the strand, which draws back while the other loses its signal.
+        Movement(
+            "a joined button loses its signal",
+            null,
+            listOf("MutantMorphGroup"),
+            600,
+            pace = NECK_TIP,
+            cuts = signalLoss,
+        ) { on ->
+            MutantMorphGroup {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    MutantButton("Да", {}, Modifier.width(90.dp))
+                    MutantButton("Стереть", {}, enabled = !on)
+                }
+            }
+        },
     )
 
 private val channels =

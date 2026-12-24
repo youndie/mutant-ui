@@ -320,6 +320,7 @@ internal fun MutantSurface(
     val tickWaits = waits && LocalMutantTickWaits.current
     val standInProbe = LocalMutantStandInProbe.current
     val densityNow = androidx.compose.ui.platform.LocalDensity.current.density
+    val directionNow = androidx.compose.ui.platform.LocalLayoutDirection.current
 
     fun slotOf(
         d: Float,
@@ -485,6 +486,10 @@ internal fun MutantSurface(
         member.density = densityNow
         member.over = p.overhang
         member.radius = p.radius
+        member.ink = p.outline
+        member.casts = look.shadow != null
+        member.red = state == BodyState.Error
+        member.rightToLeft = directionNow == androidx.compose.ui.unit.LayoutDirection.Rtl
         member.instant = instant
         member.group.steps = steps
         member.joins = {

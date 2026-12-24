@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
@@ -340,8 +341,9 @@ class MorphGroupTest {
         val ltr = row(LayoutDirection.Ltr)
         val rtl = row(LayoutDirection.Rtl)
         assertEquals(1, ltr.pieces())
-        // The other body is drawn first, so what differs is whose end of the neck lies on top: what each has inside it.
-        assertEquals(0, ltr.differs(rtl, xs = 0..105) + ltr.differs(rtl, xs = 145 until MorphStage.WIDE))
+        // The other body is drawn first, so what differs is whose end of the neck lies on top; and a level or two in the edge of
+        // a highlight, by what it was clipped with.
+        assertEquals(0, ltr.differs(rtl, 0..105, over = 2) + ltr.differs(rtl, 145 until MorphStage.WIDE, over = 2))
         assertEquals(1, rtl.pieces())
     }
 
@@ -414,24 +416,30 @@ class MorphGroupTest {
     }
 
     @Test
-    fun `a neck keeps out of the words' clean zone`() {
-        fun at(grouped: Boolean) =
-            MorphStage {
-                val both = @Composable {
-                    Box(Modifier.fillMaxSize()) {
-                        Lime("a", Modifier.absoluteOffset(30.dp, 40.dp)) {
-                            Box(Modifier.fillMaxSize(), Alignment.CenterEnd) {
-                                BasicText("Шум", Modifier.padding(end = 6.dp).mutantCleanZone())
-                            }
-                        }
-                        Lime("b", Modifier.absoluteOffset(122.dp, 40.dp))
-                    }
+    fun `a neck keeps out of the words' clean zone, whichever body is drawn over the other`() {
+        val words = @Composable { side: Alignment ->
+            Box(Modifier.fillMaxSize(), side) {
+                BasicText("Шум", Modifier.padding(horizontal = 6.dp).mutantCleanZone())
+            }
+        }
+
+        fun at(
+            first: Boolean,
+            grouped: Boolean,
+        ) = MorphStage {
+            val both = @Composable {
+                Box(Modifier.fillMaxSize()) {
+                    Lime("a", Modifier.absoluteOffset(30.dp, 40.dp)) { if (first) words(Alignment.CenterEnd) }
+                    Lime("b", Modifier.absoluteOffset(122.dp, 40.dp)) { if (!first) words(Alignment.CenterStart) }
                 }
-                if (grouped) MutantMorphGroup(content = both) else both()
-            }.use { it.frames(2) }
-        val joined = at(true)
-        assertEquals(1, joined.pieces())
-        assertEquals(0, joined.differs(at(false), xs = 88..112, ys = 58..78))
+            }
+            if (grouped) MutantMorphGroup(content = both) else both()
+        }.use { it.frames(2) }
+        for ((first, xs) in listOf(true to 88..112, false to 130..154)) {
+            val joined = at(first, true)
+            assertEquals(1, joined.pieces())
+            assertEquals(0, joined.differs(at(first, false), xs = xs, ys = 58..78))
+        }
     }
 
     @Test
@@ -483,6 +491,105 @@ class MorphGroupTest {
                 assertTrue(off <= 12, "$spacing, picture $i: $off px")
             }
         }
+    }
+
+    /** B-235: a body of [state] beside another, [gap] dp apart, in a group or not; its frames after it has [then] turned. */
+    private fun beside(
+        grouped: Boolean,
+        state: BodyState,
+        then: BodyState = state,
+        from: Int = 14,
+        gap: Int = 14,
+        frames: Int = 40,
+    ): List<Shown> {
+        var now by mutableStateOf(state)
+        var at by mutableIntStateOf(from)
+        return MorphStage(MutantClock()) {
+            val both = @Composable {
+                Box(Modifier.fillMaxSize()) {
+                    Lime("a", Modifier.absoluteOffset(30.dp, 40.dp))
+                    Lime(
+                        "b",
+                        Modifier.absoluteOffset(120.dp, 40.dp).then(Modifier.offset { IntOffset(at, 0) }),
+                        state = now,
+                    )
+                }
+            }
+            if (grouped) MutantMorphGroup(content = both) else both()
+        }.use { stage ->
+            stage.frames(30)
+            now = then
+            at = gap
+            List(frames) { stage.frames(1) }
+        }
+    }
+
+    @Test
+    fun `an error joins and its red is nowhere but where it is alone`() {
+        fun Shown.red(o: Int) = (px[o] shr 16 and 255) > 120 && (px[o] shr 8 and 255) < 90 && (px[o] and 255) < 90
+        val grouped = beside(true, BodyState.Error, from = 24)
+        val alone = beside(false, BodyState.Error, from = 24)
+        assertEquals(1, grouped.last().pieces())
+        for ((i, shown) in grouped.withIndex()) {
+            assertEquals(
+                0,
+                shown.px.indices.count { shown.red(it) && !alone[i].red(it) },
+                "red of the join's own, frame $i",
+            )
+        }
+        assertTrue(
+            grouped
+                .last()
+                .px.indices
+                .count { grouped.last().red(it) } > 200,
+        )
+    }
+
+    @Test
+    fun `a neighbour that loses its slime leaves the strand's other half to draw back in time`() {
+        for (state in listOf(BodyState.Disabled, BodyState.Success)) {
+            val grouped = beside(true, BodyState.Rest, state)
+            val alone = beside(false, BodyState.Rest, state)
+            // What it has itself is at once what it has alone.
+            for (i in 0 until 40) assertEquals(0, grouped[i].differs(alone[i], xs = 150..230), "$state, frame $i")
+            val tails = (0 until 40).map { grouped[it].differs(alone[it], xs = 100..127, over = 24) }
+            assertTrue(tails[0] > 20, "$state: gone in one frame, $tails")
+            assertEquals(0, tails.drop(16).sum(), "$state: drawn back in 240 ms, $tails")
+        }
+    }
+
+    @Test
+    fun `a body's heat and its shadow stay off its neighbour`() {
+        fun at(
+            heat: Double?,
+            shadow: Color?,
+        ) = MorphStage {
+            MutantMorphGroup {
+                Box(Modifier.fillMaxSize()) {
+                    Lime("b", Modifier.absoluteOffset(126.dp, 40.dp))
+                    MutantSurface(
+                        MutantBody.Btn,
+                        "a",
+                        Modifier.absoluteOffset(30.dp, 40.dp).size(90.dp, 56.dp),
+                        fill = MutantTheme.colors.primary,
+                        heat = heat,
+                        shadow = shadow,
+                    ) {}
+                }
+            }
+        }.use { it.frames(2) }
+        val cool = at(null, null)
+        val hot = at(1.0, null)
+        val amber = hot[60, 80]
+        assertTrue(amber != cool[60, 80], "the pressed body is hot")
+        assertEquals(
+            0,
+            (130..225).sumOf { x -> (20..120).count { y -> hot[x, y] == amber } },
+            "and its neighbour is not",
+        )
+        val cast = at(null, Color.Magenta)
+        assertTrue(cast.differs(cool, xs = 30..110) > 100, "a shadow under its own body")
+        assertEquals(0, cast.differs(cool, xs = 128..225, ys = 44..90), "none on the one beside it")
     }
 
     @Test
@@ -579,13 +686,17 @@ class MorphGroupTest {
             }.use { stage ->
                 stage.frames(40)
                 slide = SlideRequest(1, 80.0)
-                List(15) { stage.frames(1) } + stage.frames(40)
+                List(19) { stage.frames(1) } + stage.frames(40)
             }
         }
         val grouped = slides(true)
         val alone = slides(false)
         // The slide takes 330 ms, twenty frames.
-        for (i in 0 until 15) assertEquals(0, grouped[i].differs(alone[i], over = 24), "frame $i on its way")
+        for (i in 0 until 19) {
+            // The neighbour's half of the strand takes 240 ms to draw back (B-235); the body itself has none at once.
+            val xs = if (i < 16) 140 until MorphStage.WIDE else 0 until MorphStage.WIDE
+            assertEquals(0, grouped[i].differs(alone[i], over = 24, xs = xs), "frame $i on its way")
+        }
         assertEquals(1, grouped.last().pieces(), "home")
     }
 

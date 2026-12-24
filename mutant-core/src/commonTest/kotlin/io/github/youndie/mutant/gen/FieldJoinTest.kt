@@ -1,7 +1,9 @@
 package io.github.youndie.mutant.gen
 
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -148,6 +150,129 @@ class FieldJoinTest {
             }
         }
     }
+
+    /** B-235: pairs at gaps where they are joined, the second drawn over the first; each with what comes of it. */
+    private fun seams(check: (JoinScene, String) -> Unit) {
+        val k = 16.0
+        for (i in 0 until 8) {
+            val (a, b) = pair(i, k, "s")
+            a.over = listOf(false, false)
+            val scene = JoinScene(listOf(a, b), k)
+            for (side in JoinScene.sides.take(5)) {
+                for (gap in listOf(3.0, 10.0, 15.0, 24.0)) {
+                    JoinScene.place(a, b, side, gap)
+                    scene.neck(1.0)
+                    check(scene, "pair $i from $side, $gap dp apart")
+                }
+            }
+        }
+    }
+
+    private fun near(
+        b: JoinBody,
+        x: Double,
+        y: Double,
+        drips: Double,
+    ): Double {
+        val el = b.g.slot
+        return hypot(max(0.0, max(b.dx - x, x - b.dx - el.w)), max(0.0, max(b.dy - y, y - b.dy - el.h - drips)))
+    }
+
+    @Test
+    fun `the later of two bodies ends at the seam and nothing shows between them`() =
+        seams { scene, at ->
+            val (a, b) = scene.bodies
+            b.over = null
+            val whole = scene.draw().outline()
+            b.over = listOf(true, false)
+            val cut = scene.draw().outline()
+            var given = 0
+            // Between the two and as far into each as a seam may lie.
+            var y = max(0.0, b.dy) - 24
+            while (y < min(a.g.slot.h, b.dy + b.g.slot.h) + 24) {
+                var x = max(0.0, b.dx) - 24
+                while (x < min(a.g.slot.w, b.dx + b.g.slot.w) + 24) {
+                    val first = cut.inside(cut.fills[0], x, y)
+                    val second = cut.inside(cut.fills[1], x, y)
+                    val was = whole.inside(whole.fills[1], x, y)
+                    // The two grids read a mosaic's steep edge up to half a dp apart: that is under the ink.
+                    if (was && !first && !second) {
+                        assertTrue(cut.lines.any { onLine(it, x, y) }, "$at: the ground shows at $x, $y")
+                    }
+                    if (was && !second) given++
+                    // The slots' drips reach further than most: a body is no nearer than its slot says by more than those.
+                    if (near(a, x, y, 0.0) + 12 <
+                        near(b, x, y, b.g.slot.over)
+                    ) {
+                        assertFalse(second, "$at: past the seam at $x, $y")
+                    }
+                    x += .5
+                }
+                y += .5
+            }
+            if (scene.neck(1.0) <= NeckPlace.TEAR * scene.k) assertTrue(given > 0, "$at: no seam")
+            assertTrue(cut.unlined() <= HALF_INK, "$at: the edge has no line")
+        }
+
+    @Test
+    fun `a thicker outline comes to its neighbour's width by the seam and goes on without a gap`() =
+        seams { scene, at ->
+            val (a, b) = scene.bodies
+            b.over = listOf(true, false)
+            a.ink = 3.0
+            b.ink = 2.0
+            scene.draw()
+            val of = scene.parts[0].outline
+            val widths = (0 until of.count).map { of.width(it) }
+            assertEquals(12, widths.max(), "$at: its own far from the neck")
+            // Torn, its half of the strand is its own.
+            if (scene.neck(1.0) <=
+                NeckPlace.TEAR * scene.k
+            ) {
+                assertEquals(8, widths.min(), "$at: the thinner at the seam")
+            }
+            val thin = scene.parts[1].outline
+            assertTrue((0 until thin.count).all { thin.width(it) == 8 }, at)
+            for (l in 1 until of.count) {
+                // A line that goes on from the last one differs from it by a step or two.
+                val s = of.starts[l]
+                if (of.isClosed(l) || of.data[s] != of.data[s - 2] || of.data[s + 1] != of.data[s - 1]) continue
+                assertTrue(abs(of.width(l) - of.width(l - 1)) == 1, "$at: a step in the outline")
+            }
+            assertTrue(scene.outline().unlined() <= HALF_INK, "$at: the edge has no line")
+        }
+
+    @Test
+    fun `the edge an error's red runs along is the body's own and a neighbour's boil does not move it`() =
+        seams { scene, at ->
+            val (a, b) = scene.bodies
+            b.over = listOf(true, false)
+
+            a.red = true
+
+            fun red(): List<Int> {
+                scene.draw()
+                return scene.parts[0].still.let { it.data.take(it.starts[it.count]) }
+            }
+            val first = red()
+            assertTrue(first.isNotEmpty(), at)
+            val own = scene.alone()
+            for (i in first.indices step 2) {
+                val x = first[i] / 10.0
+                val y = first[i + 1] / 10.0
+                assertTrue(own.lines.any { onLine(it, x, y) }, "$at: red at $x, $y, where the body alone has no edge")
+            }
+            val was = b.frame
+            b.frame = JoinScene.gen.frame(b.g, FieldCache().also { it.joinRadius = scene.k }, 9000.0)
+            assertEquals(first, red(), at)
+            b.frame = was
+        }
+
+    private fun onLine(
+        line: DoubleArray,
+        x: Double,
+        y: Double,
+    ): Boolean = (line.indices step 2).any { hypot(line[it] - x, line[it + 1] - y) < 1.0 }
 
     @Test
     fun `a strand runs whole through the mosaic at its root`() {

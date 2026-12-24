@@ -171,14 +171,12 @@ internal class NeckLife(
         return true
     }
 
-    /** Catches from nothing at [now]: one of the two was not there to be joined, and now is. */
-    fun again(
+    /** Tears at [now] whatever the gap: one of the two has no slime to be joined by. */
+    fun tear(
         now: Double,
         atOnce: Boolean,
-    ) {
-        from = 0.0
-        since = if (atOnce || !joined) Double.NEGATIVE_INFINITY else now
-    }
+        steps: (elapsed: Double, duration: Double) -> Double,
+    ): Boolean = follow(Double.POSITIVE_INFINITY, 1.0, now, atOnce, steps)
 
     /** The last change is done with, as the pause ends every transition (D7). */
     fun land() {

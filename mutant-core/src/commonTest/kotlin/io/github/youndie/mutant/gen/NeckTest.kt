@@ -94,8 +94,11 @@ class NeckTest {
         n.to(4.0, 20.0)
         n.to(4.0, 30.0, atOnce = true)
         assertEquals(1.0, n.at(30.0, pace), "a clock stopped on the way")
-        n.again(40.0, atOnce = false)
-        assertEquals(0.0, n.at(40.0, pace), "caught again from nothing")
+        assertTrue(n.tear(40.0, atOnce = false, pace), "it tears at any gap where one loses its slime")
+        assertEquals(1.0, n.at(40.0, pace))
+        val shown = n.at(80.0, pace)
+        assertTrue(n.to(4.0, 80.0))
+        assertEquals(shown, n.at(80.0, pace), 1e-12, "and catches from what is left when it is back")
     }
 
     @Test

@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -93,10 +94,11 @@ internal fun GenPath.toPath(evenOdd: Boolean = true): Path =
     }
 
 /** Smoothed lines in tenths of a dp as a Compose path, even-odd; those that are not closed stay open (B-233). */
-internal fun JoinLines.toPath(): Path =
+internal fun JoinLines.toPath(width: Int? = null): Path =
     Path().apply {
         fillType = PathFillType.EvenOdd
         for (l in 0 until count) {
+            if (width != null && width(l) != width) continue
             var i = starts[l]
             moveTo(data[i] / 10f, data[i + 1] / 10f)
             i += 2
@@ -107,6 +109,20 @@ internal fun JoinLines.toPath(): Path =
             if (isClosed(l)) close()
         }
     }
+
+/** The lines of each width by themselves, the width in dp. */
+internal fun JoinLines.byWidth(): List<Pair<Float, Path>> =
+    (0 until count).map { width(it) }.distinct().map { it / 4f to toPath(it) }
+
+/** What a joined body has besides its fill's [BodyPaths.contour] (B-235). */
+internal class JoinedInk(
+    /** Its outline, which is as thick as the thinner body's by the seam: each width, dp, and the lines of it. */
+    val outlines: List<Pair<Float, Path>>,
+    /** The edge no neighbour moves: an error's red runs there alone, so it stands still (`flash.red`). */
+    val still: Path?,
+    /** The joined shape around it, which its shadow does not fall on; null where it has none. */
+    val shape: Path?,
+)
 
 /**
  * The stage's speckle (`buildStage`, pattern `sp`): eight ink squares in a 40 dp tile, seeded by the
@@ -144,12 +160,9 @@ internal class BodyPaths(
     val contour: Path,
     val highlight: Path,
     val flowLines: Path,
-    /** What the outline runs along: the contour, or a joined body's open lines (B-233). */
-    val outline: Path = contour,
+    /** Set where a neighbour changes the body: its contour then goes on past what it is alone (B-233). */
+    val joined: JoinedInk? = null,
 ) {
-    /** Whether a neighbour changes the body: its contour then goes on past what it is alone. */
-    val joined: Boolean get() = outline !== contour
-
     companion object {
         fun of(frame: BodyFrame): BodyPaths =
             BodyPaths(frame.contour.toPath(), frame.highlight.toPath(), frame.flowLines.toPath(evenOdd = false))
@@ -208,16 +221,24 @@ internal fun DrawScope.drawBody(
     val h = el.h.toFloat()
     val over = el.over.toFloat()
     val bb = Rect(ox - 12, oy - 15, ox + w + 12, oy + h + over + 30)
-    if (BodyPart.Shadow !in skip) look.shadow?.let { translate(4f, 4f) { drawPath(paths.contour, it) } }
+    val joined = paths.joined
+    if (BodyPart.Shadow !in skip) {
+        look.shadow?.let {
+            clipOut(joined?.shape) { translate(4f, 4f) { drawPath(paths.contour, it) } }
+        }
+    }
     decor.errorOutline?.let {
         // B-232: a joined body's lines end against each other at sharp turns, which a mitre would draw out into spikes.
-        val turns = if (paths.joined) StrokeJoin.Round else StrokeJoin.Miter
-        translate(2.5f, 0f) { drawPath(paths.outline, it, style = Stroke(width = look.baseOutline, join = turns)) }
+        val turns = if (joined != null) StrokeJoin.Round else StrokeJoin.Miter
+        val along = if (joined != null) joined.still else paths.contour
+        if (along != null) {
+            translate(2.5f, 0f) { drawPath(along, it, style = Stroke(width = look.baseOutline, join = turns)) }
+        }
     }
     translate(look.slip, look.slip) {
         clipPathUnless(BodyPart.ContourClip in skip, paths.contour) {
             // B-233: a joined body goes on past the box it fills alone.
-            val filled = if (paths.joined) paths.contour.getBounds() else bb
+            val filled = if (joined != null) paths.contour.getBounds() else bb
             if (BodyPart.Fill !in skip) drawRect(look.fill, filled.topLeft, filled.size)
             pour?.let { drawPour(it, filled) }
             if (still != null && decor.runningMosaic == null) {
@@ -259,12 +280,24 @@ internal fun DrawScope.drawBody(
         }
     if (pour == null && BodyPart.Highlight !in skip) {
         clipPath(highlightClip) {
-            drawPath(paths.highlight, look.highlight)
-            translate(1.5f, 1.5f) { drawPath(paths.highlight, look.fill) }
+            // B-235: the highlight follows the joined line, and stays on its body's side of the seam.
+            clipPathUnless(joined == null, paths.contour) {
+                drawPath(paths.highlight, look.highlight)
+                translate(1.5f, 1.5f) { drawPath(paths.highlight, look.fill) }
+            }
         }
     }
     if (BodyPart.Outline !in skip) {
-        drawPath(paths.outline, look.ink, style = Stroke(width = look.outline, join = StrokeJoin.Round))
+        if (joined == null) {
+            drawPath(paths.contour, look.ink, style = Stroke(width = look.outline, join = StrokeJoin.Round))
+        } else {
+            // One width goes on where another ends: the round ends lie in each other.
+            for ((width, line) in joined.outlines) {
+                val stroke =
+                    Stroke(look.outline * width / look.baseOutline, join = StrokeJoin.Round, cap = StrokeCap.Round)
+                drawPath(line, look.ink, style = stroke)
+            }
+        }
     }
     if (pastContour &&
         BodyPart.Mosaic !in skip
@@ -411,6 +444,14 @@ private fun DrawScope.drawMosaicPastContour(
 }
 
 private fun tint(t: io.github.youndie.mutant.gen.MosaicTile): Color = if (t.black) Color.Black else Color.White
+
+/** [block] everywhere but inside [path], where there is one. */
+private inline fun DrawScope.clipOut(
+    path: Path?,
+    block: DrawScope.() -> Unit,
+) {
+    if (path == null) block() else clipPath(path, ClipOp.Difference) { block() }
+}
 
 /** [block] clipped by [path], or unclipped when [unclipped] (B-78's ablation of the clip alone). */
 private inline fun DrawScope.clipPathUnless(
