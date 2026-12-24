@@ -70,7 +70,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (23)
+## Open (22)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -81,7 +81,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-234](docs/backlog/B-234-the-joined-body-by-the-shader.md) `[ ]` | A joined body drawn by the shader | P1 | M | B-233 |
 | [B-239](docs/backlog/B-239-the-morph-in-the-sample.md) `[?]` | The morph in the sample, under a finger | P1 | S | B-233 |
 | [B-240](docs/backlog/B-240-the-morph-on-every-platform.md) `[ ]` | The morph holds the bar on every platform | P1 | M | B-216, B-234, B-236, B-237, B-239 |
-| [B-250](docs/backlog/B-250-the-keyframe-loss-heals-without-a-gap.md) `[?]` | The keyframe loss heals without a frame of empty rows | P1 | S | B-228 |
 | [B-254](docs/backlog/B-254-the-warm-up-on-windows.md) `[ ]` | The warm-up of GPU programs, measured on Windows | P1 | S | B-227 |
 | [B-256](docs/backlog/B-256-a-body-keeps-its-necks-as-it-changes.md) `[ ]` | A body keeps its necks as it becomes another | P1 | M | B-236 |
 | [B-109](docs/backlog/B-109-bodies-as-vectors-in-the-browser.md) `[ ]` | Resting bodies as vectors in the browser | P2 | S | - |
@@ -98,7 +97,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 | [B-262](docs/backlog/B-262-a-small-root-moved-in-its-window.md) `[ ]` | A window's only body, moved by its offset, draws nothing | P3 | S | B-255 |
 
-## Closed (239)
+## Closed (240)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -351,6 +350,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-246](docs/backlog/B-246-the-venom-takes-hold-over-frames.md) `[x]` - The venom takes hold and lets go over frames, not in one
 - [B-247](docs/backlog/B-247-the-menu-tunes-in.md) `[x]` - The menu tunes in and out as every other body does
 - [B-249](docs/backlog/B-249-a-body-drawn-at-the-size-it-was-built-at.md) `[x]` - In the browser a changing body is never drawn at another tick's size
+- [B-250](docs/backlog/B-250-the-keyframe-loss-heals-without-a-gap.md) `[x]` - The keyframe loss heals without a frame of empty rows
 - [B-252](docs/backlog/B-252-safari-on-an-iphone-draws-eighteen-frames-a-second.md) `[x]` - Safari on an iPhone holds the display's pace
 - [B-255](docs/backlog/B-255-moved-by-offset-a-body-stands-still.md) `[x]` - A body moved far by an offset goes on living
 - [B-258](docs/backlog/B-258-a-test-too-slow-for-the-runner.md) `[x]` - The outline tests finish well inside the runner's limit

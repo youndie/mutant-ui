@@ -26,7 +26,7 @@ at the new edge in that very frame, while the bodies, already recorded, still cu
 
 ## Iteration 1 (2026-12-24)
 
-Done on the branch `fix/b-250-the-loss-heals-without-a-gap`, not merged.
+Done, but for the question below.
 
 - The clock tells of each resting tick in the frame's callback, before anything is composed or drawn (`MutantClock.onRestTick`). The loss takes its step
   there: whether it starts, where its band stands, whether it is over. Its picture is made as the frame draws, by whoever draws first, the
