@@ -35,10 +35,11 @@ internal class NeckPlace(
     /** How far the two are out of each other: 0 where one's middle is in the other's, 1 from where their slots only touch. */
     val out: Double,
 ) {
-    /** The two halves of the strand at [life] in a group of radius [k], the first body's and the second's; null: none shows. */
+    /** The two halves of the strand at [life] in a group of radius [k] that tears at [tear], the first body's and the second's; null: none shows. */
     fun arms(
         life: Double,
         k: Double,
+        tear: Double = TEAR,
     ): Pair<NeckArm, NeckArm>? {
         val thin = THIN * k
         val hidden = thin + ARM_BLEND + ARM_CLEAR
@@ -52,7 +53,7 @@ internal class NeckPlace(
         val tip = thin + (full - thin) * thick
         val from = -hidden - (root - thin)
         // Torn apart faster than it draws back, a strand is no longer than it was when it tore.
-        val to = -hidden + (min(gap, TEAR * k) / 2 + hidden) * reached
+        val to = -hidden + (min(gap, tear * k) / 2 + hidden) * reached
         return NeckArm(ax + ux * from, ay + uy * from, ax + ux * to, ay + uy * to, root, tip, to + tip) to
             NeckArm(bx - ux * from, by - uy * from, bx - ux * to, by - uy * to, root, tip, to + tip)
     }
@@ -162,15 +163,16 @@ internal class NeckLife(
         return from * REBOUND * jsSin(PI * (p - BACK) / (1 - BACK))
     }
 
-    /** Joins or parts as [gap] says in a group of radius [k]; true if that changed anything. With [atOnce] it is done with it. */
+    /** Joins or parts as [gap] says in a group of radius [k] that tears at [tear]; true if that changed anything. With [atOnce] it is done with it. */
     fun follow(
         gap: Double,
         k: Double,
         now: Double,
         atOnce: Boolean,
         steps: (elapsed: Double, duration: Double) -> Double,
+        tear: Double = NeckPlace.TEAR,
     ): Boolean {
-        val to = if (joined) gap < NeckPlace.TEAR * k else gap < k
+        val to = if (joined) gap < tear * k else gap < k
         if (to == joined) {
             if (atOnce) land()
             return false

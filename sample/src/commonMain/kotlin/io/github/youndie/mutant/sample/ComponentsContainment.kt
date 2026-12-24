@@ -30,9 +30,8 @@ import io.github.youndie.mutant.components.MutantListItem
 import io.github.youndie.mutant.components.MutantTableCellStyle
 import io.github.youndie.mutant.components.MutantTableColumn
 import io.github.youndie.mutant.icons.MutantIcons
-import io.github.youndie.mutant.surface.MutantAppear
+import io.github.youndie.mutant.sample.morph.MorphStage
 import io.github.youndie.mutant.surface.MutantMorphGroup
-import io.github.youndie.mutant.surface.MutantMorphKey
 
 // The sections of Containment, in the catalogue's order (`SpecCatalogue.kt`); `ComponentsPage` lays them out.
 
@@ -132,7 +131,7 @@ internal fun Tables(s: SampleStrings) {
     }
 }
 
-/** B-233: one row at two gaps, joined and apart; B-236: a button that becomes a card; B-237: one that splits into four. Dragging bodies together is B-239's. */
+/** B-233: one row at two gaps, joined and apart; the rest is the stage to try it on (B-239). */
 @Composable
 internal fun Morphs(s: SampleStrings) {
     Variants(s) {
@@ -147,62 +146,6 @@ internal fun Morphs(s: SampleStrings) {
                 }
             }
         }
-        Cell("${s.record} → ${s.untitled}", BAR) {
-            var open by remember { mutableStateOf(false) }
-            // The card's room is there from the start, so nothing below it moves.
-            MutantMorphGroup(Modifier.fillMaxWidth().height(MORPH_ROOM)) {
-                Box {
-                    MutantMorphKey("record") {
-                        if (open) {
-                            MutantCard(Modifier.fillMaxWidth(), onClick = { open = false }, key = "morph/card") {
-                                MutantCardTitle(s.untitled)
-                                MutantCardSubtitle(s.sideA)
-                            }
-                        } else {
-                            MutantButton(s.record, { open = true }, key = "morph/button")
-                        }
-                    }
-                }
-            }
-        }
-        Cell("1 → 4", BAR) {
-            var split by remember { mutableStateOf(false) }
-            val four =
-                listOf(
-                    MutantIcons.Play to s.play,
-                    MutantIcons.Edit to s.rename,
-                    MutantIcons.Share to s.shareWord,
-                    MutantIcons.Delete to s.erase,
-                )
-            MutantMorphGroup(Modifier.fillMaxWidth().height(SPLIT_ROOM)) {
-                Box {
-                    MutantMorphKey("split") {
-                        MutantFab(
-                            MutantIcons.Add,
-                            s.newRecording,
-                            { split = !split },
-                            Modifier.align(Alignment.CenterStart),
-                            key = "morph/fab",
-                        )
-                    }
-                    for ((i, of) in four.withIndex()) {
-                        MutantAppear(
-                            split,
-                            Modifier.align(Alignment.CenterStart).offset(x = SPLIT_FIRST + SPLIT_STEP * i),
-                            from = "split",
-                        ) {
-                            MutantIconButton(of.first, of.second, { split = false }, key = "morph/of$i")
-                        }
-                    }
-                }
-            }
-        }
     }
+    TryIt(s) { MorphStage(s.morph, Modifier.fillMaxWidth()) }
 }
-
-private val MORPH_ROOM = 120.dp
-private val SPLIT_ROOM = 80.dp
-
-/** Where the first of the four stands, past the button's 56 dp, and how far the next is: the first stays joined to it. */
-private val SPLIT_FIRST = 64.dp
-private val SPLIT_STEP = 72.dp

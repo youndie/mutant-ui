@@ -101,6 +101,26 @@ class MorphGroupTest {
         }
     }
 
+    /** B-239: the sample's stage tries other ratios; one is asked as the bodies move, and none makes a pair flicker. */
+    @OptIn(MutantMorphTuning::class)
+    @Test
+    fun `a pair holds to the ratio it is told and no further`() {
+        for ((tear, last) in listOf(1.7 to 27, 1.3 to 20, 1.0 to 15, .5 to 15)) {
+            var gap by mutableIntStateOf(14)
+            MorphStage {
+                CompositionLocalProvider(LocalMutantMorphTear provides tear) {
+                    Pair(move = Modifier.offset { IntOffset(gap, 0) })
+                }
+            }.use { stage ->
+                stage.frames(2)
+                for (g in 14..40) {
+                    gap = g
+                    assertEquals(if (g <= last) 1 else 2, stage.frame().pieces(), "$g dp apart, told $tear")
+                }
+            }
+        }
+    }
+
     @Test
     fun `apart in a group a body draws what it draws outside one`() {
         val alone = pair(40.0, grouped = false)

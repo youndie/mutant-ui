@@ -1,5 +1,7 @@
 package io.github.youndie.mutant.sample
 
+import io.github.youndie.mutant.sample.morph.MorphWords
+
 /** The sample's two languages (research D11): it opens in English, the owner's choice; Russian is the design's own. */
 enum class SampleLanguage { English, Russian }
 
@@ -20,6 +22,7 @@ class SampleStrings(
     val themeEfir = t("On air", "Эфир")
     val themeKopiya = t("Copy", "Копия")
     val reduceMotion = t("Reduce motion", "Без движения")
+    val rightToLeft = t("Right to left", "Справа налево")
     val cleanSignal = t("Clean signal", "Чистый сигнал")
     val steppedMotion = t("Stepped motion", "Движение рывками")
     val steppedMotionTitle = t("Motion as the design steps it", "Движение, как в дизайне")
@@ -33,6 +36,7 @@ class SampleStrings(
     val pageDemo = t("Demo", "Демо")
 
     // The components' words.
+    val morph = MorphWords(language == SampleLanguage.Russian)
     val setting = t("Setting", "Настройка")
     val menuItems =
         listOf(t("TRACKING", "ТРЕКИНГ"), t("CHROMA", "ЦВЕТНОСТЬ"), t("SHARPNESS", "ЧЁТКОСТЬ"), t("RESET", "СБРОС"))

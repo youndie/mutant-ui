@@ -3,7 +3,7 @@
 # signed ad hoc, installed into a simulator and launched. Its numbers are the Mac's through the simulator, not a phone's.
 #
 #   scripts/sim-bench.sh bundle                          build the release executable and bundle it
-#   scripts/sim-bench.sh show [Demo]                     install and open the sample as a user sees it, on that page
+#   scripts/sim-bench.sh show [Demo|Morph]               install and open the sample as a user sees it, on that page
 #   scripts/sim-bench.sh run <log> [rounds] [scene-ms] [Scene,Scene]
 #                                                        install, run the frame bench, its stdout into <log>, frames.csv beside
 #   scripts/sim-bench.sh motion <log> [visits]           likewise the motion bench (B-216); read its frames.csv with
