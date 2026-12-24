@@ -46,8 +46,8 @@ class FieldJoinTest {
 
     /**
      * From 40 dp apart to 10 dp into each other. Where a neck stands, or a gap shuts, the smooth minimum itself is steep: its
-     * tips cross the last quarter dp of the gap in √(k/8), 1.4 dp at k = 16 and 1.7 at 24. Over 16 pairs, 1.3 % of the steps
-     * moved a line by more than 1 dp and the most was 2.25.
+     * tips cross the last quarter dp of the gap in √(k/8), 1.4 dp at k = 16 and 1.7 at 24. Over 16 pairs, 1.4 % of the steps
+     * moved a line by more than 1 dp and the most was 2.5.
      */
     private fun approach(
         sides: List<Pair<Int, Int>>,
@@ -163,6 +163,19 @@ class FieldJoinTest {
                 .fills[0]
                 .maxOf { p -> p.indices.step(2).maxOf { p[it] } }
         assertTrue(joined - own in 2.0..k / 4 + 3, "the fill goes ${joined - own} dp past the body's own")
+    }
+
+    @Test
+    fun `a neighbour's drop on its way past is left to the neighbour`() {
+        // All but gone, the drop is too small for the second body's own line, and the first one filled it without one.
+        val k = 16.0
+        val (a, b) = pair(11, k)
+        val scene = JoinScene(listOf(a, b), k)
+        for (gap in listOf(34.5, 35.5, 36.5)) {
+            JoinScene.place(a, b, 0 to -1, gap)
+            val bare = scene.draw().outline().unlined()
+            assertTrue(bare <= HALF_INK, "at a gap of $gap dp the edge runs $bare from its line")
+        }
     }
 
     @Test

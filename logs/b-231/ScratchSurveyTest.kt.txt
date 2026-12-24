@@ -1,0 +1,177 @@
+package io.github.youndie.mutant.gen
+
+import java.awt.BasicStroke
+import java.awt.Color
+import java.awt.RenderingHints
+import java.awt.geom.Path2D
+import java.awt.image.BufferedImage
+import kotlin.math.max
+import kotlin.test.Test
+
+class ScratchSurveyTest {
+    private class Read(
+        val steps: Int,
+        val over: List<Double>,
+        val bare: List<Double>,
+        val neck: Double,
+        val at: Double,
+    )
+
+    private fun pair(
+        i: Int,
+        k: Double,
+        set: String = "j",
+    ) = JoinScene.body(JoinScene.slots[i % 4], "$set/$i/a", k, 5000.0 + i * 700) to
+        JoinScene.body(JoinScene.slots[(i + 1 + i / 4) % 4], "$set/$i/b", k, 5000.0 + i * 700)
+
+    private fun read(
+        i: Int,
+        k: Double,
+    ): Read {
+        val (a, b) = pair(i, k)
+        val scene = JoinScene(listOf(a, b), k)
+        val over = ArrayList<Double>()
+        val bare = ArrayList<Double>()
+        var steps = 0
+        var neck = 0.0
+        var at = 0.0
+        for (side in JoinScene.sides) {
+            var last: Outline? = null
+            var gap = 40.0
+            while (gap >= -10) {
+                JoinScene.place(a, b, side, gap)
+                val o = scene.draw().outline()
+                val moved = last?.movedTo(o, 1.0) ?: 0.0
+                if (moved > 1) over += moved
+                if (++steps % 6 == 0) bare += o.unlined()
+                if (side == (1 to 0) && neck == 0.0) {
+                    neck = o.narrowest(a.g.slot.w - 3, a.g.slot.w + max(gap, 0.0) + 3, -20.0, 90.0)
+                    at = gap
+                }
+                last = o
+                gap -= .25
+            }
+        }
+        return Read(steps, over, bare, neck, at)
+    }
+
+    private fun List<Double>.q(p: Double) = sorted().let { it[((it.size - 1) * p).toInt()] }
+
+    private fun Double.r() = "%.2f".format(this)
+
+    @Test
+    fun survey() {
+        for (k in listOf(16.0, 24.0)) {
+            val all =
+                (0 until 16)
+                    .toList()
+                    .parallelStream()
+                    .map { read(it, k) }
+                    .toList()
+            val over = all.flatMap { it.over }
+            val bare = all.flatMap { it.bare }
+            val neck = all.map { it.neck }
+            println("SCRATCH k = $k, 16 pairs from 8 sides, 40 to -10 dp by 0.25: ${all.sumOf { it.steps }} steps")
+            println(
+                "SCRATCH   a line moved by more than 1 dp in ${over.size} of them, more than 1.75 in ${over.count {
+                    it > 1.75
+                }}, at most ${over.max()}",
+            )
+            println(
+                "SCRATCH   from the shape's edge to its ink: median ${bare.q(.5).r()}, p99 ${bare.q(.99).r()}, most ${bare.max().r()} dp of ${bare.size}",
+            )
+            println(
+                "SCRATCH   the neck stands at a gap of ${all.map { it.at }.q(.5)} dp at the median, ${neck.q(.5)} wide, at most ${neck.max()}",
+            )
+        }
+    }
+
+    @Test
+    fun cost() {
+        val bean =
+            java.lang.management.ManagementFactory
+                .getThreadMXBean() as com.sun.management.ThreadMXBean
+        for (n in listOf(2, 5)) {
+            val list =
+                (0 until n).map { JoinScene.body(JoinScene.slots[if (n == 2 && it == 0) 0 else 1], "c/$it", 16.0) }
+            val join = FieldJoin()
+            val out = List(n) { JoinedBody() }
+            var bytes = 0L
+            val rounds =
+                (0 until 12).map {
+                    val m0 = bean.currentThreadAllocatedBytes
+                    val t0 = System.nanoTime()
+                    for (q in 0 until 300) {
+                        var x = 0.0
+                        for (b in list) {
+                            b.dx = x
+                            x += b.g.slot.w + 9 + (q % 40) * .1
+                        }
+                        for (i in list.indices) join.join(list, i, 16.0, out[i])
+                    }
+                    bytes = (bean.currentThreadAllocatedBytes - m0) / 300
+                    (System.nanoTime() - t0) / 3e8
+                }
+            println(
+                "SCRATCH $n in a row, moving, k = 16: ${rounds.drop(4).average().r()} ms a frame, best ${rounds.min().r()}, $bytes bytes",
+            )
+        }
+        for (r in listOf(0.0, 16.0)) {
+            val g = JoinScene.gen.instance(JoinScene.slots[0], "c/0")
+            val cache = FieldCache().also { it.joinRadius = r }
+            val rounds =
+                (0 until 12).map {
+                    val t0 = System.nanoTime()
+                    for (q in 0 until 200) JoinScene.gen.frame(g, cache, q * 125.0)
+                    (System.nanoTime() - t0) / 2e8
+                }
+            println("SCRATCH a 120 x 48 body's own frame, joinRadius $r: best ${rounds.min().r()} ms")
+        }
+    }
+
+    private fun path(l: DoubleArray) =
+        Path2D.Double().also { p ->
+            p.moveTo(l[0], l[1])
+            var q = 2
+            while (q + 3 < l.size) {
+                p.quadTo(l[q], l[q + 1], l[q + 2], l[q + 3])
+                q += 4
+            }
+        }
+
+    @Test
+    fun picture() {
+        val gaps = listOf(22.0, 15.0, 13.0, 11.0, 7.0, 1.0)
+        val im = BufferedImage(1500, 1500, BufferedImage.TYPE_INT_RGB)
+        val g2 = im.createGraphics()
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        g2.color = Color(0x3a3f55)
+        g2.fillRect(0, 0, 1500, 1500)
+        for ((c, which) in listOf("j" to 0, "w" to 10, "j" to 7).withIndex()) {
+            val (a, b) = pair(which.second, 16.0, which.first)
+            val scene = JoinScene(listOf(a, b), 16.0)
+            val below = c == 2
+            for ((r, gap) in gaps.withIndex()) {
+                JoinScene.place(a, b, if (below) 0 to 1 else 1 to 0, if (below) gap + 4 else gap)
+                val o = scene.draw().outline()
+                val was = g2.transform
+                g2.setClip(c * 500, r * 250, 500, 250)
+                g2.translate(c * 500.0 + 25 - (if (c == 1) 120 else 0), r * 250.0 + 35)
+                val z = if (below) 1.6 else 2.0
+                g2.scale(z, z)
+                g2.color = Color(0xB6FF1A)
+                for (f in o.fills) {
+                    val p = Path2D.Double(Path2D.WIND_EVEN_ODD)
+                    f.forEach { p.append(path(it), false) }
+                    g2.fill(p)
+                }
+                g2.color = Color(0x05060A)
+                g2.stroke = BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+                o.lines.forEach { g2.draw(path(it)) }
+                g2.transform = was
+            }
+        }
+        val at = java.io.File("../logs/b-231/2026-12-24-joined.png")
+        javax.imageio.ImageIO.write(im, "png", at)
+    }
+}

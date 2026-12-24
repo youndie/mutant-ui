@@ -29,6 +29,10 @@ MutantMorphGroup(spacing = 16.dp) {
   clip); a member off the window (B-87); the pool (B-156); the keyframe loss, which takes the group as one body (B-48);
   a held, paused or frozen clock; right to left; a group in a group (the inner one is its own).
 - At rest a joined pair is a function of the tick and is built ahead and drawn as an image, as a body is (B-75, B-82).
+- **From [B-231](B-231-the-joined-field.md)**: a member's `FieldCache.joinRadius` is set before its frame is built and makes
+  another grid, so a body that enters a group builds its static layers again; `FieldJoin.join` answers false for a body
+  nobody changes, which then draws its own frame. Draw every fill first and every outline after: a fill goes on under its
+  neighbour's. One `FieldJoin` serves one group on one thread.
 - Rejected: joining every body of a screen by default: cards in a list would weld; a modifier on each body, which leaves
   nobody to draw what is between two.
 

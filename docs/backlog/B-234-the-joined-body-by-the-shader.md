@@ -24,7 +24,11 @@ are two reads and one smooth minimum: moving a body then changes a uniform and b
 
 - Read first: what the neck's pixels cost the GPU, five texels for one, in Chrome on the Mac and on the Pixel 6a. B-230 did
   not. If it misses the bar, the browser joins by paths.
-- The small holes between drips, which the paths drop and the shader draws, are to be the same in both.
+- The small holes between drips, which the paths drop and the shader draws, are to be the same in both. In a group they are
+  shut in the field itself ([B-231](B-231-the-joined-field.md)), so a field drawn from there has none.
+- What B-231 joins is more than two fields: the bodies without drips, the drips over them, the noise, the give of a web and
+  the mosaic's melting. The shader takes either those layers or the joined values, uploaded; the second breaks "no texture
+  between ticks". Settle it before building.
 
 - AC:
   - against the paths, a pair at eight gaps in both themes is within the body shader's own parity line, 0.5 %

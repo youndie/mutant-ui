@@ -681,7 +681,7 @@ internal fun march(
     return IsoLines(m.xs, m.ys, m.starts.copyOf(m.count + 1), fd, iso)
 }
 
-/** [march] into arrays it keeps (B-231): after the first frames of a body, or of a group, it makes nothing. */
+/** [march] into arrays it keeps (B-231): after the first frames of a body, or of a group, no array is made. */
 internal class March {
     private var edge = IntArray(0)
     private var px = FloatArray(0)
