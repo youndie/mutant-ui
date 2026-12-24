@@ -509,10 +509,26 @@ internal fun MutantSurface(
         if (at < 1) clock.frame
         return at < 1
     }
-    // B-225: a body a neighbour is joined to changes its size as before.
-    val joinedNow = remember { booleanArrayOf(false) }
-    turn.follows = { engineSize == null && !joinedNow[0] && !fitted }
+
+    // B-243: the drips of [g] were they as long as [lengths] has them at [at], at a press's heat [k], and a boil's bubbles.
+    fun dripsOf(
+        g: Instance,
+        at: Double,
+        k: Double,
+        pressedShape: Boolean,
+        lengths: List<Drip>,
+    ): List<Primitive> {
+        val gen = MutantGenerator(cassette)
+        val longer = Instance(g.slot, g.k, g.bottomRadius, g.wave, g.shape, lengths, g.seed)
+        return gen.primitives(longer, at, k > 0 || pressedShape) +
+            if (k > 0) gen.bubbles(g, at, k) else emptyList()
+    }
+
+    // Asked by the body's draw or by a neighbour's before it (B-256).
+    fun startTurn() = turn.start(clock, bodyFill, moves, boil.takeIf { heatMachine == null && heat == null })
+    turn.follows = { engineSize == null && !fitted }
     if (member != null) {
+        member.turn = turn
         member.density = densityNow
         member.over = p.overhang
         member.radius = p.radius
@@ -525,19 +541,33 @@ internal fun MutantSurface(
         member.slime = { state != BodyState.Disabled && state != BodyState.Success }
         member.joins = {
             member.slime() && tuneBodies?.hidden != true &&
-                tune?.hides(clock, tuneStill) != true && !enableTune.hides(clock, tuneStill) && !sliding() &&
-                (!turn.runs(clock) || turn.buds())
+                tune?.hides(clock, tuneStill) != true && !enableTune.hides(clock, tuneStill) && !sliding()
         }
+        member.there = { member.built() != null || turn.waits }
         member.comes = { turn.comes }
         member.shown = {
-            member.built()?.let { (g, cache, dead) ->
-                val frame = pick(g, cache).frame
-                val size = registry.surface?.takeIf { it.isAttached }?.size
-                val slot = size?.let { slotOf(densityNow, it.width.toFloat(), it.height.toFloat()) }?.first
+            val size = registry.surface?.takeIf { it.isAttached }?.size
+            val slot = size?.let { slotOf(densityNow, it.width.toFloat(), it.height.toFloat()) }?.first
+            val built = member.built()
+            if (built == null) {
+                // B-256: what it comes to is still being built: it stands as what it comes from left it.
+                slot
+                    ?.takeIf { turn.waits && turn.runs(clock) }
+                    ?.let { turn.lines(clock, null, null, null, it) { emptyList() } }
+                    ?.let { it.body to it.frame.body }
+            } else {
+                val (g, cache, dead) = built
+                startTurn()
+                val now = pick(g, cache)
                 if (slot != null && turn.buds()) {
-                    turn.budding(clock, g, frame, dead, slot).let { it.second to it.first.body }
+                    turn.budding(clock, g, now.frame, dead, slot).let { it.second to it.first.body }
+                } else if (slot != null && turn.runs(clock)) {
+                    val at = if (now.early != null) keep.ahead.takenAt else now.t
+                    turn
+                        .lines(clock, g, now.frame, dead, slot) { dripsOf(g, at, now.k, now.pressedShape, it) }
+                        .let { it.body to it.frame.body }
                 } else {
-                    g to frame
+                    g to now.frame
                 }
             }
         }
@@ -569,7 +599,7 @@ internal fun MutantSurface(
         member.next = { at ->
             val b = member.built()
             val resting = b != null && pick(b.first, b.second).resting
-            if (b == null || !resting || turn.buds() || (!b.second.settledFor(b.first) && waits)) {
+            if (b == null || !resting || turn.buds() || member.turns() || (!b.second.settledFor(b.first) && waits)) {
                 null
             } else {
                 member.frameAt(b.first, at) {
@@ -1020,10 +1050,22 @@ internal fun MutantSurface(
                     joined: BodyPaths? = null,
                 ): androidx.compose.ui.draw.DrawResult {
                     val m = moment ?: turn.moment(clock, null, null, null, slot, look)
+                    // B-256: it is joined by what it comes from until its own body is there.
+                    val held =
+                        joined ?: member?.takeIf { moment == null }?.let {
+                            it.stirred
+                            val beside = it.group.beside(it, m.body, m.frame.body)
+                            if (beside.isEmpty()) {
+                                null
+                            } else {
+                                it
+                                    .pathsWith(beside.map { b -> b.g }, beside.map { b -> b.part })
+                            }
+                        }
                     val here = m.body.slot
                     val f = m.frame
                     val paths =
-                        joined
+                        held
                             ?: BodyPaths(f.contour.toPath(), f.highlight.toPath(), f.flowLines.toPath(evenOdd = false))
                     val poured =
                         if (to == null) {
@@ -1215,7 +1257,7 @@ internal fun MutantSurface(
                     if (!stretched) turn.fits()
                 }
                 member?.bud?.ready(clock.nowMs)
-                turn.start(clock, bodyFill, moves, boil.takeIf { heatMachine == null && heat == null })
+                startTurn()
                 // Compared through a plain reference: reading the state here would make this cache depend on its own write.
                 if (drawnPlain[0] !== g) {
                     drawnPlain[0] = g
@@ -1273,14 +1315,16 @@ internal fun MutantSurface(
                 var frame = now0.frame
                 member?.stirred
                 // B-237: out of a neighbour or into it, it is joined as its picture is.
-                val bud = if (turn.buds()) turn.budding(clock, g, frame, dead, slot) else null
+                val moving = turn.runs(clock)
                 val beside =
-                    member
-                        ?.group
-                        ?.beside(member, bud?.second ?: g, bud?.first?.body ?: frame)
-                        .orEmpty()
+                    if (member == null) {
+                        emptyList()
+                    } else if (moving) {
+                        checkNotNull(member.shown()).let { (of, drawn) -> member.group.beside(member, of, drawn) }
+                    } else {
+                        member.group.beside(member, g, frame)
+                    }
                 val parts = beside.map { it.part }
-                joinedNow[0] = parts.isNotEmpty()
                 val joined =
                     when {
                         member == null || parts.isEmpty() -> null
@@ -1353,7 +1397,6 @@ internal fun MutantSurface(
                 val drawnNow = if (early != null && (joined != null || !byPathsNow)) keep.ahead.takenAt else t
                 inFrame.drawn(g, drawnNow)
                 drawnTimeProbe?.invoke(key, drawnNow, byPathsNow || (early == null && !now0.kept))
-                val moving = turn.runs(clock)
 
                 // B-225: the frame with its layers: a body alone keeps them only while it is on its way.
                 fun layers(): BodyFrame =
@@ -1377,19 +1420,14 @@ internal fun MutantSurface(
 
                 fun lookNow() = lookAt(g, frame, t, k).hotNow()
 
-                // B-243: the body's drips of now were they as long as [lengths] has them, and a boil's bubbles.
-                fun dripsOf(lengths: List<Drip>): List<Primitive> {
-                    val held = k > 0 || pressedShape
-                    val longer = Instance(g.slot, g.k, g.bottomRadius, g.wave, g.shape, lengths, g.seed)
-                    return gen.primitives(longer, drawnNow, held) +
-                        if (k > 0) gen.bubbles(g, drawnNow, k) else emptyList()
-                }
                 // B-249: one whose size its owner changes at every tick is stretched to it, its drips and its outline as they
                 // are, until that size is built: scaled, a tongue of 10 dp drawn at 34 had drips three times its own.
                 val stretchedNow = moving || (fitted && later)
                 val moment =
                     if (stretchedNow) {
-                        turn.moment(clock, g, layers(), dead, slot, lookNow(), ::dripsOf)
+                        turn.moment(clock, g, layers(), dead, slot, lookNow()) {
+                            dripsOf(g, drawnNow, k, pressedShape, it)
+                        }
                     } else {
                         null
                     }
