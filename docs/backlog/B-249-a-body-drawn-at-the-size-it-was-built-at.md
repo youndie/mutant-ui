@@ -40,10 +40,11 @@ the instance it has is drawn at that size, so the owner's scale is right for wha
   scaled.
 - **Builds are taken in turn.** A build for a new size used to take the place of one under way; where each takes longer than a tick, the
   body would have kept its first size's to the end. Now the one under way is taken, then the latest asked for.
-- **Numbers.** A dozen keys, 60 and 120 Hz, on time and three frames late, 48 takes of each. Before: past the threshold and refreshed, every key
-  failed, 24 to 45 px at worst; let go short, none in a quick pull. After: none in 144 takes. The gate's two lines are gone, and with them `Cut.browserOnly`.
+- **Numbers.** A dozen keys, 60 and 120 Hz, on time and three frames late, 48 takes of each movement. Before, every key failed in all three: by 43 px at
+  worst past the threshold, 45 let go short of it, 31 refreshed. After: nothing in 144 takes. The gate's two lines are gone, and with them `Cut.browserOnly`.
 - **The gate's pull never refreshed.** It ended at 72.6 dp of the 74 it takes. It now pulls to 82, and `PullLateBuildsTest` holds both ends.
 
-Tests: `PullLateBuildsTest` (continuity gate), `BuildsInTurnTest`. No golden moved. Not looked at in a real browser.
+Tests: `PullLateBuildsTest` (continuity gate), `FittedBodyTest`, `BuildsInTurnTest`. Ten faults put in by hand, nine caught; the tenth, a late body's
+layers not built ahead with its frame, changes no picture, only builds that frame once more. No golden moved. Not looked at in a real browser.
 
 Found on the way: [B-260](B-260-the-desktop-suite-fits-its-heap.md), [B-261](B-261-a-tongue-keeps-its-outline-between-ticks.md).
