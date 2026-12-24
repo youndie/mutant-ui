@@ -553,6 +553,29 @@ class ScreenTunesInTest {
         }
 
     @Test
+    fun `a screen changed under reduce motion does not play once motion is back`() =
+        runComposeUiTest {
+            var on by mutableStateOf(false)
+            var reduce by mutableStateOf(true)
+            val colors = MutantPalettes.Efir
+            mainClock.autoAdvance = false
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                    MutantTheme(colors = colors, reduceMotion = reduce) {
+                        Box(Modifier.testTag("screen").background(colors.background).size(360.dp, 200.dp)) {
+                            MutantScreen(on) { MutantCard(Modifier.size(200.dp, 120.dp), key = "k$on") {} }
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(1000)
+            on = true
+            assertTrue(inked(frame(), colors) > 100, "finished in the pick's frame")
+            reduce = false
+            repeat(8) { assertTrue(inked(frame(), colors) > 100, "still finished, ${it * 16} ms after motion is back") }
+        }
+
+    @Test
     fun `under reduce motion the new screen stands finished at once`() {
         for (picker in Picker.entries) {
             runComposeUiTest {
