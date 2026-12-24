@@ -33,6 +33,10 @@ are two reads and one smooth minimum: moving a body then changes a uniform and b
 - What B-231 joins is more than two fields: the bodies without drips, the drips over them, the noise, the give of a web and
   the mosaic's melting. The shader takes either those layers or the joined values, uploaded; the second breaks "no texture
   between ticks". Settle it before building.
+- From [B-235](B-235-two-looks-in-one-body.md): the later body of a pair ends at the seam, half the difference of the two distances and a
+  wave, but only where the earlier one's fill lies under it; the outline's width, the shadow's clip and the red's line are
+  each one more value at a node there, and here one more expression a pixel.
+- The reading asked for above needs the phone, so the item waits for it (2026-12-24).
 
 - AC:
   - against the paths, a pair at eight gaps in both themes is within the body shader's own parity line, 0.5 %

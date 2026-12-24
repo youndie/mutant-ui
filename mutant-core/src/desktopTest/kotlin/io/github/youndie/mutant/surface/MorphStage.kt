@@ -165,8 +165,8 @@ internal class Shown(
         }
 
     companion object {
-        /** Under half of the lime's green, which a strand between two rows of pixels gives to each. */
-        const val MOSTLY = 110
+        /** A third of the lime's green: a strand between two rows of pixels gives each half, and less where two bodies' lines meet. */
+        const val MOSTLY = 90
     }
 }
 

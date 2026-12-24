@@ -97,8 +97,13 @@ internal class MorphGroup(
     var steps = false
     private val pace = { elapsed: Double, duration: Double -> stepped(elapsed, duration, steps) }
 
+    // Bodies composed together are of one batch, which the layout after them ends.
+    private var batch = 0
+    private var open = false
+
     fun add(member: MorphMember) {
-        members += member
+        if (members.add(member)) member.batch = batch
+        open = true
     }
 
     fun remove(member: MorphMember) {
@@ -125,6 +130,10 @@ internal class MorphGroup(
      * between their slots: a pair whose clock stands, or one of which was laid out in this very frame, is what it is at once.
      */
     fun moved(member: MorphMember) {
+        if (open) {
+            open = false
+            batch++
+        }
         val clock = member.clock
         val now = clock.nowMs
         if (member.since.isNaN()) member.since = now
@@ -139,14 +148,33 @@ internal class MorphGroup(
             }
             val neck = had ?: Neck(member, NeckLife(false)).also { it.between(member, o) }
             neck.place = if (neck.first === member) member.placeOf(o, at) else o.placeOf(member, at.back())
+            if (had == null) {
+                neck.over = if (later(member, o, at)) member else o
+                neck.away = !(member.joins() && o.joins())
+            }
             val atOnce = clock.holds > 0 || (had == null && (member.since == now || o.since == now))
-            val turned = neck.life.follow(neck.place.gap, k, now, atOnce, pace)
+            val turned = !neck.away && neck.life.follow(neck.place.gap, k, now, atOnce, pace)
             if (at == member.near[o] && !turned) continue
             member.near[o] = at
             o.near[member] = at.back()
             member.stirred++
             o.stirred++
         }
+    }
+
+    /**
+     * Whether [a] is drawn after [b], which stands at [at] from it: two composed together as they were composed; one put in
+     * later as a list or a row has it, further down or along. Nothing in Compose tells it, and a `zIndex` or a body dropped
+     * into a [Box] may make it wrong: the seam then lies up to `k / 4 + 2` dp past its place, and nothing shows between them.
+     */
+    private fun later(
+        a: MorphMember,
+        b: MorphMember,
+        at: BesideAt,
+    ): Boolean {
+        if (a.batch == b.batch) return members.indexOf(a) > members.indexOf(b)
+        if (abs(at.dy) >= abs(at.dx)) return at.dy < 0
+        return if (a.rightToLeft) at.dx > 0 else at.dx < 0
     }
 
     private fun Neck.between(
@@ -172,8 +200,8 @@ internal class MorphGroup(
     }
 
     /**
-     * [member] and the bodies it may join where they stand now, itself first; none if there are none. A body that was not
-     * there to be joined, and now is, catches from nothing.
+     * [member] and the bodies it may join where they stand now, itself first; none if there are none. A body that loses its
+     * slime tears off, and its neighbour's half of the strand draws back alone (B-235); one that gets it back catches.
      */
     private fun standing(member: MorphMember): List<Standing> {
         if (member.near.isEmpty()) return emptyList()
@@ -184,28 +212,41 @@ internal class MorphGroup(
             val neck = member.necks[o] ?: continue
             // Asked again: a clip may have come between them since the layout.
             val at = member.besides(o, held = true)
-            if (at == null || !there || !o.joins()) {
-                neck.away = true
-                continue
-            }
-            if (neck.away) {
-                neck.away = false
-                neck.life.again(member.clock.nowMs, member.clock.holds > 0)
-            }
-            if (o.built() == null) continue
+            settle(neck, there && at != null && o.joins())
+            if (neck.away || at == null || o.built() == null) continue
             all += o
             places += at
         }
-        if (all.size == 1) return emptyList()
-        return all.mapIndexed { i, m ->
-            Standing(
-                m,
-                places[i],
-                m.necks.flatMap { (o, neck) ->
-                    if (!neck.away && o.joins()) neck.armOf(m, lifeOf(neck), k) else emptyList()
-                },
-                all.map { o -> m.necks[o]?.let { lifeOf(it) } ?: 0.0 },
-            )
+        if (!there) return emptyList()
+        val standing =
+            all.mapIndexed { i, m ->
+                Standing(
+                    m,
+                    places[i],
+                    m.necks.flatMap { (o, neck) ->
+                        // A neck of a neighbour's own with a third body.
+                        if (m !== member && o !== member) settle(neck, o.joins())
+                        neck.armOf(m, lifeOf(neck), k)
+                    },
+                    all.map { o -> m.necks[o]?.let { lifeOf(it) } ?: 0.0 },
+                    all.map { o -> m.necks[o]?.over === m },
+                )
+            }
+        return if (standing.size == 1 && standing[0].arms.isEmpty()) emptyList() else standing
+    }
+
+    /** Tears [neck] when its two are no longer [both] there to be joined, and lets it catch again when they are. */
+    private fun settle(
+        neck: Neck,
+        both: Boolean,
+    ) {
+        if (neck.away == !both) return
+        neck.away = !both
+        val clock = neck.first.clock
+        if (both) {
+            neck.life.follow(neck.place.gap, k, clock.nowMs, clock.holds > 0, pace)
+        } else {
+            neck.life.tear(clock.nowMs, clock.holds > 0, pace)
         }
     }
 
@@ -266,6 +307,9 @@ internal class Neck(
 ) {
     lateinit var place: NeckPlace
 
+    /** The one of the two drawn over the other (B-235). */
+    lateinit var over: MorphMember
+
     /** One of the two was not there to be joined when they last drew. */
     var away = false
 
@@ -286,11 +330,12 @@ private class Standing(
     val at: BesideAt,
     val arms: List<NeckArm>,
     val pulls: List<Double>,
+    val over: List<Boolean>,
 ) {
     fun part(
         frame: BodyFrame,
         density: Float,
-    ) = JoinPart(frame, at.dx / density, at.dy / density, arms, pulls)
+    ) = JoinPart(frame, at.dx / density, at.dy / density, arms, pulls, over, of.ink, of.casts, of.red)
 }
 
 /** A body at a draw, itself or one beside it: its instance, its frame and place. */
@@ -320,6 +365,10 @@ internal data class JoinPart(
     val dy: Double,
     val arms: List<NeckArm>,
     val pulls: List<Double>,
+    val over: List<Boolean>,
+    val ink: Double,
+    val casts: Boolean,
+    val red: Boolean,
 )
 
 /** The frame a body is drawn from at one moment, and how it was come by (`MutantSurface`). */
@@ -353,6 +402,15 @@ internal class MorphMember(
     /** The drips' reach under the slot and the radius of its corners, dp. */
     var over = 0.0
     var radius = 0.0
+
+    /** What it was composed together with, and whether its layout runs from right to left. */
+    var batch = 0
+    var rightToLeft = false
+
+    /** Its outline's width, dp, and whether it has a shadow (B-235). */
+    var ink = 0.0
+    var casts = false
+    var red = false
 
     /** The theme's reduce motion. */
     var instant = false
@@ -537,12 +595,19 @@ internal fun joinedPaths(
     of: List<Instance>,
     parts: List<JoinPart>,
 ): BodyPaths? {
-    val bodies = parts.mapIndexed { i, p -> JoinBody(of[i], p.frame, p.dx, p.dy, p.arms, p.pulls) }
+    val bodies =
+        parts.mapIndexed { i, p ->
+            JoinBody(of[i], p.frame, p.dx, p.dy, p.arms, p.pulls, p.over, p.ink, p.casts, p.red)
+        }
     if (!join.join(bodies, 0, k, out)) return null
     return BodyPaths(
         out.fill.toPath(),
         out.highlight.toPath(),
         parts[0].frame.flowLines.toPath(evenOdd = false),
-        out.outline.toPath(),
+        JoinedInk(
+            out.outline.byWidth(),
+            if (parts[0].red) out.still.toPath() else null,
+            if (parts[0].casts) out.shape.toPath() else null,
+        ),
     )
 }

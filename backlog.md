@@ -70,7 +70,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (29)
+## Open (28)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -80,7 +80,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-225](docs/backlog/B-225-a-body-whose-size-moves.md) `[ ]` | A body whose size changes on every frame keeps its shape | P1 | M | B-236 |
 | [B-226](docs/backlog/B-226-a-screens-first-visit.md) `[ ]` | A screen composed for the first time holds the bar | P1 | M | B-219 |
 | [B-234](docs/backlog/B-234-the-joined-body-by-the-shader.md) `[ ]` | A joined body drawn by the shader | P1 | M | B-233 |
-| [B-235](docs/backlog/B-235-two-looks-in-one-body.md) `[ ]` | Two fills, two states, one body | P1 | M | B-233 |
 | [B-236](docs/backlog/B-236-one-body-becomes-another.md) `[ ]` | One body becomes another | P1 | L | B-231 |
 | [B-237](docs/backlog/B-237-bodies-bud-and-return.md) `[ ]` | A new body buds from its neighbour and returns into it | P1 | M | B-232 |
 | [B-239](docs/backlog/B-239-the-morph-in-the-sample.md) `[ ]` | The morph in the sample, under a finger | P1 | S | B-233 |
@@ -104,7 +103,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-253](docs/backlog/B-253-the-gate-passes-by-its-seeds.md) `[ ]` | The continuity gate does not pass or fail by a body's seed | P2 | S | B-228 |
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 
-## Closed (226)
+## Closed (227)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -358,5 +357,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-231](docs/backlog/B-231-the-joined-field.md) `[x]` - The generator joins fields
 - [B-232](docs/backlog/B-232-the-life-of-a-neck.md) `[x]` - A neck catches, holds, tears and draws back
 - [B-233](docs/backlog/B-233-mutant-morph-group.md) `[x]` - MutantMorphGroup: the bodies inside flow into each other
+- [B-235](docs/backlog/B-235-two-looks-in-one-body.md) `[x]` - Two fills, two states, one body
 
 <!-- END INDEX -->
