@@ -325,16 +325,6 @@ internal val movements: List<Movement> =
             pace = 2 * MORPH_WAY / SLIDE,
             tall = 200,
         ) { on -> Joined(on) },
-        // B-232: from 14 dp apart, one over the other 14, past where they tear, and back past where they catch.
-        Movement(
-            "neck torn and caught",
-            null,
-            listOf("MutantMorphGroup"),
-            700,
-            // The fastest a strand's tip draws back, 40 dp a life over 168 ms and most of it by halfway, and the way itself.
-            pace = 2 * NECK_WAY / SLIDE + NECK_TIP,
-            tall = 200,
-        ) { on -> Joined(!on, 14, NECK_WAY) },
         Movement(
             "segmented venom",
             Gesture.Venom,
@@ -663,6 +653,17 @@ internal val movements: List<Movement> =
                 }
             }
         },
+        // B-232: from 14 dp apart, one over the other 14, past where they tear, and back past where they catch. The last of the
+        // list, so that no body of another movement takes a new seed from its place (B-253).
+        Movement(
+            "neck torn and caught",
+            null,
+            listOf("MutantMorphGroup"),
+            700,
+            // The fastest a strand's tip draws back, 40 dp a life over 168 ms and most of it by halfway, and the way itself.
+            pace = 2 * NECK_WAY / SLIDE + NECK_TIP,
+            tall = 200,
+        ) { on -> Joined(!on, 14, NECK_WAY) },
     )
 
 private val channels =
