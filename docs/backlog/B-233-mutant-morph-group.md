@@ -80,6 +80,9 @@ Chrome are [B-240](B-240-the-morph-on-every-platform.md)'s.
 slide or a clean frame that does not part, a neck over the words, an image too small or of another join. Three more survived at
 first and were code nothing needed; it went.
 
+**Not measured**: whether Chrome links a GPU program inside a join (B-227). No gesture of the motion bench has a group yet;
+[B-240](B-240-the-morph-on-every-platform.md) adds them and reads it.
+
 **Left to the items after it**: a neck stands at up to 8 dp wide in one frame ([B-232](B-232-the-life-of-a-neck.md)); two
 fills meet where the later body's side ends, by the drawing's order, and each keeps its own highlight and shadow
 ([B-235](B-235-two-looks-in-one-body.md)).
