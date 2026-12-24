@@ -149,7 +149,7 @@ internal fun PullToRefreshBody(
 
     /** A pull has begun, or goes on: what hangs is a tongue from here, grown out of the pill if that was there (B-248). */
     fun take(from: Float) {
-        if (!holding && glide.pulled(clock.nowMs, from, stillNow)) pulls++
+        if (!holding) glide.pulled(clock.nowMs, from, stillNow)
         holding = true
     }
 
@@ -301,7 +301,7 @@ internal fun PullToRefreshBody(
             body.place(0, line + g)
             top?.let {
                 val x = (width - it.width) / 2
-                it.place(x, hang.top(line, g, density))
+                it.place(x, hang.hung().top(line, g, density))
             }
             rule?.place(0, 0)
         }
@@ -343,6 +343,26 @@ internal data class Hung(
             lerp(lerp(SHORT_W, LONG_W, long), pillW, pill) * scale,
             lerp(lerp(SHORT_H, longH, long), PILL_H.toFloat(), pill) * scale,
         )
+
+    /** How much of the tongue's word shows over a move: it goes in the first half of the way to the pill. */
+    val tongueWord: Float get() = word * (1f - 2 * pill).coerceIn(0f, 1f)
+
+    /** How much of the pill's word shows: it comes in the second half, and goes in the first 40 % of the way back up. */
+    val pillWord: Float get() = (2 * pill - 1f).coerceIn(0f, 1f) * (1f - (1f - whole) / .4f).coerceIn(0f, 1f)
+
+    /** Where it hangs, px from the top, under a [line] px thick with the content [g] px under it. */
+    fun top(
+        line: Int,
+        g: Int,
+        density: Float,
+    ): Int {
+        // The tongue hangs 2 dp up into the line.
+        val hang = line - (HANG * density).roundToInt()
+        // The pill stands in the middle of the gap, and going back up it stays there as it shrinks, to meet the line as both
+        // end; between the two the body goes from where the tongue hangs.
+        val middle = line + (g - (PILL_H * whole * density).roundToInt()) / 2
+        return lerp(hang.toFloat(), middle.toFloat(), pill).roundToInt()
+    }
 
     /** On the way to [to], whose share of it is [f]. */
     fun toward(
@@ -431,21 +451,6 @@ private class PullHang(
                 }
             }
         return built.value
-    }
-
-    /** Where it hangs, px from the top, under a [line] px thick with the content [g] px under it. */
-    fun top(
-        line: Int,
-        g: Int,
-        density: Float,
-    ): Int {
-        // The tongue hangs 2 dp up into the line.
-        val hang = line - (HANG * density).roundToInt()
-        val now = hung()
-        // The pill stands in the middle of the gap, and going back up it stays there as it shrinks, to meet the line as both
-        // end; between the two the body goes from where the tongue hangs.
-        val middle = line + (g - (PILL_H * now.whole * density).roundToInt()) / 2
-        return lerp(hang.toFloat(), middle.toFloat(), now.pill).roundToInt()
     }
 }
 
@@ -645,10 +650,8 @@ private fun PillWords(
     doneLabel: String,
     hidden: Boolean,
 ) {
-    val out = { hang.hung().let { it.word * (1f - 2 * it.pill).coerceIn(0f, 1f) } }
-    val into = {
-        hang.hung().let { (2 * it.pill - 1f).coerceIn(0f, 1f) * (1f - (1f - it.whole) / .4f).coerceIn(0f, 1f) }
-    }
+    val out = { hang.hung().tongueWord }
+    val into = { hang.hung().pillWord }
     Box(
         Modifier.layout { m, _ ->
             val size = hang.hung().size(pillW, longH)
@@ -842,19 +845,18 @@ internal class PullGlide(
         }
     }
 
-    /** A finger has taken the content at [gap]: the pill, if any of it shows, turns into the tongue it pulls. True if so. */
+    /** A finger has taken the content at [gap]: the pill, if any of it shows, turns into the tongue it pulls. */
     fun pulled(
         now: Double,
         gap: Float,
         still: Boolean,
-    ): Boolean {
-        if (doneAt.isNaN() && !riding) return false
+    ) {
+        if (doneAt.isNaN() && !riding) return
         val shown = hung(now, gap, still)
         doneAt = Double.NaN
         riding = false
         // Long gone up into the line, it leaves nothing to grow the tongue from.
         if (shown.whole > LEAST_SCALE) turn(shown, now)
-        return true
     }
 
     private fun turn(
