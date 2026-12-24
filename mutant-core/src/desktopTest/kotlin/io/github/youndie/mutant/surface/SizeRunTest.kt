@@ -25,6 +25,7 @@ import io.github.youndie.mutant.theme.MutantTheme
 import io.github.youndie.mutant.tokens.MutantBody
 import kotlinx.coroutines.runBlocking
 import kotlin.math.abs
+import kotlin.math.min
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -346,23 +347,36 @@ class SizeRunTest {
         state = BodyState.Rest
     }
 
+    /** B-256: given at once and dragged; its neighbour lies under it. */
     @Test
-    fun `joined to a neighbour it changes its size as it did`() {
-        wide = 100
-        drawn.clear()
-        stage {
-            MutantMorphGroup {
-                Box(Modifier.fillMaxSize()) {
-                    Body()
-                    Lime("beside", Modifier.absolutePadding(left = 20.dp, top = 40.dp + tall.dp + 4.dp), 90)
+    fun `joined to a neighbour its size runs and the neck holds`() {
+        // Over the words, whose square the side passes under.
+        fun Shown.side() = (0 until MorphStage.WIDE).last { x -> lime(x, 40 + 14) }
+        for (dragged in listOf(false, true)) {
+            wide = 100
+            drawn.clear()
+            stage {
+                MutantMorphGroup {
+                    Box(Modifier.fillMaxSize()) {
+                        Body()
+                        Lime("beside", Modifier.absolutePadding(left = 20.dp, top = 40.dp + tall.dp + 4.dp), 90)
+                    }
                 }
+            }.use { s ->
+                s.frames(12)
+                var last = s.frame().side()
+                for (i in 1..50) {
+                    wide = if (dragged) min(160, 100 + 3 * i) else 160
+                    val now = s.frame()
+                    assertEquals(1, now.pieces(), "frame $i, dragged $dragged")
+                    assertTrue(
+                        now.side() - last in -4..12,
+                        "frame $i goes from $last to ${now.side()}, dragged $dragged",
+                    )
+                    last = now.side()
+                }
+                assertTrue(20 + 160 - last in -3..6, "it ends at $last")
             }
-        }.use { s ->
-            s.frames(12)
-            wide = 160
-            val now = s.frames(1)
-            assertTrue(20 + 160 - now.right() in -3..6, "${now.right()}")
-            assertEquals(1, now.pieces())
         }
     }
 

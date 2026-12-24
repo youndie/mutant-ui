@@ -793,6 +793,78 @@ internal val movements: List<Movement> =
             LaunchedEffect(Unit) { focus.requestFocus() }
             MutantSlider(v, { v = it }, Modifier.width(288.dp).focusRequester(focus))
         },
+        // B-256: joined to a neighbour, a body that becomes another, one that goes out of its reach, and one that takes another
+        // size or wear keep their necks.
+        Movement(
+            "a joined button takes a longer word",
+            null,
+            listOf("MutantMorphGroup", "MutantMorphKey"),
+            500,
+            pace = 2 * WORD_WAY / SLIDE,
+        ) { on ->
+            MutantMorphGroup {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    MutantIconButton(MutantIcons.Home, null, {})
+                    MutantMorphKey("word") { MutantButton(if (on) "Стереть всё сразу" else "Да", {}) }
+                }
+            }
+        },
+        Movement(
+            "a joined button becomes a card out of reach",
+            null,
+            listOf("MutantMorphGroup", "MutantMorphKey"),
+            700,
+            pace = 2 * KEY_WAY / SLIDE + KEY_POUR + NECK_TIP,
+            tall = 240,
+        ) { on ->
+            MutantMorphGroup(Modifier.fillMaxWidth().height(200.dp)) {
+                Box {
+                    MutantIconButton(MutantIcons.Home, null, {})
+                    MutantMorphKey("note") {
+                        if (on) {
+                            MutantCard(Modifier.absoluteOffset(130.dp, 80.dp).size(140.dp, 100.dp)) {
+                                MutantCardTitle("№3")
+                            }
+                        } else {
+                            MutantFab(MutantIcons.Search, null, {}, Modifier.absoluteOffset(54.dp))
+                        }
+                    }
+                }
+            }
+        },
+        Movement(
+            "a joined card's width is animated",
+            null,
+            listOf("MutantMorphGroup"),
+            700,
+            pace = 2 * WIDE_WAY / SLIDE,
+            boil = CORNER,
+            tall = 240,
+        ) { on ->
+            val way = way(on)
+            MutantMorphGroup {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    MutantIconButton(MutantIcons.Home, null, {})
+                    MutantCard(Modifier.width((WIDE_LEAST + WIDE_WAY * way()).dp), key = "wide") {
+                        MutantCardTitle("№3")
+                    }
+                }
+            }
+        },
+        Movement(
+            "a joined card is focused",
+            null,
+            listOf("MutantMorphGroup"),
+            300,
+            pace = .0,
+        ) { on ->
+            MutantMorphGroup {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    MutantIconButton(MutantIcons.Home, null, {})
+                    MutantSurface(MutantBody.Card, "focus", Modifier.size(200.dp, 60.dp), focused = on) {}
+                }
+            }
+        },
     )
 
 private val channels =

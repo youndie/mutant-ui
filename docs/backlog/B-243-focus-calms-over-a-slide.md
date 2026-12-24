@@ -52,8 +52,8 @@ same mosaic; the drips' lengths, the wobble, the flow lines and the speckle diff
 - **At both ends** the picture is to the pixel that of a body that never moved. No golden moved.
 - **With another size at once**, as a field that grows while it is focused, both go; the drips then by B-236's rule if the first size was
   still on its way.
-- **In one frame, as before**: under reduce motion, on a clock that stands, under `steppedMotion`, for a body with no slime, and for one
-  joined to a neighbour, whose neck it would drop ([B-256](B-256-a-body-keeps-its-necks-as-it-changes.md)).
+- **In one frame, as before**: under reduce motion, on a clock that stands, under `steppedMotion`, for a body with no slime, and, until
+  it kept its neck, for one joined to a neighbour ([B-256](B-256-a-body-keeps-its-necks-as-it-changes.md)).
 
 Not looked at on a phone or in a real browser; the browser's way of drawing is held on the desktop.
 

@@ -1,7 +1,7 @@
 ---
 id: B-256
 title: "A body keeps its necks as it becomes another"
-status: open
+status: done
 priority: P1
 size: M
 stage: stage-8-morph
@@ -35,5 +35,37 @@ cut in the very group whose bodies are to flow.
   - one that becomes a card out of reach tears by [B-232](B-232-the-life-of-a-neck.md)'s rule
   - so does a joined body without a key whose size is dragged
   - all are in the continuity gate with no cut
-- Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/gen/Morph.kt`,
+- Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/MorphTurn.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/MutantMorphGroup.kt`
+
+## Result (2026-12-24)
+
+- **A body on its way is joined by its picture of now**: its box, corners, outline and shadow on their way, not its slot. The body and each
+  neighbour draw one set of lines a frame (`MorphTurn.lines`), made by whichever draws first, on the grid with a neck's margin only
+  while somebody is near.
+- **A neck goes over with the key.** The body that leaves hands its necks to the one that takes its key, each with its life, its place and
+  which of the two lies over. Where both of a pair change in one frame, each finds the other by its key.
+- **It tears and catches where the picture does**, by B-232's rule, not where the slots do.
+- **In the browser** the old body, which stands until the new one is built, stays joined.
+- **A joined body's size and wear run** as anybody's (B-225, B-243). In one frame, as before: under reduce motion, on a clock that stands.
+- **A body on its way gives no buds**: one that appears beside it tunes in.
+- No number is new, and no golden moved.
+- **The continuity gate** has four movements more, with no cut: a joined button takes a longer word, one becomes a card out of reach, a
+  joined card's width is animated, a joined card is focused. On the code before this item the gate is red on the longer word (a 51 px
+  leap in the first frame) and on the width; the other two pass on it too, and only keep watch.
+- **Found by the full gate, and mended**: the group read in its placement what it wrote there, and so placed itself again without end while a
+  body was on its way, frame or none. A running clock hid it; the sample's test of the Morph scene, which waits for idle, hung.
+  `MorphKeyTest` holds it.
+- **Tests**: `MorphKeyTest` (one piece at every frame, both ways, turned at four moments, on both looks; a strand drawn out past the reach goes
+  over; the first frame of a change moves nothing of the pair; it catches and tears on its way), `SizeRunTest`, `MorphBudTest`. Of 13 mutants by
+  hand 10 were killed. Three change next to nothing a test reads: the lines made twice a frame and the image built ahead on the way (cost
+  alone), and a neighbour that does not start the turn (at most the first frame of one turned back).
+
+What it leaves:
+
+- A neighbour that the layout itself moves, as the next one in a row when this one grows, still goes to its place in one frame, and its neck
+  with it: [B-263](B-263-a-neighbour-the-layout-moves.md).
+- The gate threw once from inside Compose as it closed a scene, on the commit before that was mended; not seen since, and not explained:
+  [B-264](B-264-a-scene-closed-in-the-gate-threw.md).
+- The cost of a frame is not measured, and neither a phone nor a real browser has shown it
+  ([B-240](B-240-the-morph-on-every-platform.md)).

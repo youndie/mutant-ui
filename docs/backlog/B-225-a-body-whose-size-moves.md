@@ -59,8 +59,8 @@ The curve, the 330 ms and the tick are the kit's; the 50 ms, the 4 dp and the cu
 - **No golden moved.** Layers are kept only while a body is on its way, so one at rest is built as before; the first frame of a
   way is a warm frame more.
 - **As before** ([D17](../research/research-architecture.md)): under reduce motion or a clock that stands; for a body its owner
-  slides; for one joined to a neighbour, which would drop its neck
-  ([B-256](B-256-a-body-keeps-its-necks-as-it-changes.md)); and for a change that is not of size alone.
+  slides; for one joined to a neighbour, until
+  [B-256](B-256-a-body-keeps-its-necks-as-it-changes.md); and for a change that is not of size alone.
 - The pulled tongue keeps its own way, stretched by its box between its ticks: its corners change with its size, so to a body it is
   not a change of size alone.
 

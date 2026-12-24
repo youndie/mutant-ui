@@ -70,7 +70,7 @@ The numbers and choices the design does not state (D15):
 What it leaves:
 
 - A size that changes goes over only under a key. Without one it is D17's cut until [B-225](B-225-a-body-whose-size-moves.md).
-- A body joined to a neighbour drops its neck as it starts and takes one up when it is home:
+- A body joined to a neighbour dropped its neck as it started and took one up when it was home, until
   [B-256](B-256-a-body-keeps-its-necks-as-it-changes.md).
 - A sheet's or a dialog's window is another root, and a group does not reach into it. "Button to sheet" is held for the
   shapes, 120 by 48 to 390 by 420 dp; the window is [B-238](B-238-components-that-morph.md)'s sixth.

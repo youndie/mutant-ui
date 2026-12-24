@@ -110,7 +110,11 @@ internal class MorphFrom(
     /** Its speckle, and, where it hung whole in its own slot, whose drips it had and how long they were (B-243). */
     val speckle: Speckle,
     val drips: MorphDrips?,
-)
+) {
+    /** The body of the group that showed it, and what held it to its neighbours: a neck is of the key (B-256). */
+    var of: MorphMember? = null
+    var necks: Map<MorphMember, Neck> = emptyMap()
+}
 
 /** The drips a body showed: [g]'s, as long as [lengths] has them. */
 internal class MorphDrips(
@@ -128,6 +132,18 @@ internal class MorphDrips(
         return dripsBetween(lengths, to.drips, e)?.let { MorphDrips(to, it) }
     }
 }
+
+/** The lines of one moment of a run, and what stands still on them: what a neighbour joins (B-256). */
+internal class MorphLines(
+    val frame: MorphFrame,
+    val body: Instance,
+    val dead: DeadPixels?,
+    val speckle: Speckle?,
+    val drips: MorphDrips?,
+    /** What it comes from, while its shape runs, and how far it has come. */
+    val from: MorphFrom?,
+    val e: Double,
+)
 
 /** One moment of a run: the lines, the still layers in their places, the look, and how far it is. */
 internal class MorphMoment(
@@ -265,6 +281,10 @@ internal class MorphTurn(
     private var way: Triple<MorphFrame, Instance, DeadPixels?>? = null
     private var wayOf: List<Any?> = emptyList()
 
+    // B-256: the same of a body on its way from another or from its own size.
+    private var lines: MorphLines? = null
+    private var linesOf: List<Any?> = emptyList()
+
     /** The body stands: reduce motion, a clock that does, no slime. What it is on its way from is forgotten. */
     private var stands = false
     private var steps = false
@@ -272,7 +292,7 @@ internal class MorphTurn(
     /** The body does not go out of a neighbour or into it: as [stands], but one in a host that still tunes may be about to. */
     private var stays = false
 
-    /** Whether a change of the body's own size is run: not where a neighbour holds it. */
+    /** Whether a change of the body's own size is run. */
     var follows: () -> Boolean = { true }
 
     fun hold(
@@ -290,7 +310,10 @@ internal class MorphTurn(
         // B-243: another wear is gone over to as another size is, without a tick's rest; stepped, it is one frame.
         val worn = !this.wear.isNaN() && this.wear != wear
         this.wear = wear
-        if (worn && !this.stands && !steps && shown != null && follows()) stretches = true
+        if (worn && !this.stands && !steps && shown != null && follows()) {
+            stretches = true
+            member?.let { it.group.turns(it) }
+        }
     }
 
     /** It is where it is laid out, with an instance of its own. */
@@ -310,6 +333,37 @@ internal class MorphTurn(
 
     private fun leaps(now: Double) = across.runs(now, steps) || down.runs(now, steps)
 
+    /** Whether it is on its way from another body or its own size; asked outside a draw, it asks for no frame. */
+    fun turns(now: Double): Boolean = !stands && (stretches || shapeRuns(now) || leaps(now))
+
+    /** The picture's box now, by the corner of a slot of [w] by [h] dp: left, top, width and height. */
+    fun box(
+        now: Double,
+        w: Double,
+        h: Double,
+    ): DoubleArray =
+        doubleArrayOf(
+            across.nearNow(now, steps),
+            down.nearNow(now, steps),
+            max(LEAST, w + across.moreNow(now, steps)),
+            max(LEAST, h + down.moreNow(now, steps)),
+        )
+
+    /** What was [was] in what it comes from and is [own] at home, now. */
+    fun between(
+        now: Double,
+        own: Double,
+        was: (MorphFrom) -> Double,
+    ): Double {
+        val f = from
+        if (stands || f == null) return own
+        val left = 1 - progress(now, since)
+        return own + (was(f) - own) * left * left
+    }
+
+    /** Whether it still casts the shadow of what it comes from. */
+    fun casts(now: Double): Boolean = !stands && shapeRuns(now) && from?.look?.shadow != null
+
     /** Whether a frame is to keep its layers; read outside a draw, it asks for nothing. */
     var layered = false
         private set
@@ -317,7 +371,7 @@ internal class MorphTurn(
     /** Whether the body is on its way; its reader then hears of the next frame. */
     fun runs(clock: MutantClock): Boolean {
         val now = clock.nowMs
-        layered = buds() || (!stands && (stretches || shapeRuns(now) || leaps(now)))
+        layered = buds() || turns(now)
         if (layered) clock.frame
         return layered
     }
@@ -388,6 +442,7 @@ internal class MorphTurn(
         if (had == null && key != null && here != null) {
             from = member.group.take(key, now)?.takeIf { !stands }
             foreign = from != null
+            from?.let { member.group.inherit(member, it) }
         }
         place = here
         val f = from
@@ -396,6 +451,7 @@ internal class MorphTurn(
             down.stand(((f.place.y - here.y) / density).toDouble(), f.shape.h - at.size.height / density)
         }
         if (had != null && had != at.size && !waits) resized(had, at, now, density)
+        if (member != null && turns(now)) member.group.turns(member)
         root = at.positionInRoot()
     }
 
@@ -466,7 +522,11 @@ internal class MorphTurn(
     /** Leaves what it last showed to the body that takes its key in this frame. */
     fun leave(now: Double) {
         val was = shown ?: return
-        if (key != null && place != null && !stands) member?.group?.leave(key, was(now))
+        if (key == null || place == null || stands || member == null) return
+        val from = was(now)
+        from.of = member
+        from.necks = LinkedHashMap(member.necks)
+        member.group.leave(key, from)
     }
 
     /** Starts the run where what it comes to is there, and gives the new body the old one's fill and heat. */
@@ -506,13 +566,61 @@ internal class MorphTurn(
             val (drawn, body, spots) = budding(clock, g, frame, dead, slot)
             return MorphMoment(drawn, body, spots, to)
         }
-        field.joinRadius = 0.0
+        val l = lines(clock, g, frame, dead, slot, dripsOf)
+        val f = l.from ?: return MorphMoment(l.frame, l.body, l.dead, to, drips = l.drips)
+        if (g != null) {
+            val look = lookBetween(f.look, to, l.e)
+            return MorphMoment(l.frame, l.body, l.dead, look, speckle = l.speckle, drips = l.drips)
+        }
+        val bands = f.under.bands.map { it.path(l.body) to it.color }
+        val whole = Path().apply { addRect(Rect(Offset(-FAR, -FAR), Offset(FAR, FAR))) }
+        return MorphMoment(
+            l.frame,
+            l.body,
+            l.dead,
+            f.look.filled(f.under.base),
+            if (bands.isEmpty()) null else BodyPour(whole, f.under.base, bands),
+            l.speckle,
+        )
+    }
+
+    /** The lines of [moment]. The body and each neighbour that joins it draw the same ones: who asks first has them made. */
+    fun lines(
+        clock: MutantClock,
+        g: Instance?,
+        frame: BodyFrame?,
+        dead: DeadPixels?,
+        slot: Slot,
+        dripsOf: (List<Drip>) -> List<Primitive>,
+    ): MorphLines {
+        val now = clock.nowMs
+        val radius = member?.takeIf { it.near.isNotEmpty() }?.group?.k ?: 0.0
+        val box = box(now, slot.w, slot.h)
+        val of = listOf(now, g, frame, from, since, radius, slot.ox, slot.oy, box.toList(), slot.textZone.toList())
+        lines?.takeIf { linesOf == of }?.let { return it }
+        field.joinRadius = radius
+        return made(clock, g, frame, dead, slot, box, dripsOf).also {
+            lines = it
+            linesOf = of
+        }
+    }
+
+    private fun made(
+        clock: MutantClock,
+        g: Instance?,
+        frame: BodyFrame?,
+        dead: DeadPixels?,
+        slot: Slot,
+        box: DoubleArray,
+        dripsOf: (List<Drip>) -> List<Primitive>,
+    ): MorphLines {
+        val now = clock.nowMs
         if (g == null) waited = true
         val f = from?.takeIf { g == null || shapeRuns(now) }
-        val x = slot.ox + across.nearNow(now, steps)
-        val y = slot.oy + down.nearNow(now, steps)
-        val w = max(LEAST, slot.w + across.moreNow(now, steps))
-        val h = max(LEAST, slot.h + down.moreNow(now, steps))
+        val x = slot.ox + box[0]
+        val y = slot.oy + box[1]
+        val w = box[2]
+        val h = box[3]
         val z = slot.textZone
         val zone = if (z[2] <= 0) null else doubleArrayOf(slot.ox + z[0], slot.oy + z[1], z[2], z[3])
         val shape = if (g == null || frame == null) null else MorphShape.of(g, frame)
@@ -521,7 +629,7 @@ internal class MorphTurn(
             val drawn = field.draw(shape, null, x, y, w, h, 0.0, 0.0, zone)
             val (body, spots) = MorphStill(shape, checkNotNull(g), dead).of(drawn, wordsIn(slot, x, y))
             val whole = MorphDrips(g, g.drips).takeIf { g.slot.w == w && g.slot.h == h }
-            return MorphMoment(drawn, body, spots, to, drips = whole)
+            return MorphLines(drawn, body, spots, null, whole, null, 1.0)
         }
         val p = if (g == null) 0.0 else progress(now, since)
         val e = 1 - (1 - p) * (1 - p)
@@ -534,20 +642,8 @@ internal class MorphTurn(
         val drawn = field.draw(f.shape, shape, x, y, w, h, p, e, if (foreign) null else zone, wears)
         val still = if (past && g != null) MorphStill(shape, g, dead) else f.still
         val (body, spots) = still.of(drawn, if (foreign) null else wordsIn(slot, x, y))
-        val look = if (g != null) lookBetween(f.look, to, e) else f.look
-        val speckle = f.speckle.takeIf { !past }
         val hung = drips?.takeIf { g?.slot?.w == w && g.slot.h == h }
-        if (g != null) return MorphMoment(drawn, body, spots, look, speckle = speckle, drips = hung)
-        val bands = f.under.bands.map { it.path(body) to it.color }
-        val whole = Path().apply { addRect(Rect(Offset(-FAR, -FAR), Offset(FAR, FAR))) }
-        return MorphMoment(
-            drawn,
-            body,
-            spots,
-            look.filled(f.under.base),
-            if (bands.isEmpty()) null else BodyPour(whole, f.under.base, bands),
-            speckle,
-        )
+        return MorphLines(drawn, body, spots, f.speckle.takeIf { !past }, hung, f, e)
     }
 
     /** [slot] with its words' zones by the picture's corner, at ([x], [y]). */

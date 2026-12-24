@@ -70,7 +70,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (22)
+## Open (23)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -82,7 +82,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-239](docs/backlog/B-239-the-morph-in-the-sample.md) `[?]` | The morph in the sample, under a finger | P1 | S | B-233 |
 | [B-240](docs/backlog/B-240-the-morph-on-every-platform.md) `[ ]` | The morph holds the bar on every platform | P1 | M | B-216, B-234, B-236, B-237, B-239 |
 | [B-254](docs/backlog/B-254-the-warm-up-on-windows.md) `[ ]` | The warm-up of GPU programs, measured on Windows | P1 | S | B-227 |
-| [B-256](docs/backlog/B-256-a-body-keeps-its-necks-as-it-changes.md) `[ ]` | A body keeps its necks as it becomes another | P1 | M | B-236 |
 | [B-109](docs/backlog/B-109-bodies-as-vectors-in-the-browser.md) `[ ]` | Resting bodies as vectors in the browser | P2 | S | - |
 | [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P2 | M | - |
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
@@ -94,10 +93,12 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-257](docs/backlog/B-257-a-moving-size-under-the-pause.md) `[ ]` | Under reduce motion a moving size does not redraw the body anew | P2 | S | B-225 |
 | [B-260](docs/backlog/B-260-the-desktop-suite-fits-its-heap.md) `[ ]` | The desktop suite keeps nothing from one test to the next | P2 | M | - |
 | [B-261](docs/backlog/B-261-a-tongue-keeps-its-outline-between-ticks.md) `[ ]` | A pulled tongue keeps its outline and its drips between ticks | P2 | S | - |
+| [B-263](docs/backlog/B-263-a-neighbour-the-layout-moves.md) `[ ]` | A neighbour the layout moves goes to its place in one frame | P2 | M | B-256 |
+| [B-264](docs/backlog/B-264-a-scene-closed-in-the-gate-threw.md) `[ ]` | Closing a filmed scene threw once from inside Compose | P2 | S | - |
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 | [B-262](docs/backlog/B-262-a-small-root-moved-in-its-window.md) `[ ]` | A window's only body, moved by its offset, draws nothing | P3 | S | B-255 |
 
-## Closed (240)
+## Closed (241)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -365,5 +366,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-235](docs/backlog/B-235-two-looks-in-one-body.md) `[x]` - Two fills, two states, one body
 - [B-236](docs/backlog/B-236-one-body-becomes-another.md) `[x]` - One body becomes another
 - [B-237](docs/backlog/B-237-bodies-bud-and-return.md) `[x]` - A new body buds from its neighbour and returns into it
+- [B-256](docs/backlog/B-256-a-body-keeps-its-necks-as-it-changes.md) `[x]` - A body keeps its necks as it becomes another
 
 <!-- END INDEX -->

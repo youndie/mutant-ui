@@ -9,12 +9,18 @@ import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.MutantClock
 import io.github.youndie.mutant.components.MutantChip
@@ -326,8 +332,9 @@ class MorphKeyTest {
         }
     }
 
+    /** B-232's rule, by the picture: it catches where that comes into reach, and tears where that leaves it. */
     @Test
-    fun `on its way it joins no neighbour and at home it does`() {
+    fun `it catches on its way and tears on its way back`() {
         on = false
         stage {
             Lime("beside", Modifier.absoluteOffset(60.dp, 176.dp), 200, 40)
@@ -335,9 +342,149 @@ class MorphKeyTest {
         }.use { s ->
             s.frames(8)
             on = true
-            s.frames(16)
-            assertEquals(2, s.frame().pieces())
-            assertEquals(1, s.frames(40).pieces())
+            val there = List(40) { s.frame().pieces() }
+            assertEquals(2, there.first())
+            val caught = there.indexOf(1)
+            assertTrue(caught in 5..25 && there.drop(caught).all { it == 1 }, "$there")
+            on = false
+            val back = List(50) { s.frame().pieces() }
+            assertEquals(1, back.first())
+            val torn = back.indexOf(2)
+            assertTrue(torn in 1..15 && back.drop(torn).all { it == 2 }, "$back")
+        }
+    }
+
+    /** Two 4 dp apart, the second 70 dp wide or, once [on], 130. With [both] the first goes on from another too. */
+    @Composable
+    private fun Beside(both: Boolean) {
+        MutantMorphKey("first") {
+            val at = Modifier.absoluteOffset(20.dp, 60.dp)
+            if (both && on) Lime("other", at, 90) else Lime("beside", at, 90)
+        }
+        MutantMorphKey("second") {
+            val at = Modifier.absoluteOffset(114.dp, 60.dp)
+            if (on) Lime("wide", at, 130) else Lime("small", at, 70)
+        }
+    }
+
+    /** B-256: a neck is of the key, so it neither tears nor catches when one body becomes another. */
+    @Test
+    fun `it keeps its neck as it becomes another, and its neighbour's too`() {
+        for (browser in listOf(false, true)) {
+            for (both in listOf(false, true)) {
+                for (turnedAt in listOf(1, 7, 14, 40)) {
+                    on = false
+                    stage(MorphLook(browser)) { Beside(both) }.use { s ->
+                        assertEquals(1, s.frames(30).pieces())
+                        on = true
+                        repeat(turnedAt) {
+                            if (browser) Thread.sleep(10)
+                            assertEquals(1, s.frame().pieces(), "frame $it, both $both, browser $browser")
+                        }
+                        on = false
+                        repeat(40) {
+                            if (browser) Thread.sleep(10)
+                            assertEquals(1, s.frame().pieces(), "$it back from $turnedAt, both $both, browser $browser")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Between two frames it asks for no draw: a group that woke itself hung every test that waits for idle. */
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `on its way it is idle between two frames`() {
+        on = false
+        var draws = 0
+        runDesktopComposeUiTest(MorphStage.WIDE, MorphStage.TALL) {
+            mainClock.autoAdvance = false
+            setContent {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(1f),
+                    // A hang cannot be interrupted, a throw can be read.
+                    LocalMutantFrameProbe provides { _, _, _ -> check(++draws < MOST_DRAWS) { "it draws for ever" } },
+                ) {
+                    MutantTheme { MutantMorphGroup { Beside(both = false) } }
+                }
+            }
+            mainClock.advanceTimeBy(300)
+            on = true
+            repeat(12) {
+                mainClock.advanceTimeByFrame()
+                draws = 0
+                waitForIdle()
+            }
+        }
+    }
+
+    /** Drawn out past where a pair catches, a strand holds a body that has come in this frame only if it was the old one's. */
+    @Test
+    fun `a strand drawn out goes over to the next body`() {
+        for (both in listOf(false, true)) {
+            for (gap in listOf(20, 23)) {
+                on = false
+                var apart by mutableIntStateOf(4)
+                stage {
+                    MutantMorphKey("first") {
+                        val at = Modifier.absoluteOffset(20.dp, 60.dp)
+                        if (both && on) Lime("other", at, 90) else Lime("beside", at, 90)
+                    }
+                    MutantMorphKey("second") {
+                        val at = Modifier.absoluteOffset((110 + apart).dp, 60.dp)
+                        if (on) Lime("wide", at, 130) else Lime("small", at, 70)
+                    }
+                }.use { s ->
+                    s.frames(20)
+                    for (g in 5..gap) {
+                        apart = g
+                        s.frame()
+                    }
+                    assertEquals(1, s.frames(20).pieces(), "$gap dp apart")
+                    on = true
+                    repeat(40) { assertEquals(1, s.frame().pieces(), "frame $it, $gap dp apart, both $both") }
+                }
+            }
+        }
+    }
+
+    /** The body that leaves and the one that comes differ in all a neck is made by: outline, corners, shadow, fill, drawn first. */
+    @Test
+    fun `in the frame it becomes another nothing of the pair changes`() {
+        val dark = Color(0xFF24304C)
+        val was = MutantBody.Btn.profile.with(radius = 26.0, outline = 6.0)
+        for ((x, y) in listOf(116 to 60, 106 to 112)) {
+            for (first in listOf(false, true)) {
+                on = false
+                val beside = @Composable {
+                    val at = Modifier.absoluteOffset(20.dp, 60.dp).size(90.dp, 56.dp)
+                    MutantSurface(MutantBody.Btn, "beside", at, fill = dark) {}
+                }
+                stage {
+                    if (!first) beside()
+                    MutantMorphKey("k") {
+                        val at = Modifier.absoluteOffset(x.dp, y.dp).size(80.dp, 56.dp)
+                        val lime = MutantTheme.colors.primary
+                        if (on) {
+                            MutantSurface(MutantBody.Btn, "next", at, fill = lime) {}
+                        } else {
+                            MutantSurface(MutantBody.Btn, "was", at, fill = lime, shadow = Color.Black, profile = was) {
+                            }
+                        }
+                    }
+                    if (first) beside()
+                }.use { s ->
+                    s.frames(20)
+                    // Just past a tick, so that the two frames are of one.
+                    val tick = s.clock.restTimeMs()
+                    while (s.clock.restTimeMs() == tick) s.frame()
+                    val before = s.frame()
+                    on = true
+                    val changed = s.frame().differs(before, over = 24)
+                    assertTrue(changed <= 8, "$changed px, at $x, $y, the neighbour drawn last: $first")
+                }
+            }
         }
     }
 
@@ -371,5 +518,10 @@ class MorphKeyTest {
     @Test
     fun `a chip stands in a group`() {
         stage { MutantChip("Шум", true, {}) }.use { assertTrue(it.frames(3).box().isNotEmpty()) }
+    }
+
+    private companion object {
+        /** Between the few that a frame's end asks for and those of a loop. */
+        const val MOST_DRAWS = 200
     }
 }
