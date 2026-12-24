@@ -1,7 +1,7 @@
 ---
 id: B-248
 title: "Refreshing again while the pill stands grows the tongue out of it"
-status: open
+status: wip
 priority: P2
 size: S
 stage: stage-7-smooth
