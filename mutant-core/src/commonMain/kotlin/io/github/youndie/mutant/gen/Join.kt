@@ -606,13 +606,7 @@ internal class FieldJoin {
             for (i in 0 until n) at(f, i).let { o -> kw[i] = (between(wide, f.nx, o, gu, gv) * 4).roundToInt() }
             even(n)
             inked(out.outline, n, ends(f, n, side))
-        }
-        if (body.red) {
-            // Along the body's own line and not the joined one, whose points shift with the neighbour's.
-            march.lines(f, f.values, 0.0)
-            for (l in 0 until march.count) {
-                val n = thin(l, OUTLINE_STEP)
-                if (n < 3) continue
+            if (body.red) {
                 kw.fill(0, 0, n)
                 inked(out.still, n, ends(f, n, stir))
             }

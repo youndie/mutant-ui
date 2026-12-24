@@ -68,6 +68,7 @@ The numbers the design does not state (D15), all in `gen/Join.kt`:
   as written. Held instead: no red shows where the body alone has none, on any of 40 frames of a catch, and at rest the red
   line is the same to the tenth of a dp whatever the neighbour's boil.
 
-Tests: `FieldJoinTest` (the seam, the width, the red), `MorphGroupTest` (error, lost slime, heat and shadow, both clean zones),
+Tests: `FieldJoinTest` (the seam, the width, the red), `MorphGroupTest` (error, lost slime, no fill, heat or shadow on
+the other, the ink's width in pixels, a body put into a row later, both clean zones),
 `NeckTest` (a tear at any gap), and "a joined button loses its signal" in the continuity gate, with B-181's own cuts and no other.
 In the browser a pair is still drawn by paths ([B-234](B-234-the-joined-body-by-the-shader.md)); on a phone it is not looked at.

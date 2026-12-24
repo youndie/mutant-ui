@@ -1,6 +1,7 @@
 package io.github.youndie.mutant.surface
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +37,9 @@ import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.MutantClock
 import io.github.youndie.mutant.theme.MutantTheme
 import io.github.youndie.mutant.tokens.MutantBody
+import io.github.youndie.mutant.tokens.MutantPalettes
 import kotlinx.coroutines.runBlocking
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -590,6 +594,99 @@ class MorphGroupTest {
         val cast = at(null, Color.Magenta)
         assertTrue(cast.differs(cool, xs = 30..110) > 100, "a shadow under its own body")
         assertEquals(0, cast.differs(cool, xs = 128..225, ys = 44..90), "none on the one beside it")
+    }
+
+    @Test
+    fun `no body shows its neighbour's fill`() {
+        fun at(
+            first: Color?,
+            second: Color?,
+        ) = MorphStage {
+            MutantMorphGroup {
+                Box(Modifier.fillMaxSize()) {
+                    for ((name, x, fill) in listOf(Triple("a", 30, first), Triple("b", 126, second))) {
+                        MutantSurface(
+                            MutantBody.Btn,
+                            name,
+                            Modifier.absoluteOffset(x.dp, 40.dp).size(90.dp, 56.dp),
+                            fill = fill ?: MutantTheme.colors.primary,
+                        ) {}
+                    }
+                }
+            }
+        }.use { it.frames(2) }
+        val lime = at(null, null)
+        assertEquals(0, lime.differs(at(null, Color.Magenta), xs = 0..118), "the later one's on the earlier")
+        assertEquals(
+            0,
+            lime.differs(at(Color.Magenta, null), xs = 129 until MorphStage.WIDE),
+            "the earlier one's on the later",
+        )
+    }
+
+    @Test
+    fun `a neck is inked as thick as the thinner of its two`() {
+        fun ink(second: MutantBody): Double {
+            val shown =
+                MorphStage {
+                    MutantTheme(MutantPalettes.Kopiya) {
+                        Box(Modifier.fillMaxSize().background(MutantTheme.colors.background)) {
+                            MutantMorphGroup(spacing = 32.dp) {
+                                Lime("a", Modifier.absoluteOffset(30.dp, 40.dp))
+                                MutantSurface(
+                                    second,
+                                    "b",
+                                    Modifier.absoluteOffset(144.dp, 40.dp).size(90.dp, 56.dp),
+                                    fill = MutantTheme.colors.primary,
+                                ) {}
+                            }
+                        }
+                    }
+                }.use { it.frames(2) }
+
+            // The strand's upper line where it lies level: its ink added up over a column, and the least of the columns.
+            fun lime(
+                x: Int,
+                y: Int,
+            ) = (shown[x, y] shr 8 and 255) > 200 && (shown[x, y] and 255) < 120
+            return (124..140).minOf { x ->
+                val top = (20..110).first { y -> lime(x, y) }
+                (top - 6..top).sumOf { y -> 1 - min(1.0, (shown[x, y] shr 8 and 255) / 230.0) }
+            }
+        }
+        val same = ink(MutantBody.Btn)
+        val thinner = ink(MutantBody.Box)
+        assertTrue(same in 2.6..3.4, "3 dp between two buttons: $same")
+        assertTrue(thinner in 1.6..2.4, "2 dp beside a checkbox: $thinner")
+    }
+
+    @Test
+    fun `a body put in later is drawn where the layout has it`() {
+        for (direction in LayoutDirection.entries) {
+            var shown by mutableStateOf(listOf("b"))
+
+            fun row(of: () -> List<String>) =
+                MorphStage {
+                    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                        MutantMorphGroup(Modifier.padding(30.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                for (name in of()) key(name) { Lime(name) }
+                            }
+                        }
+                    }
+                }
+            for (later in listOf("a", "c")) {
+                shown = listOf("b")
+                val both = if (later == "a") listOf("a", "b") else listOf("b", "c")
+                val grown =
+                    row { shown }.use { stage ->
+                        stage.frames(2)
+                        shown = both
+                        stage.frames(3)
+                    }
+                assertEquals(0, grown.differs(row { both }.use { it.frames(3) }), "$later put in, $direction")
+            }
+        }
     }
 
     @Test
