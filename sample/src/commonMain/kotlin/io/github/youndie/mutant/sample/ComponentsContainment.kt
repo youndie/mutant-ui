@@ -1,5 +1,7 @@
 package io.github.youndie.mutant.sample
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -10,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.components.MutantBadge
+import io.github.youndie.mutant.components.MutantButton
 import io.github.youndie.mutant.components.MutantCard
 import io.github.youndie.mutant.components.MutantCardSubtitle
 import io.github.youndie.mutant.components.MutantCardTitle
@@ -17,10 +20,12 @@ import io.github.youndie.mutant.components.MutantCarousel
 import io.github.youndie.mutant.components.MutantCarouselItem
 import io.github.youndie.mutant.components.MutantDataTable
 import io.github.youndie.mutant.components.MutantDivider
+import io.github.youndie.mutant.components.MutantIconButton
 import io.github.youndie.mutant.components.MutantListItem
 import io.github.youndie.mutant.components.MutantTableCellStyle
 import io.github.youndie.mutant.components.MutantTableColumn
 import io.github.youndie.mutant.icons.MutantIcons
+import io.github.youndie.mutant.surface.MutantMorphGroup
 
 // The sections of Containment, in the catalogue's order (`SpecCatalogue.kt`); `ComponentsPage` lays them out.
 
@@ -116,6 +121,24 @@ internal fun Tables(s: SampleStrings) {
                 selected,
                 { i, on -> selected = if (on) selected + i else selected - i },
             )
+        }
+    }
+}
+
+/** B-233: one row at two gaps, joined and apart; dragging bodies into each other is B-239's. */
+@Composable
+internal fun Morphs(s: SampleStrings) {
+    Variants(s) {
+        for (gap in listOf(4, 16)) {
+            Cell("$gap dp", BAR) {
+                MutantMorphGroup {
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap.dp)) {
+                        MutantIconButton(MutantIcons.Play, s.play, {}, key = "morph/$gap/play")
+                        MutantButton(s.record, {}, key = "morph/$gap/record")
+                        MutantButton(s.reset, {}, key = "morph/$gap/reset")
+                    }
+                }
+            }
         }
     }
 }

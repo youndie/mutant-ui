@@ -50,7 +50,7 @@ MutantMorphGroup(spacing = 16.dp) {
 `MutantMorphGroup(modifier, spacing = 16.dp) { … }`. The bodies in it that come near grow a neck and are one body with one
 outline; apart they are what they were. Side by side a neck stands from a gap of 10 to 15 dp
 at a spacing of 16 dp and 18 to 24 at 32 (twelve pairs each); one over the other from 12 to 24 and 17 to 24, a drip that
-reaches the lower body counted. Each case of the list above has its test in `MorphGroupTest`, the layout, semantics and presses in
+reaches the lower body counted. The Components page shows a row at 4 and at 16 dp. Each case of the list above has its test in `MorphGroupTest`, the layout, semantics and presses in
 `MorphGroupLayoutTest`; bringing two pairs together and apart is in the continuity gate with no `Cut`.
 
 **The decision changed: the bodies draw, the group only tells them of each other.** Each body draws its own side of the joined

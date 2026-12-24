@@ -202,6 +202,14 @@ internal enum class SpecId(
         "Rows of records, each one selectable.",
         "Строки записей, каждая выбирается.",
     ),
+    Morph(
+        SpecGroup.Containment,
+        listOf("MutantMorphGroup"),
+        "Morph group",
+        "Сросшиеся тела",
+        "Bodies that flow into each other where they come near.",
+        "Тела, которые срастаются, когда сближаются.",
+    ),
     TopAppBar(
         SpecGroup.Navigation,
         listOf("MutantTopAppBar", "MutantIcon"),

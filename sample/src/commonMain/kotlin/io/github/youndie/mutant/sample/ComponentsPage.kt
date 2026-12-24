@@ -361,6 +361,7 @@ private fun SpecBody(
         SpecId.TimePicker -> TimePickers(s)
         SpecId.Table -> Tables(s)
         SpecId.Carousel -> Carousels(s)
+        SpecId.Morph -> Morphs(s)
         SpecId.Theme -> Themes(s)
         SpecId.Icons -> IconsSpec(s)
         SpecId.Patterns -> Patterns(s)

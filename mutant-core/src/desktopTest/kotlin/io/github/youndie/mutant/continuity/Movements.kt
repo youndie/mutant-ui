@@ -513,7 +513,9 @@ internal val movements: List<Movement> =
             },
         ) { _ ->
             var refreshing by remember { mutableStateOf(false) }
-            MutantPullToRefresh(refreshing, { refreshing = true }) { Tapes() }
+            // A key of its own: by its place in this file, its shape would change with every movement added before it, and
+            // [swollen] is as far as this shape goes, not every one (B-249).
+            MutantPullToRefresh(refreshing, { refreshing = true }, key = "pull/6") { Tapes() }
         },
         Movement(
             "refreshed",
