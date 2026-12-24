@@ -54,8 +54,10 @@ internal fun MutantGenerator.frame(
     /** B-110: false leaves the outline and highlight empty, for a body a shader draws from the field; not the flow lines (B-131). */
     paths: Boolean = true,
     pressHeat: Double = heat,
+    /** B-225: the field keeps its [FieldLayers] whatever its cache was made for, on the same grid. */
+    layers: Boolean = false,
 ): BodyFrame {
-    val steps = frameSteps(g, cache, t, heat, pressed, steadyWebs, grow, paths, pressHeat)
+    val steps = frameSteps(g, cache, t, heat, pressed, steadyWebs, grow, paths, pressHeat, layers)
     var done = false
     while (!done) done = steps.columns(Int.MAX_VALUE)
     return steps.frame()
@@ -72,6 +74,7 @@ internal fun MutantGenerator.frameSteps(
     grow: Boolean = true,
     paths: Boolean = true,
     pressHeat: Double = heat,
+    layers: Boolean = false,
 ): FrameSteps {
     val el = g.slot
     val hot = heat > 0 || pressed
@@ -80,7 +83,8 @@ internal fun MutantGenerator.frameSteps(
     val boil = boil0 * (1 + 2 * heat) + .6 * heat
     val prims = primitives(g, t, pressHeat > 0 || pressed)
     if (pressHeat > 0) prims += bubbles(g, t, pressHeat)
-    val field = FieldSteps(g, cache, prims, t, REST_ROUGH * el.calm, boilPhase, boil, heat, boil0, steadyWebs, grow)
+    val field =
+        FieldSteps(g, cache, prims, t, REST_ROUGH * el.calm, boilPhase, boil, heat, boil0, steadyWebs, grow, layers)
     return FrameSteps(this, g, t, prims, field, boilPhase, boil, steadyWebs, paths)
 }
 

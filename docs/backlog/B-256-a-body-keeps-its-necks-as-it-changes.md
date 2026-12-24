@@ -21,12 +21,15 @@ cut in the very group whose bodies are to flow.
   a grid as wide as a joined body's, and the group joins with that frame. The pair's life goes on through the change of body:
   a neck is of the key, not of the surface, so it neither tears nor catches when one becomes the other. It tears where the
   shape itself leaves the reach.
+- Since [B-225](B-225-a-body-whose-size-moves.md) a body whose own size changes runs too, but not one that is joined at that moment: it
+  still changes in one frame, to keep its neck. With this item it runs as well.
 - Rejected: letting the neck draw back over 240 ms as from a body that lost its slime: it is no cut, but two bodies that
   stand together before and after would part and catch in between.
 
 - AC:
   - a button joined to its neighbour becomes a wider one and stays joined at every frame, both ways and turned half-way
   - one that becomes a card out of reach tears by [B-232](B-232-the-life-of-a-neck.md)'s rule
-  - both are in the continuity gate with no cut
+  - so does a joined body without a key whose size is dragged
+  - all are in the continuity gate with no cut
 - Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/gen/Morph.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/MutantMorphGroup.kt`

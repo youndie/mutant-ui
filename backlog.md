@@ -77,7 +77,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-219](docs/backlog/B-219-the-baseline-on-every-platform.md) `[ ]` | The motion baseline on every platform | P0 | M | B-216, B-217, B-218 |
 | [B-151](docs/backlog/B-151-a-real-screen-under-a-finger.md) `[~]` | A real screen under a finger: tabs and scroll on the phone | P1 | L | - |
 | [B-223](docs/backlog/B-223-a-hot-and-a-pouring-body-by-the-shader.md) `[ ]` | A pressed, pouring, sliding or hovered body stays on the shader | P1 | L | B-219 |
-| [B-225](docs/backlog/B-225-a-body-whose-size-moves.md) `[ ]` | A body whose size changes on every frame keeps its shape | P1 | M | B-236 |
 | [B-226](docs/backlog/B-226-a-screens-first-visit.md) `[ ]` | A screen composed for the first time holds the bar | P1 | M | B-219 |
 | [B-234](docs/backlog/B-234-the-joined-body-by-the-shader.md) `[ ]` | A joined body drawn by the shader | P1 | M | B-233 |
 | [B-237](docs/backlog/B-237-bodies-bud-and-return.md) `[ ]` | A new body buds from its neighbour and returns into it | P1 | M | B-232 |
@@ -101,9 +100,10 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-248](docs/backlog/B-248-refreshing-again-under-the-pill.md) `[ ]` | Refreshing again while the pill stands grows the tongue out of it | P2 | S | B-228 |
 | [B-251](docs/backlog/B-251-a-new-instance-does-not-step-back.md) `[ ]` | In the browser a body's next instance does not step back a tick | P2 | S | B-228 |
 | [B-253](docs/backlog/B-253-the-gate-passes-by-its-seeds.md) `[ ]` | The continuity gate does not pass or fail by a body's seed | P2 | S | B-228 |
+| [B-257](docs/backlog/B-257-a-moving-size-under-the-pause.md) `[ ]` | Under reduce motion a moving size does not redraw the body anew | P2 | S | B-225 |
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 
-## Closed (228)
+## Closed (229)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -344,6 +344,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-220](docs/backlog/B-220-a-release-shows-the-picture-before-the-press.md) `[x]` - In the browser, a released body steps back to its picture from before the press
 - [B-221](docs/backlog/B-221-a-long-frame-does-not-eat-a-motion.md) `[x]` - A long frame does not eat a motion
 - [B-222](docs/backlog/B-222-moves-without-recomposition.md) `[x]` - A moving sheet, drawer, dialog, snackbar and slider do not recompose
+- [B-225](docs/backlog/B-225-a-body-whose-size-moves.md) `[x]` - A body whose size changes on every frame keeps its shape
 - [B-227](docs/backlog/B-227-gpu-programs-before-the-gesture.md) `[x]` - GPU programs compile before the gesture that needs them
 - [B-228](docs/backlog/B-228-the-continuity-gate.md) `[x]` - A gate that fails when anything drawn jumps, flicks or comes from nowhere
 - [B-229](docs/backlog/B-229-which-steps-of-the-design-stay.md) `[x]` - Which of the design's own steps and cuts stay

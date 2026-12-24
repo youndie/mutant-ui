@@ -1,0 +1,566 @@
+package io.github.youndie.mutant.surface
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.IntSize
+import io.github.youndie.mutant.clock.MutantClock
+import io.github.youndie.mutant.gen.BodyFrame
+import io.github.youndie.mutant.gen.DeadPixel
+import io.github.youndie.mutant.gen.DeadPixels
+import io.github.youndie.mutant.gen.FieldMorph
+import io.github.youndie.mutant.gen.Instance
+import io.github.youndie.mutant.gen.MorphFrame
+import io.github.youndie.mutant.gen.MorphShape
+import io.github.youndie.mutant.gen.MosaicTile
+import io.github.youndie.mutant.gen.Slot
+import io.github.youndie.mutant.gen.Stretched
+import io.github.youndie.mutant.tokens.MutantMotion
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sign
+
+/** The layers of a body that do not move with its outline: they go with their side, whole. */
+internal class MorphStill(
+    private val shape: MorphShape,
+    private val g: Instance,
+    private val dead: DeadPixels?,
+) {
+    /** These in the slot of [f], as a body [drawBody] draws, and its dead pixels. [words] has the words' zone of now. */
+    fun of(
+        f: MorphFrame,
+        words: Slot? = null,
+    ): Pair<Instance, DeadPixels?> {
+        val el = g.slot
+        val now = words ?: el
+        val slot =
+            Slot(
+                f.x,
+                f.y,
+                f.w,
+                f.h,
+                f.r,
+                f.over,
+                el.dripShare,
+                el.wobble,
+                el.round,
+                el.calm,
+                el.dead,
+                el.marks,
+                el.edge,
+                now.textZone,
+                now.cleanZone,
+            )
+        val x = f.x - el.ox
+        val y = f.y - el.oy
+        val side = g.mosaicSide
+        val (dx, dy) = if (side == null) 0.0 to 0.0 else Stretched(shape, f.w, f.h).shift(side, g.mosaic, f.w, f.h)
+
+        fun List<MosaicTile>.put() =
+            map { MosaicTile(it.x + x + dx, it.y + y + dy, it.size, it.black, it.opacity, it.row) }
+        val body = Instance(slot, g.k, g.bottomRadius, g.wave, g.shape, g.drips, g.seed)
+        body.mosaicSide = side
+        body.mosaic =
+            g.mosaic.map {
+                io.github.youndie.mutant.gen
+                    .Block(it.x + dx, it.y + dy, it.size)
+            }
+        body.mosaicTiles = g.mosaicTiles.put()
+        body.spillTiles = g.spillTiles.put()
+        // The dirty corner is at the right, at the top or the bottom.
+        val foot = (g.deadZone?.get(1) ?: 0.0) > 0
+        body.deadZone = g.deadZone?.let { doubleArrayOf(f.w, if (foot) f.h else 0.0, it[2]) }
+        val cx = x + f.w - el.w
+        val cy = y + if (foot) f.h - el.h else 0.0
+        return body to
+            dead?.let { d ->
+                DeadPixels(
+                    d.pixels.map { DeadPixel(it.x + cx, it.y + cy, it.size, it.color) },
+                    d.lineX1 + cx,
+                    d.lineX2 + cx,
+                    d.lineY + cy,
+                )
+            }
+    }
+}
+
+/** What a body showed at one moment, for another to go on from. */
+internal class MorphFrom(
+    val shape: MorphShape,
+    val still: MorphStill,
+    val look: BodyLook,
+    /** Its fill at rest, and the picture of the fill it showed. */
+    val fill: Color,
+    val under: MutantPourUnder,
+    val pouring: Boolean,
+    val boil: HeatMachine,
+    /** Where the slot it showed stood in the group, px. */
+    val place: Offset,
+    /** When it left, and, where it was running itself, when it last drew. */
+    val left: Double,
+    val ran: Double?,
+)
+
+/** One moment of a run: the lines, the still layers in their places, the look, and how far it is. */
+internal class MorphMoment(
+    val frame: MorphFrame,
+    val body: Instance,
+    val dead: DeadPixels?,
+    val look: BodyLook,
+    /** What is over the look's fill where nothing pours yet: a pour the body it comes from was in, as it stood. */
+    val under: BodyPour? = null,
+)
+
+/**
+ * One axis of how the picture's box differs from the slot's: where its near side is from the slot's and how much longer it
+ * is, dp. A length that changes by itself leaves such a leap, which runs out over 330 ms. One that goes on the same way from
+ * frame to frame is a length on the move and adds nothing: the picture goes with it.
+ */
+internal class LeapAxis {
+    private var near = 0.0
+    private var more = 0.0
+    private var at = Double.NEGATIVE_INFINITY
+    private var changedAt = Double.NEGATIVE_INFINITY
+    private var sign = 0
+
+    /** The share of the leap left. */
+    private fun left(
+        now: Double,
+        steps: Boolean,
+    ): Double {
+        val p = if (at.isNaN()) 0.0 else stepped(now - at, MutantMotion.SLIDE_MS, steps)
+        return (1 - p) * (1 - p)
+    }
+
+    fun runs(
+        now: Double,
+        steps: Boolean,
+    ) = (near != 0.0 || more != 0.0) && left(now, steps) > 0
+
+    fun nearNow(
+        now: Double,
+        steps: Boolean,
+    ) = near * left(now, steps)
+
+    fun moreNow(
+        now: Double,
+        steps: Boolean,
+    ) = more * left(now, steps)
+
+    /** The whole of it, standing until [start]. */
+    fun stand(
+        near: Double,
+        more: Double,
+    ) {
+        this.near = near
+        this.more = more
+        at = Double.NaN
+    }
+
+    fun start(now: Double) {
+        at = now
+    }
+
+    fun drop() {
+        near = 0.0
+        more = 0.0
+    }
+
+    /** The slot is [by] dp longer than it was, and its near side [moved] dp on from where that was. */
+    fun change(
+        by: Double,
+        moved: Double,
+        now: Double,
+        steps: Boolean,
+    ) {
+        if (by == 0.0) return
+        val on = now - changedAt <= NEXT_MS && sign == by.sign.toInt()
+        changedAt = now
+        sign = by.sign.toInt()
+        if (on) return
+        val m = moreNow(now, steps) - by
+        // One of the two boxes lies in the other: what else moved the body moves its picture with it.
+        near = (nearNow(now, steps) - moved).coerceIn(min(0.0, -m), max(0.0, -m))
+        more = m
+        at = now
+    }
+
+    private companion object {
+        /** The longest from one frame to the next, ms: a clock's longest step. */
+        const val NEXT_MS = MutantClock.MAX_STEP_MS
+    }
+}
+
+/**
+ * A body on its way (B-236, B-225): from the one that had its key before, or from its own size of a moment ago.
+ *
+ * Two things run, each over 330 ms: the picture's box to the slot's ([LeapAxis]), and the shape from one instance to another.
+ * The shape goes at once where the body came for another, and where its own size changed once that has stood for a tick. Until
+ * then the instance the body has is stretched.
+ *
+ * All of it is the frame's thread's.
+ */
+internal class MorphTurn(
+    val key: Any?,
+    private val member: MorphMember?,
+) {
+    private val field = FieldMorph()
+
+    /** What the last draw showed, with the slot's corner in its surface, dp; null for a body with no slime. */
+    private var shown: ((now: Double) -> MorphFrom)? = null
+    private var coords: LayoutCoordinates? = null
+    private var place: Offset? = null
+    private var root = Offset.Zero
+    private var size: IntSize? = null
+
+    private var from: MorphFrom? = null
+
+    /** Whether what it comes from was another body, whose words are gone. */
+    private var foreign = false
+    private var since = Double.NaN
+    private var waited = false
+
+    private val across = LeapAxis()
+    private val down = LeapAxis()
+    private var changedAt = Double.NEGATIVE_INFINITY
+
+    /** The slot has a size the body's instance was not made for, and the instance is stretched to it. */
+    var stretches = false
+        private set
+
+    /** The body stands: reduce motion, a clock that does, no slime. What it is on its way from is forgotten. */
+    private var stands = false
+    private var steps = false
+
+    /** Whether a change of the body's own size is run: not where a neighbour holds it. */
+    var follows: () -> Boolean = { true }
+
+    fun hold(
+        stands: Boolean,
+        slime: Boolean,
+        steps: Boolean,
+    ) {
+        this.stands = stands || !slime
+        this.steps = steps
+        if (this.stands) drop()
+        if (!slime) shown = null
+    }
+
+    /** It is where it is laid out, with an instance of its own. */
+    fun drop() {
+        from = null
+        across.drop()
+        down.drop()
+        stretches = false
+    }
+
+    private fun progress(
+        now: Double,
+        from: Double,
+    ): Double = if (from.isNaN()) 0.0 else stepped(now - from, MutantMotion.SLIDE_MS, steps)
+
+    private fun shapeRuns(now: Double) = from != null && progress(now, since) < 1
+
+    private fun leaps(now: Double) = across.runs(now, steps) || down.runs(now, steps)
+
+    /** Whether a frame is to keep its layers; read outside a draw, it asks for nothing. */
+    var layered = false
+        private set
+
+    /** Whether the body is on its way; its reader then hears of the next frame. */
+    fun runs(clock: MutantClock): Boolean {
+        val now = clock.nowMs
+        layered = !stands && (stretches || shapeRuns(now) || leaps(now))
+        if (layered) clock.frame
+        return layered
+    }
+
+    /** Whether it is still to be told what it comes to: the browser builds that between frames. */
+    val waits: Boolean get() = from != null && since.isNaN()
+
+    /** After a layout, before the group hears of it: a body that comes takes what left, one of another size what it showed. */
+    fun placed(
+        at: LayoutCoordinates,
+        now: Double,
+        density: Float,
+    ) {
+        coords = at
+        val here = member?.group?.placeOf(at)
+        val had = size
+        size = at.size
+        if (had == null && key != null && here != null) {
+            from = member.group.take(key, now)?.takeIf { !stands }
+            foreign = from != null
+        }
+        place = here
+        val f = from
+        if (f != null && since.isNaN() && here != null) {
+            across.stand(((f.place.x - here.x) / density).toDouble(), f.shape.w - at.size.width / density)
+            down.stand(((f.place.y - here.y) / density).toDouble(), f.shape.h - at.size.height / density)
+        }
+        if (had != null && had != at.size && !waits) resized(had, at, now, density)
+        root = at.positionInRoot()
+    }
+
+    private fun resized(
+        had: IntSize,
+        at: LayoutCoordinates,
+        now: Double,
+        density: Float,
+    ) {
+        if (stands || shown == null || !follows()) return drop()
+        changedAt = now
+        stretches = true
+        val moved = at.positionInRoot() - root
+
+        fun of(
+            axis: LeapAxis,
+            was: Int,
+            now0: Int,
+            by: Float,
+        ) = axis.change((now0 - was) / density.toDouble(), by / density.toDouble(), now, steps)
+        of(across, had.width, at.size.width, moved.x)
+        of(down, had.height, at.size.height, moved.y)
+    }
+
+    /** Whether the size has stood for a tick, and the body is to have an instance of it. */
+    fun stood(now: Double): Boolean = now - changedAt >= MutantMotion.TICK_MS
+
+    /** The body has another instance than it showed, its own or one of a size it has left again: it goes on to that. */
+    fun goOn(now: Double) {
+        from = shown?.invoke(now)
+        // Words that were not to be seen yet come at the end of this run instead.
+        if (!shapeRuns(now)) foreign = false
+        since = now
+    }
+
+    /** The instance is the size's own. */
+    fun fits() {
+        stretches = false
+    }
+
+    /** Whether the words of now are not to be seen: they come with a body that was another, whole. */
+    fun hidesWords(clock: MutantClock): Boolean = foreign && !stands && shapeRuns(clock.nowMs) && runs(clock)
+
+    /** Where the picture ends short of its slot, px of [slot]: the words past it come with it. Null where it does not. */
+    fun shortOf(
+        clock: MutantClock,
+        slot: Size,
+        density: Float,
+    ): Rect? {
+        if (!runs(clock)) return null
+        val now = clock.nowMs
+        if (!leaps(now)) return null
+
+        fun side(
+            of: LeapAxis,
+            length: Float,
+        ): Pair<Float, Float> {
+            val near = (of.nearNow(now, steps) * density).toFloat()
+            val far = length + ((of.nearNow(now, steps) + of.moreNow(now, steps)) * density).toFloat()
+            return (if (near > 0) near else -PAST) to (if (far < length) far else PAST)
+        }
+        val (left, right) = side(across, slot.width)
+        val (top, bottom) = side(down, slot.height)
+        return Rect(left, top, right, bottom)
+    }
+
+    /** Leaves what it last showed to the body that takes its key in this frame. */
+    fun leave(now: Double) {
+        val was = shown ?: return
+        if (key != null && place != null && !stands) member?.group?.leave(key, was(now))
+    }
+
+    /** Starts the run where what it comes to is there, and gives the new body the old one's fill and heat. */
+    fun start(
+        clock: MutantClock,
+        fill: Color,
+        moves: BodyMoves,
+        boil: HeatMachine?,
+    ) {
+        val f = from ?: return
+        if (!since.isNaN()) return
+        val now = clock.nowMs
+        // One turned on its way goes on without a frame's rest.
+        since = if (waited || f.ran == null) now else max(f.ran, now - MOST_BACK_MS)
+        across.start(since)
+        down.start(since)
+        if (f.pouring || f.fill != fill) moves.over(f.under, since)
+        boil?.takeOver(f.boil, now)
+    }
+
+    /**
+     * The body now: [g] as [frame] draws it, stretched, or on its way to it, or, with none, as what it comes from left it.
+     * [slot] is the one it is laid out in, and [to] its look. The frame has its layers.
+     */
+    fun moment(
+        clock: MutantClock,
+        g: Instance?,
+        frame: BodyFrame?,
+        dead: DeadPixels?,
+        slot: Slot,
+        to: BodyLook,
+    ): MorphMoment {
+        val now = clock.nowMs
+        if (g == null) waited = true
+        val f = from?.takeIf { g == null || shapeRuns(now) }
+        val x = slot.ox + across.nearNow(now, steps)
+        val y = slot.oy + down.nearNow(now, steps)
+        val w = max(LEAST, slot.w + across.moreNow(now, steps))
+        val h = max(LEAST, slot.h + down.moreNow(now, steps))
+        val z = slot.textZone
+        val zone = if (z[2] <= 0) null else doubleArrayOf(slot.ox + z[0], slot.oy + z[1], z[2], z[3])
+        val shape = if (g == null || frame == null) null else MorphShape.of(g, frame)
+        if (f == null) {
+            checkNotNull(shape)
+            val drawn = field.draw(shape, null, x, y, w, h, 0.0, 0.0, zone)
+            val (body, spots) = MorphStill(shape, checkNotNull(g), dead).of(drawn, wordsIn(slot, x, y))
+            return MorphMoment(drawn, body, spots, to)
+        }
+        val p = if (g == null) 0.0 else progress(now, since)
+        val e = 1 - (1 - p) * (1 - p)
+        val drawn = field.draw(f.shape, shape, x, y, w, h, p, e, if (foreign) null else zone)
+        // The still layers change over at the middle, on the tick the rest of the picture steps on.
+        val past = shape != null && clock.restTimeMs() >= since + MutantMotion.SLIDE_MS / 2
+        val still = if (past && g != null) MorphStill(shape, g, dead) else f.still
+        val (body, spots) = still.of(drawn, if (foreign) null else wordsIn(slot, x, y))
+        val look = if (g != null) lookBetween(f.look, to, e) else f.look
+        if (g != null) return MorphMoment(drawn, body, spots, look)
+        val bands = f.under.bands.map { it.path(body) to it.color }
+        val whole = Path().apply { addRect(Rect(Offset(-FAR, -FAR), Offset(FAR, FAR))) }
+        return MorphMoment(
+            drawn,
+            body,
+            spots,
+            look.filled(f.under.base),
+            if (bands.isEmpty()) null else BodyPour(whole, f.under.base, bands),
+        )
+    }
+
+    /** [slot] with its words' zones by the picture's corner, at ([x], [y]). */
+    private fun wordsIn(
+        slot: Slot,
+        x: Double,
+        y: Double,
+    ): Slot {
+        fun DoubleArray.put() =
+            if (this[2] <= 0) this else doubleArrayOf(this[0] + slot.ox - x, this[1] + slot.oy - y, this[2], this[3])
+        return with(slot) {
+            Slot(
+                ox,
+                oy,
+                w,
+                h,
+                r,
+                this.over,
+                dripShare,
+                wobble,
+                round,
+                calm,
+                dead,
+                marks,
+                edge,
+                textZone.put(),
+                cleanZone.put(),
+            )
+        }
+    }
+
+    /**
+     * Notes what this draw shows: [g] at rest or, with a [moment], on its way. [fill] is its fill at rest,
+     * [under] what of it shows now, [shapeOf] its shape where it is at rest.
+     */
+    fun showed(
+        clock: MutantClock,
+        g: Instance,
+        dead: DeadPixels?,
+        moment: MorphMoment?,
+        look: () -> BodyLook,
+        fill: Color,
+        boil: HeatMachine,
+        d: Float,
+        shapeOf: () -> MorphShape,
+        under: (now: Double) -> Pair<MutantPourUnder, Boolean>,
+    ) {
+        val at = clock.nowMs
+        shown = { now ->
+            val shape = if (moment != null) checkNotNull(field.shape()) else shapeOf()
+            val still =
+                if (moment != null) MorphStill(shape, moment.body, moment.dead) else MorphStill(shape, g, dead)
+            val (picture, pouring) = under(now)
+            val corner =
+                if (moment == null) {
+                    Offset.Zero
+                } else {
+                    Offset(((shape.ox - g.slot.ox) * d).toFloat(), ((shape.oy - g.slot.oy) * d).toFloat())
+                }
+            MorphFrom(
+                shape,
+                still,
+                look(),
+                fill,
+                picture,
+                pouring,
+                boil,
+                (place ?: Offset.Zero) + corner,
+                now,
+                at.takeIf { moment != null },
+            )
+        }
+    }
+
+    private companion object {
+        /** The most a turned run may start in the past, ms: a clock's longest step. */
+        const val MOST_BACK_MS = 50.0
+
+        /** Past any body, dp. */
+        const val FAR = 1e4f
+
+        /** Past any body, px. */
+        const val PAST = 1e6f
+
+        /** The least side of a picture, dp, as of a slot a body is made for. */
+        const val LEAST = 1.0
+    }
+}
+
+/** The look [e] of the way from [a] to [b]: widths and lines go over, the fill is [b]'s, which pours. */
+private fun lookBetween(
+    a: BodyLook,
+    b: BodyLook,
+    e: Double,
+): BodyLook {
+    fun mid(
+        x: Float,
+        y: Float,
+    ) = (x + (y - x) * e).toFloat()
+    val s = a.shadow
+    val t = b.shadow
+    return BodyLook(
+        b.fill,
+        b.highlight,
+        androidx.compose.ui.graphics
+            .lerp(a.ink, b.ink, e.toFloat()),
+        mid(a.outline, b.outline),
+        mid(a.slip, b.slip),
+        when {
+            s != null && t != null -> {
+                androidx.compose.ui.graphics
+                    .lerp(s, t, e.toFloat())
+            }
+
+            t != null -> {
+                t.copy(alpha = t.alpha * e.toFloat())
+            }
+
+            else -> {
+                s?.let { it.copy(alpha = it.alpha * (1 - e).toFloat()) }
+            }
+        },
+        mid(a.baseOutline, b.baseOutline),
+    )
+}

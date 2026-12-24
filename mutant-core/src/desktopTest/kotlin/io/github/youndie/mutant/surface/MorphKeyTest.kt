@@ -208,7 +208,15 @@ class MorphKeyTest {
         stage {
             MutantMorphKey("k") {
                 MutantSurface(MutantBody.Card, "outer", Modifier.absoluteOffset(10.dp, 10.dp).size(280.dp, 150.dp)) {
-                    MutantMorphGroup { Box { Lime("in", Modifier.absoluteOffset(30.dp, 40.dp), if (on) 200 else 90) } }
+                    MutantMorphGroup {
+                        Box {
+                            if (on) {
+                                Lime("in", Modifier.absoluteOffset(30.dp, 40.dp), 200)
+                            } else {
+                                Lime("in", Modifier.absoluteOffset(30.dp, 40.dp), 90)
+                            }
+                        }
+                    }
                 }
             }
         }.use { s ->

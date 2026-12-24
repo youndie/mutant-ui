@@ -30,6 +30,7 @@ import io.github.youndie.mutant.clock.readMutantClock
 import io.github.youndie.mutant.gen.BodyFrame
 import io.github.youndie.mutant.gen.FieldCache
 import io.github.youndie.mutant.gen.Instance
+import io.github.youndie.mutant.gen.MorphShape
 import io.github.youndie.mutant.gen.MutantGenerator
 import io.github.youndie.mutant.gen.REST_ROUGH
 import io.github.youndie.mutant.gen.Slot
@@ -138,6 +139,7 @@ internal fun MutantSurface(
     val keep = remember { BodyKeep() }
     // B-160: a frame built in the frame, kept for the frames after it at the same tick (a slide, a pour, a boil).
     val inFrame = remember { FrameMemo() }
+    val inTurn = remember { FrameMemo() }
     // B-233: in a [MutantMorphGroup] the body joins those near it. The bodies inside it are its content and join nothing.
     val group = LocalMutantMorphGroup.current
     val member = remember(group != null, clock) { group?.let { MorphMember(it, clock) } }
@@ -150,9 +152,9 @@ internal fun MutantSurface(
     }
     // B-236: with a [MutantMorphKey] it goes on from the body that had the key before.
     val morphKey = LocalMutantMorphKey.current
-    val turn =
-        remember(morphKey, member) { if (morphKey != null && member != null) MorphTurn(morphKey, member) else null }
-    if (turn != null) {
+    // B-225: and every body, from its own size of a moment ago.
+    val turn = remember(morphKey, member) { MorphTurn(morphKey, member) }
+    if (morphKey != null && member != null) {
         androidx.compose.runtime.DisposableEffect(turn) { onDispose { turn.leave(clock.nowMs) } }
     }
     keep.pooled = LocalMutantPoolBodies.current ?: !firstFrameWaits
@@ -260,8 +262,12 @@ internal fun MutantSurface(
     // A loss started while the body still tunes in takes over: the tune-in ends where it is.
     if (signal.lost) enableTune.follow(true, clock.nowMs, still = true)
     enableTune.restartFor(signal.enablings, clock.nowMs, tuneStill)
-    turn?.hold(tuneStill, state != BodyState.Disabled && state != BodyState.Success && tuneBodies?.hidden != true)
     val steps = io.github.youndie.mutant.theme.LocalMutantSteppedMotion.current
+    turn.hold(
+        tuneStill,
+        state != BodyState.Disabled && state != BodyState.Success && tuneBodies?.hidden != true,
+        steps,
+    )
     val pastContour = io.github.youndie.mutant.theme.LocalMutantMosaicPastContour.current
     moves.follow(bodyFill, slide, clock.nowMs, drawnPlain[0]?.slot?.h, steps, instant, colors)
     val look =
@@ -492,6 +498,9 @@ internal fun MutantSurface(
         if (at < 1) clock.frame
         return at < 1
     }
+    // B-225: a body a neighbour is joined to changes its size as before.
+    val joinedNow = remember { booleanArrayOf(false) }
+    turn.follows = { engineSize == null && !joinedNow[0] }
     if (member != null) {
         member.density = densityNow
         member.over = p.overhang
@@ -505,7 +514,7 @@ internal fun MutantSurface(
         member.joins = {
             state != BodyState.Disabled && state != BodyState.Success && tuneBodies?.hidden != true &&
                 tune?.hides(clock, tuneStill) != true && !enableTune.hides(clock, tuneStill) && !sliding() &&
-                turn?.runs(clock) != true
+                !turn.runs(clock)
         }
 
         member.pick = ::pick
@@ -521,7 +530,9 @@ internal fun MutantSurface(
                 if (keep.held.isEmpty) keep.restore(signature)
                 if (offFrame && keep.held.isEmpty && waits) keep.held.takeFirst(signature)
                 val held = keep.held.current
-                if (offFrame && !waits &&
+                if (held != null && turn.stretches && sameButSize(keep.held.signatureNow, signature)) {
+                    held
+                } else if (offFrame && !waits &&
                     (held == null || (keep.held.signatureNow != signature && !keep.hasRecent(signature)))
                 ) {
                     held
@@ -573,9 +584,9 @@ internal fun MutantSurface(
                 moshBody.coords = it
                 tuned.coords = it
                 view.place(it, reach)
+                turn.placed(it, clock.nowMs, densityNow)
                 if (member != null) {
                     member.coords = it
-                    turn?.placed(clock.nowMs)
                     member.group.moved(member)
                 }
                 // B-149: no instance yet, and a running clock: ask for the first build, started with the frame's others
@@ -674,6 +685,34 @@ internal fun MutantSurface(
                 fun BodyLook.hotNow(): BodyLook =
                     if (steps) this else filled(boil.fill(baseFill, colors, clock, heat, instant))
 
+                // The look of [g]'s frame [f] at time [tt] and heat [kk]; its fill is unheated unless the motion is stepped ([hotNow]).
+                fun lookAt(
+                    g: Instance,
+                    f: BodyFrame,
+                    tt: Double,
+                    kk: Double,
+                ): BodyLook {
+                    val outline = outlineOverride?.invoke(key) ?: outlineWidth(g, p.outline, f.boilPhase, f.boil)
+                    return BodyLook(
+                        if (!steps) {
+                            baseFill
+                        } else if (pausedPress) {
+                            mutantPausedPressFill(
+                                baseFill,
+                                colors,
+                            )
+                        } else {
+                            boilFill(baseFill, colors, kk, tt, stepped = true)
+                        },
+                        look.highlight,
+                        look.ink,
+                        outline,
+                        look.slip,
+                        look.shadow,
+                        p.outline.toFloat(),
+                    )
+                }
+
                 // What a body's picture is drawn with at time [tt] and heat [kk], from its frame; its fill is unheated
                 // unless the motion is stepped ([hotNow]).
                 fun pictureOf(
@@ -682,33 +721,12 @@ internal fun MutantSurface(
                     tt: Double,
                     kk: Double,
                     joined: BodyPaths? = null,
-                ): BodyPicture {
-                    val outline = outlineOverride?.invoke(key) ?: outlineWidth(g, p.outline, f.boilPhase, f.boil)
-                    val frameLook =
-                        BodyLook(
-                            if (!steps) {
-                                baseFill
-                            } else if (pausedPress) {
-                                mutantPausedPressFill(
-                                    baseFill,
-                                    colors,
-                                )
-                            } else {
-                                boilFill(baseFill, colors, kk, tt, stepped = true)
-                            },
-                            look.highlight,
-                            look.ink,
-                            outline,
-                            look.slip,
-                            look.shadow,
-                            p.outline.toFloat(),
-                        )
-                    return BodyPicture(
+                ): BodyPicture =
+                    BodyPicture(
                         joined ?: BodyPaths.of(f),
-                        frameLook,
+                        lookAt(g, f, tt, kk),
                         gen.decorOf(g, shownState, focused, kk, tt, colors),
                     )
-                }
 
                 // B-163: whether this body's decorations need its paths (B-131's list): its frames are then built with them,
                 // ahead as well, so the frame never builds them itself.
@@ -902,6 +920,11 @@ internal fun MutantSurface(
                     return Ahead(f, image, inputs, null, parts, joined)
                 }
 
+                // B-225: a frame of a new instance, built with it, so its static layers are there for the frame that takes it.
+                fun warm(built: Triple<Instance, FieldCache, *>) {
+                    gen.frame(built.first, built.second, clock.nowMs, 0.0, steadyWebs = steadyWebs, layers = true)
+                }
+
                 fun buildAhead(
                     g: Instance,
                     cache: FieldCache,
@@ -922,6 +945,7 @@ internal fun MutantSurface(
                             steadyWebs = steadyWebs,
                             grow = grow,
                             paths = !onGpu || decorNeedsPaths(g, next),
+                            layers = turn.layered,
                         )
                     return aheadOf(g, dead, next, band, f)
                 }
@@ -946,6 +970,7 @@ internal fun MutantSurface(
                             steadyWebs,
                             grow,
                             !onGpu || decorNeedsPaths(g, next),
+                            layers = turn.layered,
                         )
                     inSteps { steps.columns(it) }
                     return aheadOf(g, dead, next, band, steps.frame())
@@ -957,8 +982,9 @@ internal fun MutantSurface(
                     moment: MorphMoment?,
                     to: Instance? = null,
                     pour: BodyPour? = null,
+                    decor: BodyDecor = BodyDecor(),
                 ): androidx.compose.ui.draw.DrawResult {
-                    val m = moment ?: checkNotNull(turn).moment(clock, null, null, null, slot, look, d)
+                    val m = moment ?: turn.moment(clock, null, null, null, slot, look)
                     val here = m.body.slot
                     val f = m.frame
                     val paths = BodyPaths(f.contour.toPath(), f.highlight.toPath(), f.flowLines.toPath(evenOdd = false))
@@ -986,7 +1012,7 @@ internal fun MutantSurface(
                                     speckle,
                                     origin,
                                     m.dead,
-                                    BodyDecor(),
+                                    decor,
                                     poured,
                                     skipParts,
                                     null,
@@ -1061,7 +1087,7 @@ internal fun MutantSurface(
                             val (g, cache, dead) = built
                             built to if (still) null else buildAheadInSteps(g, cache, dead, firstAt, null, grow = true)
                         }
-                        if (turn?.runs(clock) == true) return@drawWithCache drawTurn(slot, null)
+                        if (turn.waits && turn.runs(clock)) return@drawWithCache drawTurn(slot, null)
                         standInProbe?.invoke()
                         // B-177: the stand-in draws the body's state, its heat and its stroke, as far as no instance is needed.
                         val standInHeat = heat ?: boil.at(clock.nowMs)
@@ -1091,8 +1117,39 @@ internal fun MutantSurface(
                 // B-162: in the browser a body whose slot changed (a text zone, a size settled once its font came) goes
                 // on drawing the instance it has while the new one is built between frames, never in the frame.
                 val held = keep.held.current
+                // B-225: a body whose size is on the move is drawn from the instance it has. Once the size has stood for a
+                // tick its own is built, off the frame, and the body goes over to it.
+                if (sliding()) turn.drop()
+                val stretched =
+                    turn.stretches && held != null &&
+                        if (keep.held.signatureNow == signature) {
+                            false
+                        } else if (!sameButSize(keep.held.signatureNow, signature)) {
+                            turn.drop()
+                            false
+                        } else if (!turn.stood(clock.nowMs)) {
+                            true
+                        } else if (keep.hasRecent(signature) || !offFrame) {
+                            false
+                        } else if (waits) {
+                            val made = keep.held.takeNext(signature, scope) { build().also { warm(it) } }
+                            if (made != null) keep.of(signature) { made }
+                            made == null
+                        } else {
+                            val at = clock.restTimeMs()
+                            keep.held.buildOffFrame(
+                                signature,
+                                scope,
+                                taken = { built, first: Ahead -> keep.ahead.preset(built.first, at, first) },
+                            ) {
+                                val built = build()
+                                built to
+                                    buildAheadInSteps(built.first, built.second, built.third, at, null, grow = true)
+                            }
+                            true
+                        }
                 val later =
-                    !waits && offFrame && held != null && keep.held.signatureNow != signature &&
+                    !stretched && !waits && offFrame && held != null && keep.held.signatureNow != signature &&
                         !keep.hasRecent(signature)
                 if (later) {
                     val at = clock.restTimeMs()
@@ -1106,9 +1163,13 @@ internal fun MutantSurface(
                         built to if (still) null else buildAheadInSteps(bg, bcache, bdead, at, null, grow = true)
                     }
                 }
-                if (later && turn != null && turn.waits && turn.runs(clock)) return@drawWithCache drawTurn(slot, null)
-                val (g, cache, dead) = if (later) held else keep.of(signature, build)
-                turn?.start(clock, bodyFill, moves, boil.takeIf { heatMachine == null && heat == null })
+                if (later && turn.waits && turn.runs(clock)) return@drawWithCache drawTurn(slot, null)
+                val (g, cache, dead) = if (later || stretched) checkNotNull(held) else keep.of(signature, build)
+                if (turn.stretches) {
+                    if (g !== drawnPlain[0]) turn.goOn(clock.nowMs)
+                    if (!stretched) turn.fits()
+                }
+                turn.start(clock, bodyFill, moves, boil.takeIf { heatMachine == null && heat == null })
                 // Compared through a plain reference: reading the state here would make this cache depend on its own write.
                 if (drawnPlain[0] !== g) {
                     drawnPlain[0] = g
@@ -1161,6 +1222,7 @@ internal fun MutantSurface(
                 member?.stirred
                 val beside = member?.group?.beside(member, g, frame).orEmpty()
                 val parts = beside.map { it.part }
+                joinedNow[0] = parts.isNotEmpty()
                 val joined =
                     when {
                         member == null || parts.isEmpty() -> null
@@ -1233,24 +1295,43 @@ internal fun MutantSurface(
                 val drawnNow = if (early != null && (joined != null || !byPathsNow)) keep.ahead.takenAt else t
                 inFrame.drawn(g, drawnNow)
                 drawnTimeProbe?.invoke(key, drawnNow, byPathsNow || (early == null && !now0.kept))
-                if (turn != null) {
-                    val moving = turn.runs(clock)
-                    val width = outlineWidth(g, p.outline, frame.boilPhase, frame.boil)
-                    val to =
-                        BodyLook(
-                            boil.fill(baseFill, colors, clock, heat, instant),
-                            look.highlight,
-                            look.ink,
-                            width,
-                            look.slip,
-                            look.shadow,
-                            look.baseOutline,
-                        )
-                    val moment = if (moving) turn.moment(clock, g, frame, dead, slot, to, d) else null
-                    turn.showed(clock, g, frame, dead, moment, moment?.look ?: to, bodyFill, boil, d) { at ->
-                        moves.picture(g, boil.fill(bodyFill, colors, clock, heat, instant), at, steps, instant)
+                val moving = turn.runs(clock)
+
+                // B-225: the frame with its layers: a body alone keeps them only while it is on its way.
+                fun layers(): BodyFrame =
+                    if (frame.field.layers != null) {
+                        frame
+                    } else {
+                        inTurn.of(g, drawnNow, kt, k, pressedShape, false) {
+                            gen.frame(
+                                g,
+                                cache,
+                                drawnNow,
+                                kt,
+                                pressed = pressedShape,
+                                steadyWebs = steadyWebs,
+                                paths = false,
+                                pressHeat = k,
+                                layers = true,
+                            )
+                        }
                     }
-                    if (moment != null) return@drawWithCache drawTurn(slot, moment, g, pour)
+
+                fun lookNow() = lookAt(g, frame, t, k).hotNow()
+                val moment = if (moving) turn.moment(clock, g, layers(), dead, slot, lookNow()) else null
+                turn.showed(clock, g, dead, moment, { moment?.look ?: lookNow() }, bodyFill, boil, d, {
+                    MorphShape.of(g, layers())
+                }) { at ->
+                    moves.picture(g, boil.fill(bodyFill, colors, clock, heat, instant), at, steps, instant)
+                }
+                if (moment != null) {
+                    val decor =
+                        if (turn.hidesWords(clock)) {
+                            BodyDecor()
+                        } else {
+                            gen.decorOf(moment.body, shownState, focused, k, t, colors)
+                        }
+                    return@drawWithCache drawTurn(slot, moment, g, pour, decor)
                 }
                 if (joined != null) {
                     // Drawn below, from [joined].
@@ -1401,15 +1482,13 @@ internal fun MutantSurface(
             }.then(
                 // B-236: the words of a body on its way come with it whole. They are drawn, into nothing, so that what is
                 // among them is built by then.
-                if (turn == null) {
-                    Modifier
-                } else {
-                    Modifier.drawWithContent {
-                        if (turn.runs(clock)) {
-                            clipRect(0f, 0f, 0f, 0f) { this@drawWithContent.drawContent() }
-                        } else {
-                            drawContent()
-                        }
+                // B-225: those of a body that grows come out from under its edge.
+                Modifier.drawWithContent {
+                    val to = if (turn.hidesWords(clock)) Rect.Zero else turn.shortOf(clock, size, density)
+                    if (to != null) {
+                        clipRect(to.left, to.top, to.right, to.bottom) { this@drawWithContent.drawContent() }
+                    } else {
+                        drawContent()
                     }
                 },
             ),
@@ -1443,3 +1522,25 @@ internal data class BodyPicture(
 
 /** A focused body's wear (`data-calm=".3"`: «повреждения 30 %»). */
 private const val FOCUS_CALM: Double = .3
+
+/**
+ * Whether two signatures of a body differ by its size alone (B-225): its sides, the corners they leave room for, and where
+ * the words stand.
+ */
+private fun sameButSize(
+    a: List<Any?>?,
+    b: List<Any?>,
+): Boolean =
+    a != null && a.size == b.size &&
+        a.indices.all {
+            when (it) {
+                SIGNATURE_W, SIGNATURE_H, SIGNATURE_ZONE -> true
+                SIGNATURE_PROFILE -> (a[it] as List<*>).drop(1) == (b[it] as List<*>).drop(1)
+                else -> a[it] == b[it]
+            }
+        }
+
+private const val SIGNATURE_W = 2
+private const val SIGNATURE_H = 3
+private const val SIGNATURE_PROFILE = 6
+private const val SIGNATURE_ZONE = 7
