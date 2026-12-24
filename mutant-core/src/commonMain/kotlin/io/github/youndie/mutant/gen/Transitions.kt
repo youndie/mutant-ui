@@ -315,7 +315,6 @@ internal fun MutantGenerator.venomShapes(
             var cZ = 0.0
             val rT = if (isFat && tu > 0) b * th * (.94 - .35 * tu) / 2 else 0.0
             val tq = min(hu, tu + rT / (st + 3))
-            val starts = lerp(-TAIL_IN, st, tq) - rT
             val c = ArrayList<DoubleArray>()
             val wd = ArrayList<Double>()
             for (j in 0..count) {
@@ -358,14 +357,9 @@ internal fun MutantGenerator.venomShapes(
                 if (rf > 1.5) {
                     if (met != null) {
                         val flare = min(wj + 2 * arc(nEdge - sj, rf), max(wj, 2 * (met[2] - abs(cj - met[4]) - .5)))
-                        wj = if (full) lerp(flare, wj, filled) else flare
+                        wj = lerp(flare, wj, filled)
                     }
-                    if (tu == 0.0 && p < pd) {
-                        wj = min(wj + 2 * arc(sj, rfO), max(wj, 2 * (hp * hs - abs(cj) - .5)))
-                    } else if (gone < 1) {
-                        val foot = min(wj + 2 * arc(sj - starts - TAIL_IN, rfO), max(wj, 2 * (hp * hs - abs(cj) - .5)))
-                        wj = lerp(foot, wj, gone)
-                    }
+                    if (tu == 0.0 && p < pd) wj = min(wj + 2 * arc(sj, rfO), max(wj, 2 * (hp * hs - abs(cj) - .5)))
                     if (sj > nEdge) wj = min(wj, max(.6, gap + 2 * ha - 1 - sj))
                 }
                 if (on && caught < 1) wj = lerp(within(b * th * lash()), wj, caught)
@@ -386,7 +380,7 @@ internal fun MutantGenerator.venomShapes(
             val stroke = taperPath(c, wd)
             if (isFat) fat += VenomPart.Stroke(stroke) else thin += stroke
             if (rT > 1) fat += VenomPart.Circle(c[0][0], c[0][1], min(rT, wd[1] / 2))
-            if (isFat) tail = doubleArrayOf(starts, cA, rT)
+            if (isFat) tail = doubleArrayOf(lerp(-TAIL_IN, st, tq) - rT, cA, rT)
         }
         if (mass != null && caught < 1) {
             mass[1] *= caught
