@@ -205,8 +205,8 @@ private class Dragged {
 }
 
 /**
- * Two bodies, each where the hand has put it, never out of the stage. They are placed by the stage and not by an offset of
- * their own: a body moved far by an offset stops living (B-255).
+ * Two bodies, each where the hand has put it, never out of the stage. A move is the stage's placement alone: nothing is
+ * composed or measured for it.
  */
 @Composable
 private fun TwoBodies(

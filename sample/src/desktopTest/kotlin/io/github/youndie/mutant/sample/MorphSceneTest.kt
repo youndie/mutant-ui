@@ -99,6 +99,15 @@ class MorphSceneTest {
         }
     }
 
+    /** Whether there is slime half-way between the two: the outlines and the focus' amber corners fill 14 dp. */
+    private fun ComposeUiTest.strand(): Boolean {
+        val stage = box("morph-ground")
+        val a = box("morph-first").translate(-stage.topLeft)
+        val x = ((a.right + box("morph-second").left - stage.left) / 2).toInt()
+        val px = ground()
+        return (a.top.toInt()..a.bottom.toInt()).any { px[x, it].green > .9f }
+    }
+
     private fun ComposeUiTest.slide(
         tag: String,
         to: Int,
@@ -150,7 +159,7 @@ class MorphSceneTest {
             mainClock.advanceTimeBy(600)
             val stage = box("morph-ground")
             assertEquals(stage.topLeft, box("morph-second").topLeft, "held in the stage")
-            // B-255: moved this far by an offset it would stand still for good.
+            // A body taken for one off the screen would stand still for good (B-87, B-255).
             val was = ground()
             mainClock.advanceTimeBy(1_000)
             val now = ground()
@@ -194,7 +203,8 @@ class MorphSceneTest {
                         listOf(it.left - of(words.play).right, of(words.newRecording).left - it.right)
                     }
             assertEquals(listOf(4f, 4f), between())
-            slide("morph-gap", 40)
+            // Past the range's end: as far as it goes.
+            slide("morph-gap", 99)
             assertEquals(listOf(40f, 40f), between())
             assertEquals(56f, of(words.newRecording).width, "the last one is not squeezed")
             assertTrue(of(words.newRecording).right <= 374f, "inside the page's edge")
@@ -212,19 +222,21 @@ class MorphSceneTest {
         }
 
     @Test
-    fun `under reduce motion a pair is one in the next frame`() =
-        scene {
-            press(words.reduceMotion)
-            bring(20)
-            assertTrue(!joined())
-            onNodeWithTag("morph-second", useUnmergedTree = true).performTouchInput {
-                down(center)
-                moveBy(Offset(-12f, 0f))
+    fun `under reduce motion a pair is one in the next frame and else on its way`() {
+        for (still in listOf(false, true)) {
+            scene {
+                if (still) press(words.reduceMotion)
+                bring(20)
+                assertTrue(!joined())
+                onNodeWithTag("morph-second", useUnmergedTree = true).performTouchInput {
+                    down(center)
+                    moveBy(Offset(-6f, 0f))
+                }
+                mainClock.advanceTimeByFrame()
+                assertEquals(still, strand(), "14 dp apart, a frame on, reduce motion $still")
             }
-            mainClock.advanceTimeByFrame()
-            mainClock.advanceTimeByFrame()
-            assertTrue(joined(), "at once")
         }
+    }
 
     @Test
     fun `every pair stands on the stage in both palettes`() =
