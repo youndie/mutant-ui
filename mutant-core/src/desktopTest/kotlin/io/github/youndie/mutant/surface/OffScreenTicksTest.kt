@@ -4,6 +4,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -186,7 +187,7 @@ class OffScreenTicksTest {
     /** Frames in 2 s of a 48 dp body in a box of 1 024 × 768 dp, the test's window, laid out by [moved]. */
     private fun framesMoved(
         moved: Modifier,
-        round: Modifier = Modifier.size(1_024.dp, 768.dp),
+        round: Modifier = Modifier.fillMaxSize(),
     ): Int {
         var frames = 0
         runComposeUiTest {
@@ -198,8 +199,11 @@ class OffScreenTicksTest {
                     LocalMutantFrameProbe provides { _, _, _ -> count.frames++ },
                 ) {
                     ProvideMutantClock(remember { MutantClock() }) {
-                        Box(round) {
-                            MutantSurface(MutantBody.Btn, "b255", moved.size(48.dp)) {}
+                        // The window's root is as large as what is laid out in it.
+                        Box(Modifier.size(1_024.dp, 768.dp)) {
+                            Box(round) {
+                                MutantSurface(MutantBody.Btn, "b255", moved.size(48.dp)) {}
+                            }
                         }
                     }
                 }
@@ -232,5 +236,9 @@ class OffScreenTicksTest {
         val near = framesMoved(Modifier.offset(200.dp, (-58).dp), clip)
         assertTrue(near >= 14, "drips in the clip: $near in 2 s")
         assertEquals(0, framesMoved(Modifier.offset(200.dp, (-190).dp), clip), "142 dp over the clip")
+        // The clip itself moved out of its own box: the box missed is not the one that clips.
+        val moved =
+            framesMoved(Modifier.offset(0.dp, (-58).dp), Modifier.offset(500.dp, 200.dp).size(300.dp).clipToBounds())
+        assertTrue(moved >= 14, "drips in a clip moved far: $moved in 2 s")
     }
 }

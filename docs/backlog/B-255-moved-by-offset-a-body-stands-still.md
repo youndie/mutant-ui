@@ -1,7 +1,7 @@
 ---
 id: B-255
 title: "A body moved far by an offset goes on living"
-status: wip
+status: done
 priority: P1
 size: S
 stage: stage-7-smooth
@@ -30,3 +30,18 @@ of 90 dp under `absoluteOffset(120.dp)` and `offset { 98 }` boils, and at 99 it 
   - a pair in a group torn by a drag of 300 dp has no strand left 300 ms later
 - Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/BodyView.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/MutantSurface.kt`
+
+## Result (2026-12-24)
+
+- **Most of it had gone with [B-237](B-237-bodies-bud-and-return.md).** It gave the check its clip: a body that missed a box counts as
+  hidden only if some clip leaves nothing of it. Bodies moved 100, 300 and 960 dp by an `offset`, by two and by a layer tick as one at rest on `main`
+  too; with B-87's own rule put back three tests here fail and so does B-237's.
+- **What was left: the clip and the missed box were not asked to be the same.** A body moved out of its own boxes and standing just past a
+  clip's edge, its drips in reach of it, drew no tick: 0 in 2 s, 10 dp over the edge. Its box misses the `offset`'s, which clips nothing, and the clip it only
+  stands near leaves nothing of the box. Now a missed box counts if it is the one that clips the body away: something is left inside it, nothing past it.
+- A pair in a group, torn by a drag of 300 dp, is 320 ms later what it is outside a group, and both bodies tick on.
+- **Not covered:** a body that one clip barely cuts off and another box, further out, hides for good ticks unseen. It costs a tick's work and shows nothing.
+- **Found on the way, not taken:** the window's root is as large as what is laid out in it, so a small root moved by its own offset counts as off the
+  window and draws nothing. → [B-262](B-262-a-small-root-moved-in-its-window.md)
+- Tests: `OffScreenTicksTest`, `MorphGroupTest`. Faults put in by hand: B-87's rule, B-237's rule, no box hiding anything, the missed box not asked what is
+  left inside it; all four caught.
