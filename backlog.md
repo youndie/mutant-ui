@@ -81,7 +81,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-234](docs/backlog/B-234-the-joined-body-by-the-shader.md) `[ ]` | A joined body drawn by the shader | P1 | M | B-233 |
 | [B-239](docs/backlog/B-239-the-morph-in-the-sample.md) `[?]` | The morph in the sample, under a finger | P1 | S | B-233 |
 | [B-240](docs/backlog/B-240-the-morph-on-every-platform.md) `[ ]` | The morph holds the bar on every platform | P1 | M | B-216, B-234, B-236, B-237, B-239 |
-| [B-249](docs/backlog/B-249-a-body-drawn-at-the-size-it-was-built-at.md) `[ ]` | In the browser a changing body is never drawn at another tick's size | P1 | S | B-228 |
+| [B-249](docs/backlog/B-249-a-body-drawn-at-the-size-it-was-built-at.md) `[~]` | In the browser a changing body is never drawn at another tick's size | P1 | S | B-228 |
 | [B-250](docs/backlog/B-250-the-keyframe-loss-heals-without-a-gap.md) `[ ]` | The keyframe loss heals without a frame of empty rows | P1 | S | B-228 |
 | [B-254](docs/backlog/B-254-the-warm-up-on-windows.md) `[ ]` | The warm-up of GPU programs, measured on Windows | P1 | S | B-227 |
 | [B-255](docs/backlog/B-255-moved-by-offset-a-body-stands-still.md) `[ ]` | A body moved far by an offset goes on living | P1 | S | B-87 |

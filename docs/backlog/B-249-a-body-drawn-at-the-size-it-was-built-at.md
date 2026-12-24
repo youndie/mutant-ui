@@ -1,7 +1,7 @@
 ---
 id: B-249
 title: "In the browser a changing body is never drawn at another tick's size"
-status: open
+status: wip
 priority: P1
 size: S
 stage: stage-7-smooth
