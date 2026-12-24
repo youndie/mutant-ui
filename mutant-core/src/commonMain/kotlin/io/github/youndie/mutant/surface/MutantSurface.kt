@@ -1386,10 +1386,9 @@ internal fun MutantSurface(
                 }
                 // B-249: one whose size its owner changes at every tick is stretched to it, its drips and its outline as they
                 // are, until that size is built: scaled, a tongue of 10 dp drawn at 34 had drips three times its own.
+                val stretchedNow = moving || (fitted && later)
                 val moment =
-                    if (moving ||
-                        (fitted && later)
-                    ) {
+                    if (stretchedNow) {
                         turn.moment(clock, g, layers(), dead, slot, lookNow(), ::dripsOf)
                     } else {
                         null
