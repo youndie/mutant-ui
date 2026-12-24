@@ -319,7 +319,6 @@ internal class FieldJoin {
         // A strand runs over it all, whoever has its half: the nearest one, so that three need no order either.
         if (arm < joined + NeckPlace.ARM_BLEND) {
             joined = smoothMin(joined, arm, NeckPlace.ARM_BLEND)
-            weight = max(weight, clamp01(1 - arm / NeckPlace.ARM_BLEND))
         }
         // The mosaic is laid over the join and melts where the neck is: a block is one level, so a pull that grows across
         // it would fill its far side first and leave a strip.

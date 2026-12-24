@@ -79,7 +79,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-223](docs/backlog/B-223-a-hot-and-a-pouring-body-by-the-shader.md) `[ ]` | A pressed, pouring, sliding or hovered body stays on the shader | P1 | L | B-219 |
 | [B-225](docs/backlog/B-225-a-body-whose-size-moves.md) `[ ]` | A body whose size changes on every frame keeps its shape | P1 | M | B-236 |
 | [B-226](docs/backlog/B-226-a-screens-first-visit.md) `[ ]` | A screen composed for the first time holds the bar | P1 | M | B-219 |
-| [B-232](docs/backlog/B-232-the-life-of-a-neck.md) `[~]` | A neck catches, holds, tears and draws back | P1 | M | B-233 |
 | [B-234](docs/backlog/B-234-the-joined-body-by-the-shader.md) `[ ]` | A joined body drawn by the shader | P1 | M | B-233 |
 | [B-235](docs/backlog/B-235-two-looks-in-one-body.md) `[ ]` | Two fills, two states, one body | P1 | M | B-233 |
 | [B-236](docs/backlog/B-236-one-body-becomes-another.md) `[ ]` | One body becomes another | P1 | L | B-231 |
@@ -94,6 +93,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-249](docs/backlog/B-249-a-body-drawn-at-the-size-it-was-built-at.md) `[ ]` | In the browser a changing body is never drawn at another tick's size | P1 | S | B-228 |
 | [B-250](docs/backlog/B-250-the-keyframe-loss-heals-without-a-gap.md) `[ ]` | The keyframe loss heals without a frame of empty rows | P1 | S | B-228 |
 | [B-254](docs/backlog/B-254-the-warm-up-on-windows.md) `[ ]` | The warm-up of GPU programs, measured on Windows | P1 | S | B-227 |
+| [B-255](docs/backlog/B-255-moved-by-offset-a-body-stands-still.md) `[ ]` | A body moved far by an offset goes on living | P1 | S | B-87 |
 | [B-109](docs/backlog/B-109-bodies-as-vectors-in-the-browser.md) `[ ]` | Resting bodies as vectors in the browser | P2 | S | - |
 | [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P2 | M | - |
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
@@ -104,7 +104,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-253](docs/backlog/B-253-the-gate-passes-by-its-seeds.md) `[ ]` | The continuity gate does not pass or fail by a body's seed | P2 | S | B-228 |
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 
-## Closed (225)
+## Closed (226)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -356,6 +356,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 - [B-230](docs/backlog/B-230-two-bodies-as-one-field.md) `[x]` - Two bodies as one field: how surfaces join and part, a spike
 - [B-231](docs/backlog/B-231-the-joined-field.md) `[x]` - The generator joins fields
+- [B-232](docs/backlog/B-232-the-life-of-a-neck.md) `[x]` - A neck catches, holds, tears and draws back
 - [B-233](docs/backlog/B-233-mutant-morph-group.md) `[x]` - MutantMorphGroup: the bodies inside flow into each other
 
 <!-- END INDEX -->
