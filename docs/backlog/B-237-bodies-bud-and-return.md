@@ -71,7 +71,7 @@ Fixed on the way, for without them it could not be seen or judged:
 
 What it leaves:
 
-- A body that changes under its key, or whose own size moves, still lets go of its necks: [B-256](B-256-a-body-keeps-its-necks-as-it-changes.md).
+- A body that changes under its key, or whose own size moves, let go of its necks until [B-256](B-256-a-body-keeps-its-necks-as-it-changes.md).
   The field it needs is made here.
 - The numbers are the owner's to judge, on [B-239](B-239-the-morph-in-the-sample.md)'s page.
 - The cost of a frame is not measured, and neither a phone nor a real browser has shown it

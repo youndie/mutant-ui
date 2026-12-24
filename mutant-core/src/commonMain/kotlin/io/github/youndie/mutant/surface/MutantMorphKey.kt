@@ -26,7 +26,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
  * at once, and so it does if either is disabled, a clean frame of success, or tuning in.
  *
  * The key is that of the first body in [content], not of those inside it. Two bodies with one key at once are each by
- * themselves. While it runs the body joins none of its neighbours.
+ * themselves. While it runs the body keeps its necks to its neighbours, and tears or catches one where its picture leaves their
+ * reach or comes into it (B-256).
  */
 @Composable
 public fun MutantMorphKey(
