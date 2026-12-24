@@ -249,11 +249,13 @@ class PullToRefreshMotionTest {
         for (again in listOf(true, false)) {
             for (turn in 1..(DONE_MS + GLIDE_MS).toInt() - 10 step 7) {
                 val seen = hangs(turn, again)
+                // Under a hundredth of the pill there is nothing to turn: the tongue is a new one, whose word comes as it is whole (B-265).
+                val fresh = seen[turn - 1].let { it.pill * it.whole } < .01f
                 seen.zipWithNext().forEachIndexed { ms, (a, b) ->
                     val steps =
                         listOf(
                             b.pill * b.scale - a.pill * a.scale,
-                            b.word * (1 - b.pill) - a.word * (1 - a.pill),
+                            if (fresh) 0f else b.word * (1 - b.pill) - a.word * (1 - a.pill),
                             (b.size(PILL, TALL).width - a.size(PILL, TALL).width) / WIDEST,
                             (b.size(PILL, TALL).height - a.size(PILL, TALL).height) / TALL,
                         )
