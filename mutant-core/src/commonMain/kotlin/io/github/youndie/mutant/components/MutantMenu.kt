@@ -205,12 +205,16 @@ public fun MutantMenu(
             PopupProperties(focusable = expanded, dismissOnBackPress = expanded, dismissOnClickOutside = expanded),
     ) {
         // B-197: the window's Tape over the menu, in register with it (the designer's answer 22).
-        MutantTuned(tune, Modifier.mutantTapeOver(MENU_TAPE_REACH.dp), leaving = !expanded) {
+        MutantTuned(
+            tune,
+            Modifier.mutantTapeOver(MENU_TAPE_REACH.dp).then(modifier).menuWithinWindow(),
+            leaving = !expanded,
+        ) {
             MenuBody(
                 rows.items,
                 rows.selectedIndex,
                 onSelect,
-                modifier.menuWithinWindow().onPreviewKeyEvent {
+                Modifier.onPreviewKeyEvent {
                     if (it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     if (it.key != Key.Escape) return@onPreviewKeyEvent false
                     dismiss()

@@ -11,6 +11,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -161,7 +163,7 @@ class MenuTuneTest {
         }
 
     /** A menu open from its first frame, its pictures and its rows in a test's hands. */
-    private inner class Film {
+    private inner class Film : AutoCloseable {
         var on by mutableStateOf(true)
         var rows by mutableStateOf(items)
         private var frame = 0
@@ -174,41 +176,40 @@ class MenuTuneTest {
                 }
             }
 
-        /** The picture [frames] on, at 60 Hz. */
-        fun after(frames: Int): List<Byte> {
+        /** The picture [frames] on, at 60 Hz: how many colours it has and a digest of it. */
+        fun after(frames: Int): Pair<Int, Int> {
             repeat(frames - 1) { scene.render(frame++ * FRAME) }
-            return scene
-                .render(frame++ * FRAME)
-                .peekPixels()!!
-                .buffer.bytes
-                .toList()
+            val shot = scene.render(frame++ * FRAME).toComposeImageBitmap().toPixelMap()
+            return shot.buffer.toHashSet().size to shot.buffer.contentHashCode()
         }
+
+        override fun close() = scene.close()
     }
 
     @Test
-    fun `it comes by the 16 dp mosaic and the 8 dp one, and goes by the 8 dp one`() {
-        val film = Film()
-        val coarse = film.after(3)
-        assertEquals(coarse, film.after(3), "the first step stands")
-        val fine = film.after(4)
-        assertEquals(fine, film.after(3), "the second step stands")
-        val menu = film.after(20)
-        film.on = false
-        assertEquals(fine, film.after(3), "it leaves by the second step's picture")
-        val none = film.after(8)
-        assertEquals(1, none.chunked(4).toSet().size, "nothing of it is left")
-        assertEquals(4, setOf(coarse, fine, menu, none).size)
-    }
+    fun `it comes by the 16 dp mosaic and the 8 dp one, and goes by the 8 dp one`() =
+        Film().use { film ->
+            val coarse = film.after(3)
+            assertEquals(coarse, film.after(3), "the first step stands")
+            val fine = film.after(4)
+            assertEquals(fine, film.after(3), "the second step stands")
+            val menu = film.after(20)
+            film.on = false
+            assertEquals(fine, film.after(3), "it leaves by the second step's picture")
+            val none = film.after(8)
+            assertEquals(1, none.first, "colours left of it, the ground's aside")
+            assertEquals(4, setOf(coarse, fine, menu, none).size)
+        }
 
     @Test
-    fun `closed as its rows go, it leaves with the rows it had`() {
-        val film = Film()
-        val fine = film.after(10)
-        film.after(20)
-        film.on = false
-        film.rows = emptyList()
-        assertEquals(fine, film.after(3))
-    }
+    fun `closed as its rows go, it leaves with the rows it had`() =
+        Film().use { film ->
+            val fine = film.after(10)
+            film.after(20)
+            film.on = false
+            film.rows = emptyList()
+            assertEquals(fine, film.after(3))
+        }
 
     @Test
     fun `new rows given while it is open are shown`() =
