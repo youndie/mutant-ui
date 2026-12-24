@@ -80,7 +80,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-225](docs/backlog/B-225-a-body-whose-size-moves.md) `[ ]` | A body whose size changes on every frame keeps its shape | P1 | M | B-236 |
 | [B-226](docs/backlog/B-226-a-screens-first-visit.md) `[ ]` | A screen composed for the first time holds the bar | P1 | M | B-219 |
 | [B-234](docs/backlog/B-234-the-joined-body-by-the-shader.md) `[ ]` | A joined body drawn by the shader | P1 | M | B-233 |
-| [B-236](docs/backlog/B-236-one-body-becomes-another.md) `[ ]` | One body becomes another | P1 | L | B-231 |
+| [B-236](docs/backlog/B-236-one-body-becomes-another.md) `[~]` | One body becomes another | P1 | L | B-231 |
 | [B-237](docs/backlog/B-237-bodies-bud-and-return.md) `[ ]` | A new body buds from its neighbour and returns into it | P1 | M | B-232 |
 | [B-239](docs/backlog/B-239-the-morph-in-the-sample.md) `[ ]` | The morph in the sample, under a finger | P1 | S | B-233 |
 | [B-240](docs/backlog/B-240-the-morph-on-every-platform.md) `[ ]` | The morph holds the bar on every platform | P1 | M | B-216, B-234, B-236, B-237, B-239 |

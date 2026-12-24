@@ -1,7 +1,7 @@
 ---
 id: B-236
 title: "One body becomes another"
-status: open
+status: wip
 priority: P1
 size: L
 stage: stage-8-morph
