@@ -1,7 +1,7 @@
 ---
 id: B-243
 title: "Focus: the brackets at once, the drips over 330 ms"
-status: open
+status: wip
 priority: P1
 size: M
 stage: stage-7-smooth
