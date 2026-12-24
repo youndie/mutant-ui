@@ -70,7 +70,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (27)
+## Open (26)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -81,7 +81,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-234](docs/backlog/B-234-the-joined-body-by-the-shader.md) `[ ]` | A joined body drawn by the shader | P1 | M | B-233 |
 | [B-239](docs/backlog/B-239-the-morph-in-the-sample.md) `[?]` | The morph in the sample, under a finger | P1 | S | B-233 |
 | [B-240](docs/backlog/B-240-the-morph-on-every-platform.md) `[ ]` | The morph holds the bar on every platform | P1 | M | B-216, B-234, B-236, B-237, B-239 |
-| [B-242](docs/backlog/B-242-the-old-screen-leaves-by-a-mosaic.md) `[~]` | The old screen leaves through a mosaic | P1 | M | - |
 | [B-243](docs/backlog/B-243-focus-calms-over-a-slide.md) `[ ]` | Focus: the brackets at once, the drips over 330 ms | P1 | M | - |
 | [B-244](docs/backlog/B-244-a-key-glides-the-slider.md) `[ ]` | A key moves the slider on the slide curve | P1 | S | - |
 | [B-246](docs/backlog/B-246-the-venom-takes-hold-over-frames.md) `[ ]` | The venom takes hold and lets go over frames, not in one | P1 | M | B-228 |
@@ -348,6 +347,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-228](docs/backlog/B-228-the-continuity-gate.md) `[x]` - A gate that fails when anything drawn jumps, flicks or comes from nowhere
 - [B-229](docs/backlog/B-229-which-steps-of-the-design-stay.md) `[x]` - Which of the design's own steps and cuts stay
 - [B-241](docs/backlog/B-241-a-pressed-colour-on-every-frame.md) `[x]` - A pressed body's colour changes on every frame
+- [B-242](docs/backlog/B-242-the-old-screen-leaves-by-a-mosaic.md) `[x]` - The old screen leaves through a mosaic
 - [B-245](docs/backlog/B-245-the-bar-for-smooth-motion.md) `[x]` - The bar for smooth motion, and the matrix it is held on
 - [B-252](docs/backlog/B-252-safari-on-an-iphone-draws-eighteen-frames-a-second.md) `[x]` - Safari on an iPhone holds the display's pace
 - [B-258](docs/backlog/B-258-a-test-too-slow-for-the-runner.md) `[x]` - The outline tests finish well inside the runner's limit
