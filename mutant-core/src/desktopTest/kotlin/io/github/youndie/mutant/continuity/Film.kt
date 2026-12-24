@@ -23,20 +23,25 @@ import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.MutantClock
 import io.github.youndie.mutant.clock.ProvideMutantClock
 import io.github.youndie.mutant.surface.BodyPool
+import io.github.youndie.mutant.surface.LocalMutantAheadOn
 import io.github.youndie.mutant.surface.LocalMutantBodyAsImage
 import io.github.youndie.mutant.surface.LocalMutantBodyOnGpu
 import io.github.youndie.mutant.surface.LocalMutantDrawnTimeProbe
 import io.github.youndie.mutant.surface.LocalMutantFirstFrameWaits
 import io.github.youndie.mutant.surface.LocalMutantPoolBodies
 import io.github.youndie.mutant.surface.LocalMutantTickWaits
+import io.github.youndie.mutant.surface.aheadDispatcher
 import io.github.youndie.mutant.theme.MutantTheme
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.job
 import org.jetbrains.skia.Bitmap
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.coroutines.CoroutineContext
 
 /** How a movement is filmed: the display's rate, the way bodies are drawn, and what befalls it. */
 internal data class Take(
@@ -47,11 +52,14 @@ internal data class Take(
     val turnAt: Int = -1,
     /** The one frame that takes 300 ms; −1 for none. */
     val longAt: Int = -1,
+    /** How many frames late a build done between frames is there, in the browser's way. */
+    val late: Int = 0,
 ) {
     override fun toString() =
         "$hz Hz, ${if (browser) "the browser's way" else "paths"}" +
             (if (turnAt >= 0) ", turned at frame $turnAt" else "") +
-            if (longAt >= 0) ", frame $longAt long" else ""
+            (if (longAt >= 0) ", frame $longAt long" else "") +
+            if (late > 0) ", builds $late frames late" else ""
 }
 
 /** One frame: its pixels and the kit's ms since the movement started. */
@@ -76,6 +84,7 @@ internal fun film(
     val drawnAt = HashMap<String, Double>()
     val back = ArrayList<String>()
     var root: Job? = null
+    val held = if (take.late > 0) LateBuilds(take.late) else null
     val scene =
         ImageComposeScene(WIDE, m.tall, Density(1f)) {
             root = rememberCoroutineScope().coroutineContext.job.top()
@@ -85,6 +94,7 @@ internal fun film(
                 LocalMutantPoolBodies provides take.browser,
                 // The picture of a tick must not depend on how fast the thread building it ran.
                 LocalMutantTickWaits provides !take.browser,
+                LocalMutantAheadOn provides (held ?: aheadDispatcher),
                 LocalMutantBodyAsImage provides false,
                 LocalMutantDrawnTimeProbe provides { key, t, _ ->
                     val last = drawnAt[key]
@@ -108,7 +118,11 @@ internal fun film(
             run {
                 now += ms
                 // What a frame asked for is built by the next, however busy the machine: the same pictures each run.
-                if (take.browser) root?.waitForBuilds()
+                if (held != null) {
+                    held.frame()
+                } else if (take.browser) {
+                    root?.waitForBuilds()
+                }
                 val bitmap = Bitmap.makeFromImage(scene.render((now * 1e6).toLong()))
                 val out = IntArray(WIDE * m.tall)
                 ByteBuffer
@@ -140,6 +154,31 @@ internal fun film(
         }
     } finally {
         scene.close()
+    }
+}
+
+/** Runs what is dispatched to it on the frame's thread, [late] frames after the next, as one that other work held up. */
+private class LateBuilds(
+    private val late: Int,
+) : CoroutineDispatcher() {
+    private val due = ArrayDeque<Pair<Int, Runnable>>()
+    private var frame = 0
+    private var running = false
+
+    override fun dispatch(
+        context: CoroutineContext,
+        block: Runnable,
+    ) {
+        // One under way lets the thread go every few ms: it goes on in the same frame, however fast the machine.
+        if (running) due.addFirst(frame to block) else due.addLast(frame + 1 + late to block)
+    }
+
+    /** Before a frame: what is due by it. */
+    fun frame() {
+        frame++
+        running = true
+        while (due.isNotEmpty() && due.first().first <= frame) due.removeFirst().second.run()
+        running = false
     }
 }
 

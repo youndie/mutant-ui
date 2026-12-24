@@ -1,7 +1,7 @@
 ---
 id: B-249
 title: "In the browser a changing body is never drawn at another tick's size"
-status: wip
+status: done
 priority: P1
 size: S
 stage: stage-7-smooth
@@ -28,3 +28,22 @@ body at the new scale is, for a frame or longer on a slow machine, up to 25 px t
   - no golden moves
 - Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/components/MutantPullToRefresh.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/MutantSurface.kt`
+
+## Result (2026-12-24)
+
+A body whose owner gives it a new size at every tick says so (`fitted`, the tongue's and the pill's). While the size asked for is not built,
+the instance it has is drawn at that size, so the owner's scale is right for what is drawn.
+
+- **How it is drawn there.** The decision said by a scale. Tried first, it left a fault with the builds three frames late at 60 Hz: ink gone
+  at once, 29 to 30 px, in 10 keys of 12. A tongue built at 10 dp and shown at 34 had its drips and its outline three times their own, until the next build.
+  So a slime body is stretched as [B-225](B-225-a-body-whose-size-moves.md) stretches one: its drips and outline stay as they are. The clean pill, which has no drips, is
+  scaled.
+- **Builds are taken in turn.** A build for a new size used to take the place of one under way; where each takes longer than a tick, the
+  body would have kept its first size's to the end. Now the one under way is taken, then the latest asked for.
+- **Numbers.** A dozen keys, 60 and 120 Hz, on time and three frames late, 48 takes of each. Before: past the threshold and refreshed, every key
+  failed, 24 to 45 px at worst; let go short, none in a quick pull. After: none in 144 takes. The gate's two lines are gone, and with them `Cut.browserOnly`.
+- **The gate's pull never refreshed.** It ended at 72.6 dp of the 74 it takes. It now pulls to 82, and `PullLateBuildsTest` holds both ends.
+
+Tests: `PullLateBuildsTest` (continuity gate), `BuildsInTurnTest`. No golden moved. Not looked at in a real browser.
+
+Found on the way: [B-260](B-260-the-desktop-suite-fits-its-heap.md), [B-261](B-261-a-tongue-keeps-its-outline-between-ticks.md).

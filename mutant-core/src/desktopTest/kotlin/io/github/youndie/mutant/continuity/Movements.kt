@@ -131,11 +131,10 @@ internal class Cut(
     val upTo: Int,
     val on: List<Int> = emptyList(),
     val off: List<Int> = emptyList(),
-    /** Only as the browser draws. */
-    val browserOnly: Boolean = false,
-    /** Whether one frame may stand out in it: not where it may come at any time, unless the item is about that. */
-    val flicks: Boolean = on.isNotEmpty() || off.isNotEmpty(),
 ) {
+    /** Whether one frame may stand out in it: not where it may come at any time. */
+    val flicks: Boolean get() = on.isNotEmpty() || off.isNotEmpty()
+
     fun covers(
         after: Double,
         until: Double,
@@ -185,9 +184,6 @@ private fun tune(upTo: Int) = Cut("the designer's answer 1", upTo, on = listOf(0
  * half the way and up to a tick more.
  */
 private val stills = Cut("B-236", 20, on = listOf(290, 335, 380), off = listOf(290, 335, 380))
-
-/** A tongue or a pill on its way is drawn for a frame at the size it was built at a tick ago. */
-private val swollen = Cut("B-249", 40, browserOnly = true, flicks = true)
 
 /** Three steps of 100 ms going, the tune-in coming back. */
 private val signalLoss =
@@ -524,16 +520,14 @@ internal val movements: List<Movement> =
             pace = 1.0,
             tall = 240,
             heat = true,
-            cuts = listOf(swollen),
             hand = { ms, frame ->
                 if (frame == 0) down(Offset(200f, 60f))
-                if (ms in 1..240) move(Offset(200f, 60f + ms * .7f))
+                if (ms in 1..240) move(Offset(200f, 60f + ms * .8f))
                 if (ms > 260) up()
             },
         ) { _ ->
             var refreshing by remember { mutableStateOf(false) }
-            // A key of its own: by its place in this file, its shape would change with every movement added before it, and
-            // [swollen] is as far as this shape goes, not every one (B-249).
+            // A key of its own: by its place in this file, its shape would change with every movement added before it.
             MutantPullToRefresh(refreshing, { refreshing = true }, key = "pull/6") { Tapes() }
         },
         Movement(
@@ -545,7 +539,7 @@ internal val movements: List<Movement> =
             tall = 200,
             heat = true,
             // Refreshing again while the pill stands: the tongue takes its place at once.
-            cuts = listOf(swollen, Cut("B-248", 48, off = listOf(0))),
+            cuts = listOf(Cut("B-248", 48, off = listOf(0))),
         ) { on -> MutantPullToRefresh(!on, {}) { Tapes(1) } },
         Movement(
             "carousel",

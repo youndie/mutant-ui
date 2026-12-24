@@ -33,7 +33,7 @@ internal fun watch(
         if (a != null && !now.px.contentEquals(a.px)) {
             moving++
             val allowed = m.allowed(now.moved)
-            val cuts = m.cuts.filter { (take.browser || !it.browserOnly) && it.covers(a.ms, now.ms, turnMs) }
+            val cuts = m.cuts.filter { it.covers(a.ms, now.ms, turnMs) }
             val cut = cuts.maxOfOrNull { it.upTo } ?: 0
             eye.look(a.px, now.px)
             val leap = eye.leap(a.px, now.px, m.heat)
