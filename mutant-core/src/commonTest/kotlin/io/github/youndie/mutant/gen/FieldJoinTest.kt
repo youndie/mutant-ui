@@ -215,6 +215,36 @@ class FieldJoinTest {
         }
 
     @Test
+    fun `a body laid over another is whole`() {
+        val k = 16.0
+        val card = JoinScene.body(JoinScene.slots[2], "s/card", k)
+        val chip = JoinScene.body(JoinScene.slots[3], "s/chip", k)
+        chip.over = listOf(true, false)
+        val scene = JoinScene(listOf(card, chip), k)
+        // Inside the card, and half out of it.
+        for ((x, y) in listOf(40.0 to 20.0, 120.0 to 50.0)) {
+            chip.dx = x
+            chip.dy = y
+            scene.neck(1.0)
+            val alone = scene.alone()
+            val drawn = scene.draw().outline()
+            var lost = 0
+            for (j in 0 until 120) {
+                for (i in 0 until 220) {
+                    val u = x - 10 + i * .5
+                    val v = y - 10 + j * .5
+                    if (alone.inside(alone.fills[1], u, v) && !drawn.inside(drawn.fills[1], u, v) &&
+                        alone.lines.none { onLine(it, u, v) }
+                    ) {
+                        lost++
+                    }
+                }
+            }
+            assertEquals(0, lost, "at $x, $y")
+        }
+    }
+
+    @Test
     fun `a thicker outline comes to its neighbour's width by the seam and goes on without a gap`() =
         seams { scene, at ->
             val (a, b) = scene.bodies

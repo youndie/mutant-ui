@@ -142,7 +142,6 @@ internal class FieldJoin {
     private var noise = DoubleArray(8)
     private var give = DoubleArray(8)
     private var ownAt = DoubleArray(8)
-    private var onGrid = BooleanArray(8)
     private var others = arrayOfNulls<JoinBody>(8)
     private var othersAt = IntArray(8)
 
@@ -205,7 +204,6 @@ internal class FieldJoin {
             noise = DoubleArray(bodies.size)
             give = DoubleArray(bodies.size)
             ownAt = DoubleArray(bodies.size)
-            onGrid = BooleanArray(bodies.size)
             armOf = DoubleArray(bodies.size)
         }
         armCount = 0
@@ -340,11 +338,10 @@ internal class FieldJoin {
             val pull = body.pulls?.get(nearAt[q]) ?: 1.0
             val theirs = armOf[nearAt[q]]
             val to = (mine - min(whole[q], theirs)) / 2
-            // Nothing of the other's is drawn past its own grid.
-            if (body.over?.get(nearAt[q]) == true && onGrid[q]) {
+            if (body.over?.get(nearAt[q]) == true) {
                 val covered = cap * zone - min(ownAt[q], theirs + cap - FILL_OVER) - COVER
-                // Two bodies laid over each other keep what is deep in each.
-                past = max(past, min(min(to + wave, covered), own - DEEP))
+                // What is its own it keeps: a button laid over a card is whole.
+                past = max(past, min(min(to + wave, covered), own))
             }
             if (b.ink < body.ink) {
                 val near = 1 - smoothstep(0.0, INK_THINS, -to)
@@ -553,7 +550,6 @@ internal class FieldJoin {
         val j = min(cy.toInt(), f.ny - 2)
         val o = j * f.nx + i
         val past = if (cx == gx && cy == gy) 0.0 else jsHypot(gx - cx, gy - cy) * f.step
-        onGrid[slot] = gx > 1 && gy > 1 && gx < f.nx - 2 && gy < f.ny - 2
         val layers = checkNotNull(f.layers)
         bare[slot] = between(layers.body, f.nx, o, cx - i, cy - j) + past
         whole[slot] = between(layers.whole, f.nx, o, cx - i, cy - j) + past
