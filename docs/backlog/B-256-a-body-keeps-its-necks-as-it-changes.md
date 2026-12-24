@@ -53,6 +53,9 @@ cut in the very group whose bodies are to flow.
 - **The continuity gate** has four movements more, with no cut: a joined button takes a longer word, one becomes a card out of reach, a
   joined card's width is animated, a joined card is focused. On the code before this item the gate is red on the longer word (a 51 px
   leap in the first frame) and on the width; the other two pass on it too, and only keep watch.
+- **Found by the full gate, and mended**: the group read in its placement what it wrote there, and so placed itself again without end while a
+  body was on its way, frame or none. A running clock hid it; the sample's test of the Morph scene, which waits for idle, hung.
+  `MorphKeyTest` holds it.
 - **Tests**: `MorphKeyTest` (one piece at every frame, both ways, turned at four moments, on both looks; a strand drawn out past the reach goes
   over; the first frame of a change moves nothing of the pair; it catches and tears on its way), `SizeRunTest`, `MorphBudTest`. Of 13 mutants by
   hand 10 were killed. Three change next to nothing a test reads: the lines made twice a frame and the image built ahead on the way (cost
@@ -62,5 +65,7 @@ What it leaves:
 
 - A neighbour that the layout itself moves, as the next one in a row when this one grows, still goes to its place in one frame, and its neck
   with it: [B-263](B-263-a-neighbour-the-layout-moves.md).
+- The gate threw once from inside Compose as it closed a scene, on the commit before that was mended; not seen since, and not explained:
+  [B-264](B-264-a-scene-closed-in-the-gate-threw.md).
 - The cost of a frame is not measured, and neither a phone nor a real browser has shown it
   ([B-240](B-240-the-morph-on-every-platform.md)).
