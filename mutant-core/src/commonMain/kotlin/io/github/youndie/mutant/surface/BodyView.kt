@@ -10,9 +10,9 @@ import androidx.compose.ui.layout.LayoutCoordinates
 /**
  * Where a body stands against the screen (B-87): [SHOWN] when its box, [OFF_SCREEN_REACH] wider all round, meets every
  * box it is laid out in — each layout and layout modifier up to the window; [OFF_WINDOW] when it misses the window
- * itself; [OFF_BOX] when it misses only a box inside it and something clips it away. A box that clips nothing hides
- * nothing: an `offset` lays its content out past itself (B-237). [flips] counts the changes [place] saw, and invalidates
- * the body's drawing.
+ * itself; [OFF_BOX] when it misses only a box inside it and that box clips it away. A box that clips nothing hides
+ * nothing: an `offset` lays its content out past itself (B-237, B-255). [flips] counts the changes [place] saw, and
+ * invalidates the body's drawing.
  */
 @androidx.compose.runtime.Stable
 internal class BodyView {
@@ -84,9 +84,9 @@ internal fun androidx.compose.ui.layout.LayoutCoordinates.standing(reach: Float)
     var c = this
     var a = Offset(-reach, -reach)
     var b = Offset(size.width + reach, size.height + reach)
-    var missed = false
+    var away = false
     while (true) {
-        val p = c.parentCoordinates ?: return if (missed && c.localBoundingBoxOf(this).isEmpty) OFF_BOX else SHOWN
+        val p = c.parentCoordinates ?: return if (away) OFF_BOX else SHOWN
         a = p.localPositionOf(c, a)
         b = p.localPositionOf(c, b)
         val w = p.size.width + reach
@@ -94,7 +94,16 @@ internal fun androidx.compose.ui.layout.LayoutCoordinates.standing(reach: Float)
         val outside =
             maxOf(a.x, b.x) < -reach || maxOf(a.y, b.y) < -reach || minOf(a.x, b.x) > w || minOf(a.y, b.y) > h
         if (outside && p.parentCoordinates == null) return OFF_WINDOW
-        missed = missed || outside
+        away = away || (outside && p.clipsAway(this))
         c = p
     }
+}
+
+/**
+ * Whether it is this box that clips all of [body] away: something of it is left inside the box and nothing past it. A box
+ * the body only stands near, its drips in reach, may hide it too, and is not the one it missed (B-255).
+ */
+private fun LayoutCoordinates.clipsAway(body: LayoutCoordinates): Boolean {
+    val around = parentCoordinates ?: return false
+    return around.localBoundingBoxOf(body).isEmpty && !localBoundingBoxOf(body).isEmpty
 }

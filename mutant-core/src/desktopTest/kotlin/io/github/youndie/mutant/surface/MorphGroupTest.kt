@@ -29,7 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
@@ -882,6 +884,43 @@ class MorphGroupTest {
                 "${stage.draws - draws} draws in 800 ms, a tick of two bodies each 125",
             )
         }
+    }
+
+    /** B-255: past its own size and 64 dp a body moved by its offsets was taken for one off the screen, and stood still. */
+    @Test
+    fun `a pair torn by a drag of 300 dp has no strand left and goes on living`() {
+        fun torn(grouped: Boolean): kotlin.Pair<List<Shown>, Int> {
+            var by by mutableIntStateOf(6)
+            // Half a pixel a dp, for the stage to be wide enough.
+            return MorphStage(MutantClock()) {
+                CompositionLocalProvider(LocalDensity provides Density(.5f)) {
+                    Pair(grouped, move = Modifier.offset { IntOffset(by.dp.roundToPx(), 0) })
+                }
+            }.use { stage ->
+                stage.frames(30)
+                for (at in 36..306 step 30) {
+                    by = at
+                    stage.frame()
+                }
+                val shown = List(2) { stage.frames(20) }
+                val draws = stage.draws
+                stage.frames(50)
+                shown to stage.draws - draws
+            }
+        }
+        val (group, draws) = torn(grouped = true)
+        val (alone, ownDraws) = torn(grouped = false)
+        for (i in group.indices) {
+            assertEquals(
+                0,
+                group[i].differs(alone[i], over = 24),
+                "${(i + 1) * 320} ms after the drag",
+            )
+        }
+        assertTrue(
+            draws >= 10 && ownDraws >= 10,
+            "$draws draws in 800 ms, $ownDraws outside a group, a tick of two bodies each 125",
+        )
     }
 
     @Test
