@@ -112,6 +112,9 @@ internal enum class Gesture {
 
 /** What a movement's script does to the scene before a frame. */
 internal interface Hand {
+    /** The finger is on the screen. */
+    val held: Boolean
+
     fun down(at: Offset)
 
     fun move(to: Offset)
@@ -538,8 +541,6 @@ internal val movements: List<Movement> =
             pace = 2 * 74 / 300.0,
             tall = 200,
             heat = true,
-            // Refreshing again while the pill stands: the tongue takes its place at once.
-            cuts = listOf(Cut("B-248", 48, off = listOf(0))),
         ) { on -> MutantPullToRefresh(!on, {}) { Tapes(1) } },
         Movement(
             "carousel",
@@ -865,6 +866,24 @@ internal val movements: List<Movement> =
                 }
             }
         },
+        // B-248: a finger takes the pill in its second, and it is a tongue again.
+        Movement(
+            "pulled from the pill",
+            Gesture.PullToRefresh,
+            listOf("MutantPullToRefresh"),
+            1_000,
+            pace = 1.0,
+            tall = 240,
+            heat = true,
+            hand = { ms, _ ->
+                if (held) move(Offset(200f, 90f + (ms - 480).coerceIn(0, 240) * .4f))
+                if (ms > 760) {
+                    up()
+                } else if (ms > 480 && !held) {
+                    down(Offset(200f, 90f))
+                }
+            },
+        ) { on -> MutantPullToRefresh(!on, {}, key = "pull/6") { Tapes() } },
     )
 
 private val channels =

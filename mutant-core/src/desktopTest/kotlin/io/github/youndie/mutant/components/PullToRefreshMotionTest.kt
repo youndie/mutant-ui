@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -181,7 +182,7 @@ class PullToRefreshMotionTest {
     @Test
     fun `the glide is continuous over every millisecond, across a change of phase half way`() {
         val glide = PullGlide(0f)
-        glide.follow(false, 0.0)
+        glide.follow(false, 0.0, 0f, still = false)
         val gaps = mutableListOf<Float>()
         glide.hold(MAX_PULL)
         // Let go at 1000 toward the long tongue; refreshing ends half way, and the pill's gap is taken up from there.
@@ -197,6 +198,114 @@ class PullToRefreshMotionTest {
         }
         assertEquals(MAX_PULL, gaps.first())
         assertEquals(DONE_GAP, gaps.last())
+    }
+
+    /**
+     * What hangs at every ms from the one refreshing ends at: [turn] ms after it, it starts [again], or a finger pulls on
+     * from where the content stands.
+     */
+    private fun hangs(
+        turn: Int,
+        again: Boolean,
+    ): List<Hung> {
+        val glide = PullGlide(REFRESH_AT)
+        glide.follow(true, 0.0, REFRESH_AT, still = false)
+        glide.toward(REFRESH_AT, 0.0, still = false)
+        var dragged = Float.NaN
+        return (0..turn + 2 * GLIDE_MS.toInt()).map { ms ->
+            val now = 1_000.0 + ms
+            val refreshing = again && ms >= turn
+            if (!again && ms == turn) {
+                dragged = glide.at(now, still = false)
+                glide.pulled(now, dragged, still = false)
+            } else if (!dragged.isNaN()) {
+                dragged = (dragged + HAND).coerceAtMost(MAX_PULL)
+            }
+
+            fun gap() = if (dragged.isNaN()) glide.at(now, still = false) else dragged
+            glide.follow(refreshing, now, gap(), still = false)
+            val pill = glide.pill(now, still = false)
+            if (dragged.isNaN()) {
+                glide
+                    .toward(
+                        if (refreshing) {
+                            REFRESH_AT
+                        } else if (pill) {
+                            DONE_GAP
+                        } else {
+                            0f
+                        },
+                        now,
+                        still = false,
+                    )
+            }
+            glide.hung(now, gap(), still = false)
+        }
+    }
+
+    @Test
+    fun `the tongue's word is gone half way to the pill`() {
+        for (it in hangs(GLIDE_MS.toInt(), again = true).take(GLIDE_MS.toInt())) {
+            assertEquals((1f - 2 * it.pill).coerceAtLeast(0f), it.tongueWord, 1e-6f)
+        }
+    }
+
+    @Test
+    fun `under reduce motion a finger takes the pill for a tongue at once`() =
+        runComposeUiTest {
+            val refreshing = screen(reduceMotion = true)
+            refreshing(true)
+            mainClock.advanceTimeByFrame()
+            refreshing(false)
+            mainClock.advanceTimeBy(200)
+            onNodeWithText("ОБНОВЛЕНО", useUnmergedTree = true).assertExists()
+            pull(60f)
+            mainClock.advanceTimeByFrame()
+            onNodeWithText("ОБНОВЛЕНО", useUnmergedTree = true).assertDoesNotExist()
+        }
+
+    @Test
+    fun `turned at any moment of the pill, what hangs goes on from there`() {
+        // Twice the slope of the ease: it goes to what glides too.
+        val bound = 2 * steepest(1f, 1.0) + 1e-3
+        for (again in listOf(true, false)) {
+            for (turn in 1..(DONE_MS + GLIDE_MS).toInt() - 10 step 7) {
+                val seen = hangs(turn, again)
+                // Under a hundredth of the pill there is nothing to turn: the tongue is a new one, from where it hangs, and
+                // its word comes as it is whole (B-265).
+                val fresh = seen[turn - 1].let { it.pill * it.whole } < .01f
+                seen.zipWithNext().forEachIndexed { ms, (a, b) ->
+                    val steps =
+                        listOf(
+                            b.pill * b.scale - a.pill * a.scale,
+                            if (fresh) 0f else (b.tongueWord - a.tongueWord) / 2,
+                            // The word's own 40 % of the way up is steeper still.
+                            if (a.whole < 1f && b.whole < 1f && a.pill == 1f &&
+                                b.pill == 1f
+                            ) {
+                                0f
+                            } else {
+                                (b.pillWord - a.pillWord) / 2
+                            },
+                            if (fresh) {
+                                0f
+                            } else {
+                                (b.top(2, DONE_GAP.toInt(), 1f) - a.top(2, DONE_GAP.toInt(), 1f)) / TALL /
+                                    2
+                            },
+                            (b.size(PILL, TALL).width - a.size(PILL, TALL).width) / WIDEST,
+                            (b.size(PILL, TALL).height - a.size(PILL, TALL).height) / TALL,
+                        )
+                    assertTrue(steps.all { abs(it) <= bound }, "again $again at $turn, ms $ms: $steps, $a, then $b")
+                }
+                assertTrue(
+                    seen.all { it.tongueWord == 0f || it.pillWord == 0f },
+                    "again $again at $turn: one word at a time",
+                )
+                assertEquals(0f, seen.last().pill, "again $again at $turn: a tongue in the end")
+                assertEquals(if (again) 1f else 0f, seen.last().word, "again $again at $turn: its word")
+            }
+        }
     }
 
     @Test
@@ -227,6 +336,12 @@ class PullToRefreshMotionTest {
 
     private companion object {
         const val FRAME_MS = 16.0
+
+        /** A finger's pull, dp of the gap a ms; the pill's width with the label of the page, the long tongue's size. */
+        const val HAND = .2f
+        const val PILL = 102f
+        const val WIDEST = 124f
+        const val TALL = 34f
         val FRAMES = (GLIDE_MS / FRAME_MS).toInt() + 3
     }
 }

@@ -152,6 +152,7 @@ internal fun film(
             kit += moved
             see(Shot(px, kit, moved, back.toList()))
         }
+        check(m.hand == null || hand.used) { "${m.name}: the hand pressed nothing" }
     } finally {
         scene.close()
     }
@@ -201,6 +202,11 @@ private class SceneHand(
 ) : Hand {
     private var place = Offset.Zero
     private var isDown = false
+    override val held get() = isDown
+
+    /** It has pressed something: a movement whose hand never does would be a film of nothing (B-248). */
+    var used = false
+        private set
 
     private fun send(type: PointerEventType) =
         scene.sendPointerEvent(type, place, timeMillis = now(), type = PointerType.Touch)
@@ -208,6 +214,7 @@ private class SceneHand(
     override fun down(at: Offset) {
         place = at
         isDown = true
+        used = true
         send(PointerEventType.Press)
     }
 
@@ -222,6 +229,7 @@ private class SceneHand(
     }
 
     override fun key(key: Key) {
+        used = true
         scene.sendKeyEvent(KeyEvent(key, KeyEventType.KeyDown))
         scene.sendKeyEvent(KeyEvent(key, KeyEventType.KeyUp))
     }
