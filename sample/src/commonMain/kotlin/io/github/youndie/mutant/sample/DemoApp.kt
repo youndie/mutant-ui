@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.movableContentWithReceiverOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -43,6 +44,7 @@ import io.github.youndie.mutant.components.MutantNavigationItem
 import io.github.youndie.mutant.components.MutantTooltipBox
 import io.github.youndie.mutant.components.MutantTopAppBar
 import io.github.youndie.mutant.icons.MutantIcons
+import io.github.youndie.mutant.surface.MutantScreen
 import io.github.youndie.mutant.theme.MutantTheme
 
 /** The demo app's four destinations, the navigation bar's and the drawer's, in their order. */
@@ -66,6 +68,9 @@ internal class DemoNav(
 
     /** The screen the phone shows, for its keyframe loss (B-198): the tab, or the tape opened over it and its tab. */
     val screen: Any get() = open?.let { it to (pages[it] ?: 0) } ?: tab
+
+    /** What takes the whole phone: a tab, or the tape opened over it. A page of the tape is a screen of its own inside. */
+    val place: Any get() = open ?: tab
 
     /** The tab bar's menu button: the drawer it opens, and the dialog the Settings tab opens under, give focus back to it. */
     val menu = FocusRequester()
@@ -150,17 +155,20 @@ internal fun DemoApp(
                 )
             }
         }
+    // B-242: a screen leaves through a mosaic only where the same MutantScreen shows the next one, so one goes from tab to
+    // tab with the bar, and another over the bar with what floats there.
+    val stage = remember(nav, bar) { DemoStage(nav, bar) }
     Box(Modifier.fillMaxSize()) {
         val open = nav.open
         if (open != null) {
-            holder.SaveableStateProvider("recording-$open") { Recording(s, tapes[open], nav, tape = open) }
+            holder.SaveableStateProvider("recording-$open") { Recording(s, tapes[open], nav, tape = open, stage) }
         } else {
             holder.SaveableStateProvider(nav.tab) {
                 when (nav.tab) {
-                    DemoTab.OnAir -> Library(s, tapes, nav, bar)
-                    DemoTab.Queue -> Queue(s, queue, nav, tapes, bar)
-                    DemoTab.Search -> Search(s, tapes, nav, bar)
-                    DemoTab.Settings -> Settings(s, nav, bar)
+                    DemoTab.OnAir -> Library(s, tapes, nav, stage)
+                    DemoTab.Queue -> Queue(s, queue, nav, tapes, stage)
+                    DemoTab.Search -> Search(s, tapes, nav, stage)
+                    DemoTab.Settings -> Settings(s, nav, stage)
                 }
             }
         }
@@ -174,6 +182,38 @@ internal fun DemoApp(
             returnFocusTo = nav.menu,
             key = "demo-drawer",
         )
+    }
+}
+
+/**
+ * What the demo's screens share: the place their content stands in, the navigation bar over it and what floats over the
+ * bar. Each moves whole from the screen left to the screen taken.
+ */
+internal class DemoStage(
+    nav: DemoNav,
+    private val bar: @Composable BoxScope.() -> Unit,
+) {
+    private val under =
+        movableContentOf<@Composable () -> Unit> { content -> MutantScreen(nav.place) { content() } }
+    private val over =
+        movableContentOf<@Composable BoxScope.() -> Unit> { content ->
+            MutantScreen(nav.place, Modifier.fillMaxSize()) { Box(content = content) }
+        }
+
+    /**
+     * A screen's [content], which tunes in as the bar's pill starts for it, once the one before it has left; the bar, unless
+     * [bare]; and what floats over it: the screen's own button, or its message.
+     */
+    @Composable
+    fun Screen(
+        box: BoxScope,
+        bare: Boolean = false,
+        floating: @Composable BoxScope.() -> Unit = {},
+        content: @Composable () -> Unit,
+    ) {
+        under(content)
+        if (!bare) box.bar()
+        over(floating)
     }
 }
 

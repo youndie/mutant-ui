@@ -174,6 +174,9 @@ internal class Movement(
     fun allowed(ms: Double): Int = ceil(pace * ms).toInt() + boil
 }
 
+/** A screen goes by one mosaic, 80 ms, and the next comes by two, 107 ms a step (B-242). */
+private val CHANGE = listOf(0, 80, 187, 294)
+
 /** A body comes by two mosaics, 107 ms a step, and goes by one, 80 ms (the designer's answer 1, B-179). */
 private fun tune(upTo: Int) = Cut("the designer's answer 1", upTo, on = listOf(0, 107, 214), off = listOf(0, 80, 160))
 
@@ -395,8 +398,8 @@ internal val movements: List<Movement> =
             listOf("MutantScreen"),
             400,
             pace = .0,
-            // The new screen tunes in; the old one is gone in the first frame, B-242.
-            cuts = listOf(tune(100), Cut("B-242", 100, on = listOf(0), off = listOf(0, 107, 214))),
+            // The old screen's mosaic for 80 ms, then the new one's two; turned back at one of these, its own at once.
+            cuts = listOf(Cut("B-242", 100, on = CHANGE, off = CHANGE + listOf(107, 214))),
         ) { on ->
             MutantScreen(on) {
                 MutantCard(Modifier.width(200.dp).height(if (on) 90.dp else 60.dp), key = "s$on") {

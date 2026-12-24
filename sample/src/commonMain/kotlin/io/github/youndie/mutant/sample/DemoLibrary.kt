@@ -48,7 +48,7 @@ internal fun Library(
     s: SampleStrings,
     tapes: List<Cassette>,
     nav: DemoNav,
-    bar: @Composable BoxScope.() -> Unit,
+    stage: DemoStage,
 ) {
     var chosen by rememberSaveable { mutableIntStateOf(1) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -65,8 +65,17 @@ internal fun Library(
             filed && (query.isBlank() || t.title.contains(query.trim(), ignoreCase = true))
         }
     Box(Modifier.fillMaxSize()) {
-        // B-180: the screen tunes in as the navigation bar's pill starts for it; the bar stands outside, and moves.
-        MutantScreen(nav.tab) {
+        stage.Screen(
+            this,
+            // The button is the screen's own: it comes and leaves with it.
+            floating = {
+                Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp)) {
+                    MutantTooltipBox(s.newRecording, supportingText = s.recLeft, key = s.newRecording) {
+                        MutantFab(MutantIcons.Add, s.newRecording, { sheet = true }, key = "fab")
+                    }
+                }
+            },
+        ) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 TabBar(s.onAir, s, nav, status = s.clock)
                 TabScroll {
@@ -86,7 +95,7 @@ internal fun Library(
                         }
                     }
                     Spacer(Modifier.height(12.dp))
-                    // B-180: what a chip files tunes in as the chip starts to pour; what it filed goes in one frame.
+                    // B-180: what a chip files tunes in as the chip starts to pour; what it filed leaves first.
                     MutantScreen(chosen) {
                         // B-179: what takes the other's place tunes in; the one it replaces goes in one frame.
                         if (shown.isEmpty()) {
@@ -137,13 +146,6 @@ internal fun Library(
                         }
                     }
                 }
-            }
-        }
-        bar()
-        // The button is the screen's own: it tunes in with it.
-        MutantScreen(nav.tab, Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp)) {
-            MutantTooltipBox(s.newRecording, supportingText = s.recLeft, key = s.newRecording) {
-                MutantFab(MutantIcons.Add, s.newRecording, { sheet = true }, key = "fab")
             }
         }
         MutantBottomSheet(sheet, { sheet = false }, windowInsets = WindowInsets(0), key = "demo-new") {

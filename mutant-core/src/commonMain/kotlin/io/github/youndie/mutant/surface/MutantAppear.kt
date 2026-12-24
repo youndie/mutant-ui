@@ -62,11 +62,7 @@ public fun MutantAppear(
     val still = tuneStands(clock)
     val group = LocalMutantMorphGroup.current
     val tune = remember { MutantTune(visible, clock.nowMs, play = true) }
-    // One that finds itself in another group stays as it is: only a tune that begins here is asked whether it buds.
-    val bud =
-        remember(group) {
-            group?.let { MutantBud().apply { if (tune.begins(clock.nowMs)) ask(clock.nowMs) } }
-        }
+    val bud = remember(group) { tune.budIn(group, clock.nowMs) }
     tune.bud = bud
     bud?.named = from
     // What stands beside it is asked for the moment; the composition is not to hear of what changes there.
@@ -74,6 +70,15 @@ public fun MutantAppear(
     if (!tune.composed(clock, still)) return
     MutantTuned(tune, modifier, leaving = !visible, content = content)
 }
+
+/**
+ * The way by which a body of [group] may come out of its neighbour (B-237); null outside a group. One that finds itself in
+ * another group stays as it is: only a tune that begins here is asked whether it buds.
+ */
+internal fun MutantTune.budIn(
+    group: MorphGroup?,
+    now: Double,
+): MutantBud? = group?.let { MutantBud().apply { if (begins(now)) ask(now) } }
 
 /** Whether a tune shows its end at once: under reduce motion, and on a clock that is frozen, paused or held. */
 @Composable
@@ -107,7 +112,7 @@ internal fun MutantTune.composed(
  * semantics away, unless [deafLeaving] is false: a component that answers for its own content while it leaves (the
  * dialog, whose actions go disabled as it closes) still passes [leaving], since its change is what redraws the host when
  * the tune turns. For [MutantAppear], and for a component that keeps its own visibility (the tooltip's popup, the
- * dialog's window).
+ * dialog's window). [old]: what stood here before, drawn while [tune] waits for it to leave (B-242).
  */
 @Composable
 internal fun MutantTuned(
@@ -115,6 +120,7 @@ internal fun MutantTuned(
     modifier: Modifier = Modifier,
     leaving: Boolean = false,
     deafLeaving: Boolean = true,
+    old: MutantOldScreen? = null,
     content: @Composable () -> Unit,
 ) {
     val clock = readMutantClock()
@@ -126,6 +132,8 @@ internal fun MutantTuned(
     bodies.bud = tune.bud
     bodies.group = LocalMutantMorphGroup.current
     bodies.tuning = { tune.hides(clock, still) }
+    bodies.gone = { tune.look(clock.nowMs, still) == MutantTuneLook.Nothing }
+    old?.shows(bodies, tune)
     val deaf =
         if (leaving && deafLeaving) {
             Modifier
@@ -146,7 +154,9 @@ internal fun MutantTuned(
             .onGloballyPositioned {
                 bodies.host = it
                 bodies.placed(clock.nowMs)
-            }.mutantTuneDraw(tune, clock, still) { side -> drawTuneMosaics(bodies, side, colors) },
+            }.mutantTuneDraw(tune, clock, still, { old?.run { draw(bodies.host, colors) } }) { side ->
+                drawTuneMosaics(bodies, side, colors)
+            },
         propagateMinConstraints = true,
     ) {
         CompositionLocalProvider(LocalMutantTuneBodies provides bodies) { content() }
@@ -195,11 +205,13 @@ internal fun MutantTuneBodies.hidesNow(clock: MutantClock): Boolean {
  * Draws what it modifies as [tune] says at each frame: whole, nothing, or [mosaics] with the blocks' side in dp. Under
  * the mosaics the content is still drawn, into an empty clip, so its bodies are built and ready for the third step. While
  * a run is under way it is drawn on every frame, so each step lands on its frame; done, it reads nothing of the clock.
+ * While [tune] waits, [before] is drawn over content built the same way.
  */
 internal fun Modifier.mutantTuneDraw(
     tune: MutantTune,
     clock: MutantClock,
     still: Boolean,
+    before: DrawScope.() -> Unit = {},
     mosaics: DrawScope.(side: Int) -> Unit,
 ): Modifier =
     drawWithContent {
@@ -211,6 +223,11 @@ internal fun Modifier.mutantTuneDraw(
             }
 
             MutantTuneLook.Nothing -> {}
+
+            MutantTuneLook.Waiting -> {
+                clipRect(0f, 0f, 0f, 0f) { this@drawWithContent.drawContent() }
+                before()
+            }
 
             MutantTuneLook.Coarse, MutantTuneLook.Fine -> {
                 clipRect(0f, 0f, 0f, 0f) { this@drawWithContent.drawContent() }

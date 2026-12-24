@@ -25,9 +25,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * B-180 in the demo: switching a destination on the navigation bar, a tab of the recording or a filter chip of the
- * library, the old screen's last frame is the one before the click; from the click's frame the new one tunes in
- * (B-179's steps, its words from 224 ms), as the pill or the tabs' bar starts its run in that same frame. Under reduce
+ * B-242 in the demo: switching a destination on the navigation bar, a tab of the recording or a filter chip of the
+ * library, the old screen's words go in the click's frame and its bodies stand as mosaics for 80 ms, as the pill or the
+ * tabs' bar starts its run in that same frame; then the new one tunes in (B-179's steps), its words from 304 ms. Under reduce
  * motion the new screen shows its words in the click's frame.
  *
  * The phone is read at density 1 only: at 2 the test window squeezes it to half its height, and what a switch shows
@@ -47,6 +47,8 @@ class DemoScreenTunesInTest {
         val old: String,
         val new: String,
         val click: ComposeUiTest.() -> Unit,
+        /** A piece of an old body, from where the word of the screen left stands: under it, unless the word stands free. */
+        val body: (Rect) -> Rect = { it },
         /** Where the pill or the tabs' bar runs, in the phone's pixels, or null where a chip pours instead. */
         val runs: (ComposeUiTest.(d: Float) -> Rect)? = null,
     )
@@ -62,7 +64,7 @@ class DemoScreenTunesInTest {
     private val tabs =
         Switch("tabs", DemoScreen.Recording, "demo-recording", s.testCard, s.master, {
             onNodeWithText(s.copies).performClick()
-        }) { _ ->
+        }, { Rect(it.left - 48, it.top, it.left - 16, it.bottom) }) { _ ->
             // The tabs' row's foot, under the labels, whose accent is the bar's paint.
             val tab = onNode(hasText(s.tracks)).fetchSemanticsNode().boundsInRoot
             val phone = onNodeWithTag("demo-recording").fetchSemanticsNode().boundsInRoot
@@ -79,6 +81,8 @@ class DemoScreenTunesInTest {
         val px: PixelMap,
         val oldShown: Int,
         val newGlyphs: Int,
+        /** A piece of an old body, in the phone's pixels; null once it is gone. */
+        val body: Rect?,
     )
 
     private fun ComposeUiTest.strip(
@@ -86,7 +90,7 @@ class DemoScreenTunesInTest {
         colors: MutantColors,
         d: Float,
         reduce: Boolean = false,
-        frames: Int = 18,
+        frames: Int = 23,
     ): List<Shot> {
         mainClock.autoAdvance = false
         setContent {
@@ -110,6 +114,9 @@ class DemoScreenTunesInTest {
                 px,
                 onAllNodes(hasText(sw.old), useUnmergedTree = true).fetchSemanticsNodes().size,
                 glyphs(px, rects, colors.text),
+                onAllNodes(hasText(sw.old), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.let {
+                    sw.body(it.boundsInRoot.translate(-phone.topLeft))
+                },
             )
         }
         val before = shot(-16)
@@ -137,6 +144,17 @@ class DemoScreenTunesInTest {
             }
             n
         }
+
+    /** The share of [r]'s pixels that differ, past the tape's grain. */
+    private fun differing(
+        a: PixelMap,
+        b: PixelMap,
+        r: Rect,
+    ): Double {
+        val xs = r.left.toInt() until r.right.toInt()
+        val ys = r.top.toInt() until r.bottom.toInt()
+        return ys.sumOf { y -> xs.count { x -> !near(a[x, y], b[x, y], .06f) } }.toDouble() / (xs.count() * ys.count())
+    }
 
     /** The middle of the primary paint inside [r]: where the pill or the bar stands. */
     private fun primaryX(
@@ -168,12 +186,22 @@ class DemoScreenTunesInTest {
         assertTrue(strip[0].oldShown > 0, "$tag: the old screen before the click")
         val after = strip.drop(1)
         for (x in after) assertEquals(0, x.oldShown, "$tag: the old screen gone from the click's frame, ${x.ms} ms")
-        val whole = after.filter { it.ms >= 224 }
+        val whole = after.filter { it.ms >= 304 }
         val words = whole.minOf { it.newGlyphs }
-        assertTrue(words > 40 * d * d, "$tag: the new words from 224 ms ($words px)")
-        for (x in after.filter { it.ms <= 208 }) {
+        assertTrue(words > 40 * d * d, "$tag: the new words from 304 ms ($words px)")
+        for (x in after.filter { it.ms <= 288 }) {
             assertTrue(x.newGlyphs * 10 < words, "$tag: no new word before the third step, ${x.ms} ms: ${x.newGlyphs}")
         }
+        // The old body's mosaic stands still from the click's frame to 64 ms, and has left at 80.
+        val body = checkNotNull(strip[0].body)
+        val first = after[0].px
+        assertTrue(differing(strip[0].px, first, body) > .2, "$tag: the old body is a mosaic in the click's frame")
+        for (x in after.filter { it.ms in 16..64 }) {
+            val moved = differing(first, x.px, body)
+            assertTrue(moved < .1, "$tag: the old mosaic stands at ${x.ms} ms: $moved")
+        }
+        val left = differing(first, after.first { it.ms == 80 }.px, body)
+        assertTrue(left > .2, "$tag: the old mosaic has left at 80 ms: $left")
         val runs = sw.runs ?: return@runComposeUiTest
         val r = runs(d)
         val xs = strip.take(3).map { primaryX(it.px, r, colors) }

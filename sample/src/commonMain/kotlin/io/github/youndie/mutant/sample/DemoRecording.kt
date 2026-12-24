@@ -55,6 +55,7 @@ internal fun Recording(
     t: Cassette,
     nav: DemoNav,
     tape: Int,
+    stage: DemoStage,
 ) {
     // B-198: the tab is the phone's, under the tape's index, so its keyframe loss ends on a switch.
     val tab = nav.pages[tape] ?: 0
@@ -73,8 +74,23 @@ internal fun Recording(
         }
     }
     Box(Modifier.fillMaxSize()) {
-        // B-180: the recording tunes in as it opens; the tab it opened from goes in one frame, and comes back the same way.
-        MutantScreen(tape) {
+        // The recording takes the place of the tab it opened from, and gives it back the same way.
+        stage.Screen(
+            this,
+            bare = true,
+            floating = {
+                // B-206: the demo keys its bodies, so a phone draws the same on the Demo page as alone: a body's default key is
+                // its place in the composition, and the page and the phone alone are two places.
+                MutantSnackbar(
+                    s.queued,
+                    Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 18.dp),
+                    visible = queued,
+                    actionLabel = s.undo,
+                    onAction = { queued = false },
+                    key = "snack",
+                )
+            },
+        ) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 MutantTopAppBar(
                     name,
@@ -142,7 +158,7 @@ internal fun Recording(
                         nav.pages[tape] =
                             it
                     })
-                    // B-180: the tab's page tunes in as the tabs' bar starts for it; the page it left goes in one frame.
+                    // B-180: the tab's page tunes in as the tabs' bar starts for it; the page it left leaves first.
                     MutantScreen(tab) {
                         Column {
                             when (tab) {
@@ -212,16 +228,6 @@ internal fun Recording(
                 }
             }
         }
-        // B-206: the demo keys its bodies, so a phone draws the same on the Demo page as alone: a body's default key is
-        // its place in the composition, and the page and the phone alone are two places.
-        MutantSnackbar(
-            s.queued,
-            Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 18.dp),
-            visible = queued,
-            actionLabel = s.undo,
-            onAction = { queued = false },
-            key = "snack",
-        )
         MutantBottomSheet(share, { share = false }, windowInsets = WindowInsets(0), key = "demo-share") {
             Osd(s.shareWord, size = 18)
             for ((i, way) in listOf(s.copyToBlank, s.sendACopy, s.printLabel).withIndex()) {
