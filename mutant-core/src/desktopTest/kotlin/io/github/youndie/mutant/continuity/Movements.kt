@@ -620,12 +620,13 @@ internal val movements: List<Movement> =
             pace = .1,
             tall = 240,
             // Blocks of 16 dp dragged on the tick, by the engine's own effect (B-48).
-            // It comes over the page and heals; as it starts to heal, the healed rows stand empty for a frame.
+            // It comes over the page, and heals.
             cuts =
                 listOf(
                     Cut("B-48", 48),
-                    Cut("B-48", 70, on = listOf(410, 1_540)),
-                    Cut("B-250", 30, on = listOf(1_410)),
+                    Cut("B-48", 70, on = listOf(410)),
+                    // The last third of the band goes at once, its blocks dragged out over the empty page: the owner's answer in B-250.
+                    Cut("B-48", 84, on = listOf(1_540)),
                 ),
             clockAt = 3_000.0,
             hand = { ms, frame ->

@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawScope
@@ -100,13 +101,23 @@ internal fun KeyframeLossBody(
     scene.probe = probe
     val clock = readMutantClock()
     // B-198: after the composition that shows another screen applies, before that frame draws: its bodies draw whole.
-    SideEffect { scene.follow(screen, clock.nowMs) }
+    SideEffect {
+        scene.follow(screen, clock.nowMs)
+        scene.stand()
+    }
+    // B-250: the loss's steps are taken before the frame draws, so its picture and the bodies go by one edge.
+    DisposableEffect(scene, clock) {
+        val step = { scene.step(clock.restTimeMs()) }
+        clock.onRestTick += step
+        onDispose { clock.onRestTick -= step }
+    }
     val cassette = LocalMutantCassette.current
     val off = LocalMutantCleanSignal.current
     val reduce = LocalMutantReduceMotion.current
     scene.cassette = cassette
     scene.ground = ground
     scene.frozenAt = frozenAt
+    scene.density = androidx.compose.ui.platform.LocalDensity.current.density
     scene.live = !off && frozenAt == null && !reduce && !clock.frozen && !clock.paused && clock.holds == 0
     scene.scope = androidx.compose.runtime.rememberCoroutineScope()
     Box(
@@ -196,6 +207,7 @@ internal class MoshScene(
     var ground = Color.Transparent
     var frozenAt: Double? = null
     var live = false
+    var density = 1f
 
     /** Where the bodies' pieces are painted ahead of a loss (B-159). */
     var scope: kotlinx.coroutines.CoroutineScope? = null
@@ -225,7 +237,11 @@ internal class MoshScene(
     // Bumped at each step of the blocks, for the bodies that draw the band over themselves.
     private var drawn by mutableIntStateOf(0)
     private var t0 = 0.0
-    private var steps = -1
+
+    // The step the loss is at, and the last one its blocks were pulled for: the first is taken before the frame draws, the
+    // second as the picture is drawn.
+    private var step = -1
+    private var pulled = -1
     private var frozen = false
     private var tries = 0
     private val tinted = HashSet<MoshRun>()
@@ -301,7 +317,6 @@ internal class MoshScene(
         scope: DrawScope,
         of: LayoutCoordinates?,
     ) {
-        val pic = picture ?: return
         val top = bandTop
         if (holes.isEmpty() || top.isNaN() || of == null) return
         val at = coords?.offsetOf(of) ?: return
@@ -313,11 +328,32 @@ internal class MoshScene(
         if (open.isEmpty()) return
         // Read so a step's drag into a block shows over the bodies too, not only under them.
         drawn
+        ready(scope)
+        val pic = picture ?: return
         val path = Path().apply { for (h in open) addRect(h.translate(-at.x, -at.y)) }
         scope.clipPath(path) { translate(-at.x, -at.y) { pic.draw(this) } }
     }
 
-    /** Under the content: the band's picture while a loss runs; starts, steps and ends the loss by the clock. */
+    /** A loss does not outlive what lets it run: the pause, a hold, «Чистый сигнал». */
+    fun stand() {
+        if (!live && frozenAt == null && plan != null) end()
+    }
+
+    /**
+     * B-250: the loss at the clock's tick [t], before anything of its frame draws: whether one starts, which step it is at,
+     * where its band stands, and whether it is over. The picture is made and its blocks are pulled in [drawUnder].
+     */
+    fun step(t: Double) {
+        if (!live || frozenAt != null) return
+        val win = floor(t / EVERY_MS).toLong()
+        if (plan == null && win != window && t - win * EVERY_MS > OFFSET_MS && t >= quietUntil) {
+            window = win
+            coords?.let { if (it.isAttached) begin(it.size.toSize(), density, t) }
+        }
+        move(((t - t0) / STEP_MS).toInt())
+    }
+
+    /** Under the content: the band's picture while a loss runs. */
     fun drawUnder(
         scope: DrawScope,
         clock: MutantClock,
@@ -328,20 +364,11 @@ internal class MoshScene(
             if (plan == null && !frozen) startFrozen(scope, p)
         } else {
             val t = clock.restTimeMs()
-            if (live) {
-                if (lossBandInMemory && plan == null) {
-                    warmUp(scope, t)
-                    prepareAhead(scope, t)
-                }
-                val win = floor(t / EVERY_MS).toLong()
-                if (plan == null && win != window && t - win * EVERY_MS > OFFSET_MS && t >= quietUntil) {
-                    window = win
-                    start(scope, t)
-                }
-            } else if (plan != null) {
-                end()
+            if (live && lossBandInMemory && plan == null) {
+                warmUp(scope, t)
+                prepareAhead(scope, t)
             }
-            if (plan != null) advance(scope, ((t - t0) / STEP_MS).toInt())
+            ready(scope)
         }
         probe?.invoke(plan != null)
         val pic = picture ?: return
@@ -350,19 +377,35 @@ internal class MoshScene(
         scope.clipRect(0f, top, scope.size.width, scope.size.height) { pic.draw(this) }
     }
 
-    private fun start(
-        scope: DrawScope,
+    /** Starts a loss at [now] over a scene of [size] px: its plan, its band and the blocks cut out of it. */
+    private fun begin(
+        size: Size,
+        d: Float,
         now: Double,
     ): Boolean {
-        val me = coords ?: return false
-        if (bodies.isEmpty() || bodies.any { it.draw == null }) return false
-        val d = scope.density
-        val w = (scope.size.width / d).toInt()
-        val h = (scope.size.height / d).toInt()
+        if (coords == null || bodies.isEmpty() || bodies.any { it.draw == null }) return false
+        val w = (size.width / d).toInt()
+        val h = (size.height / d).toInt()
         if (w < 16 || h < 16) return false
         val plan = moshPlan(cassette, count++, w, h)
-        val pw = scope.size.width.roundToInt()
-        val ph = scope.size.height.roundToInt()
+        this.plan = plan
+        holes = plan.runs.filter { it.gone }.map { Rect(it.x * d, it.y * d, (it.x + it.w) * d, (it.y + it.h) * d) }
+        t0 = now
+        step = -1
+        pulled = -1
+        tinted.clear()
+        bandTop = plan.y0 * d
+        bandBottom = (plan.y0 + plan.rows * ROW) * d
+        return true
+    }
+
+    /** The loss's picture, of the bodies as they stand in the frame it starts in. */
+    private fun paint(scope: DrawScope) {
+        val me = coords ?: return
+        val plan = plan ?: return
+        val d = scope.density
+        val pw = me.size.width
+        val ph = me.size.height
         // B-88: kept as strips over the band and a row under it, where the blocks pull (at most 8 dp down); the bodies
         // draw straight into them.
         val bandFrom = floor(plan.y0 * d).toInt().coerceIn(0, ph)
@@ -379,16 +422,8 @@ internal class MoshScene(
         } else {
             paintStrips(strips, scope, plan, me, ph)
         }
-        this.plan = plan
         picture = strips
         clean = strips.copy()
-        holes = plan.runs.filter { it.gone }.map { Rect(it.x * d, it.y * d, (it.x + it.w) * d, (it.y + it.h) * d) }
-        t0 = now
-        steps = -1
-        tinted.clear()
-        bandTop = plan.y0 * d
-        bandBottom = (plan.y0 + plan.rows * ROW) * d
-        return true
     }
 
     /** The snapshot as the strips take it: every body that meets the band drawn into them (B-88, B-154). */
@@ -443,7 +478,7 @@ internal class MoshScene(
         me: LayoutCoordinates,
     ) {
         val d = scope.density
-        val ph = scope.size.height.roundToInt()
+        val ph = me.size.height
         val y0 = plan.y0 * d
         val y1 = (plan.y0 + plan.rows * ROW) * d
         val reach = HOLE_REACH * d
@@ -455,7 +490,7 @@ internal class MoshScene(
             }
         val missing = meets.filter { (b, _, _) -> pieces[b] == null }
         // B-163: the ground filled in the band's memory; Skia paints only a body that has no piece, and then is read out.
-        band.fill(0f, y0, scope.size.width, y1, ground)
+        band.fill(0f, y0, me.size.width.toFloat(), y1, ground)
         if (missing.isNotEmpty()) {
             band.paint(Density(d, scope.fontScale), scope.layoutDirection, ph) {
                 for ((b, c, at) in missing) {
@@ -481,8 +516,8 @@ internal class MoshScene(
             androidx.compose.ui.graphics
                 .Paint()
                 .apply { blendMode = BlendMode.Clear }
-        band.drawRect(0f, 0f, scope.size.width, y0, clear)
-        band.drawRect(0f, y1, scope.size.width, scope.size.height, clear)
+        band.drawRect(0f, 0f, me.size.width.toFloat(), y0, clear)
+        band.drawRect(0f, y1, me.size.width.toFloat(), me.size.height.toFloat(), clear)
         for (r in plan.runs) if (r.gone) band.drawRect(r.x * d, r.y * d, (r.x + r.w) * d, (r.y + r.h) * d, clear)
     }
 
@@ -596,36 +631,61 @@ internal class MoshScene(
         canvas.restore()
     }
 
+    /**
+     * The picture as the step the loss is at has it: whoever draws first in a frame, the band or a body through a cleared block,
+     * has it made. What the bodies read as they are drawn into it is theirs, not the caller's.
+     */
+    private fun ready(scope: DrawScope) {
+        if (frozenAt != null || plan == null) return
+        Snapshot.withoutReadObservation {
+            if (picture == null) paint(scope)
+            pull(scope)
+        }
+    }
+
     private fun startFrozen(
         scope: DrawScope,
         p: Double,
     ) {
-        if (!start(scope, 0.0)) {
+        if (!begin(scope.size, scope.density, 0.0)) {
             // Its bodies have not drawn yet: ask for another frame, a few times at most (a scene with none waits on).
             if (tries++ < MAX_TRIES) retry++
             return
         }
+        paint(scope)
         val plan = plan ?: return
         val last = floor(p * plan.durationMs / STEP_MS).toInt()
         for (k in 0..last) {
             if (this.plan == null) break
-            advance(scope, k)
+            move(k)
+            pull(scope)
         }
         frozen = true
     }
 
-    /** Steps the loss to step [n] (125 ms each): blocks pull while it runs, then the band recovers from the top. */
-    private fun advance(
-        scope: DrawScope,
-        n: Int,
-    ) {
+    /** Takes the loss to step [n] (125 ms each): its blocks are to pull while it runs, then the band recovers from the top. */
+    private fun move(n: Int) {
+        val plan = plan ?: return
+        if (n == step) return
+        step = n
+        val el = n * STEP_MS
+        if (el < plan.durationMs) {
+            drawn++
+            return
+        }
+        val k = ceil(plan.rows * min(1.0, (el - plan.durationMs + 1) / RECOVER_MS)).toInt()
+        if (k >= plan.rows) end() else bandTop = (plan.y0 + k * ROW) * density
+    }
+
+    /** Pulls the blocks in the picture for the step the loss is at, once. */
+    private fun pull(scope: DrawScope) {
         val plan = plan ?: return
         val pic = picture ?: return
         val ref = clean ?: return
-        if (n == steps) return
-        steps = n
+        if (step == pulled) return
+        pulled = step
         val d = scope.density
-        val el = n * STEP_MS
+        val el = step * STEP_MS
         if (el < plan.durationMs) {
             val u = el / plan.durationMs
             val paint =
@@ -650,14 +710,6 @@ internal class MoshScene(
                 }
             }
             restoreCleanZones(pic, ref, d, plan)
-            drawn++
-        } else {
-            val k = ceil(plan.rows * min(1.0, (el - plan.durationMs + 1) / RECOVER_MS)).toInt()
-            if (k >= plan.rows) {
-                end()
-                return
-            }
-            bandTop = (plan.y0 + k * ROW) * d
         }
     }
 

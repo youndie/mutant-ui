@@ -69,6 +69,12 @@ internal class MutantClock(
      */
     internal var tapeReaders: Int by mutableIntStateOf(0)
 
+    /**
+     * Told of each resting tick as it comes, in the frame's callback: before anything of the frame is composed, laid out or
+     * drawn (B-250). For what two draws of one frame must both know.
+     */
+    internal val onRestTick = ArrayList<() -> Unit>()
+
     private var tapeTime: Double = startMs
     private val tapeFrames = mutableLongStateOf(0L)
     private val tapeScene = mutableLongStateOf(tickOf(startMs, SCENE_TICK_MS))
@@ -159,13 +165,15 @@ internal class MutantClock(
 
     private fun publish() {
         val r = tickOf(time, stepMs)
-        if (r != rest.longValue) rest.longValue = r
+        val ticked = r != rest.longValue
+        if (ticked) rest.longValue = r
         val h = tickOf(time, stepMs / 1.5)
         if (h != hot.longValue) hot.longValue = h
         val f = tickOf(time, SCENE_TICK_MS)
         if (f != scene.longValue) scene.longValue = f
         val tf = tickOf(tapeTime, SCENE_TICK_MS)
         if (tf != tapeScene.longValue) tapeScene.longValue = tf
+        if (ticked) for (told in onRestTick) told()
     }
 
     internal companion object {
