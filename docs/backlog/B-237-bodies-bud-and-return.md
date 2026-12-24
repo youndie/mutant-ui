@@ -82,5 +82,5 @@ In the sample, the Components page's Morph section has a button that splits into
 Tests: `MorphBudTest`, `FieldBudTest`, one in `OffScreenTicksTest`, one in `MoveCompositionsTest`, and "a button buds from its
 neighbour" and "a fab splits into four" in the continuity gate, with no cut. `MorphGroupTest` held that a body in a group tunes in; its
 body now has room beside it, for else it buds. Looked at frame by frame at 60 Hz, drawn by paths and as the browser draws: one into
-four and back, and one turned half-way; and with the four in another colour, where the seam is to be seen. Twenty-one mutants by hand,
+four and back, and one turned half-way; and with the four in another colour, where the seam is to be seen. Twenty-three mutants by hand,
 all killed; two lived at first, the web between two drips and the pause, and have a test each.
