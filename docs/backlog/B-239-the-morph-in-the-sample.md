@@ -1,7 +1,7 @@
 ---
 id: B-239
 title: "The morph in the sample, under a finger"
-status: open
+status: wip
 priority: P1
 size: S
 stage: stage-8-morph
