@@ -78,6 +78,9 @@ import io.github.youndie.mutant.icons.MutantIcons
 import io.github.youndie.mutant.surface.HeatMachine
 import io.github.youndie.mutant.surface.LocalCleanZone
 import io.github.youndie.mutant.surface.MutantSurface
+import io.github.youndie.mutant.surface.MutantTune
+import io.github.youndie.mutant.surface.MutantTuned
+import io.github.youndie.mutant.surface.composed
 import io.github.youndie.mutant.surface.drawCornerBrackets
 import io.github.youndie.mutant.surface.drawVenomFill
 import io.github.youndie.mutant.surface.drawVenomInk
@@ -86,6 +89,7 @@ import io.github.youndie.mutant.surface.mutantCleanZone
 import io.github.youndie.mutant.surface.mutantPlaceKey
 import io.github.youndie.mutant.surface.mutantTapeOver
 import io.github.youndie.mutant.surface.toPath
+import io.github.youndie.mutant.surface.tuneStands
 import io.github.youndie.mutant.surface.venomSpring
 import io.github.youndie.mutant.surface.with
 import io.github.youndie.mutant.theme.LocalMutantCassette
@@ -105,7 +109,7 @@ import kotlin.math.roundToInt
  * A dropdown: the acid anchor chip with its [label] and a chevron (body `chip`, 32 dp), and under it, 18 dp below,
  * the [MutantMenu] of [items] while it is open. A press on the anchor opens and closes it; a press on an item hands it
  * to [onSelect] and the window flows to it by venom, the menu staying open (the owner's choice, B-92: it closed once
- * the venom arrived). A press outside or Escape closes it. Opening and closing are at once (designed here, D15).
+ * the venom arrived). A press outside or Escape closes it. It tunes in and steps out as [MutantMenu] says.
  *
  * [key] seeds its body: by default its place in the composition and its body type (B-206), so two unkeyed ones are
  * two bodies and one keeps its body whatever its words or state; in a list, give it from the item's id.
@@ -148,6 +152,12 @@ public fun MutantDropdown(
  * menu on a pick is closed by it; nothing pours, and the window gets a heat impulse of 0.8 (the designer's answer 39,
  * B-201; the page's menu ignored the press).
  *
+ * It tunes in as it opens (a 16 dp mosaic, an 8 dp mosaic, then the menu with its words, 320 ms in three steps) and steps
+ * out as it closes (the 8 dp mosaic, then nothing, 160 ms), as [io.github.youndie.mutant.surface.MutantAppear] does; under
+ * reduce motion it comes and goes at once. It takes presses and keys from its first frame. Closing never waits for the
+ * picture: with [expanded] false the menu keeps the rows it had, answers no press, key or reader, and hands the keys back
+ * and lets presses beside it through at once. Opened again half-way, it goes on from the picture it shows.
+ *
  * Where the menu has no room under its anchor it opens above it, 18 dp clear of it for its drips, never over it; one
  * taller than the window stands 16 dp from its top and 34 dp from its foot (16 and the drips' 18), and its rows scroll
  * (the designer's answer 28, B-201). Where it fits neither under nor above, it keeps to those margins on the side with
@@ -167,7 +177,14 @@ public fun MutantMenu(
     offset: DpOffset = DpOffset(0.dp, MENU_TOP.dp),
     key: String = mutantPlaceKey("menu"),
 ) {
-    if (!expanded) return
+    // B-247: the menu tunes in and steps out (the designer's answer 1), kept in its popup while it leaves.
+    val clock = readMutantClock()
+    val still = tuneStands(clock)
+    val tune = remember { MutantTune(expanded, clock.nowMs, play = true) }
+    tune.follow(expanded, clock.nowMs, still)
+    val rows = remember { MenuRows(items, selectedIndex) }
+    if (expanded) rows.take(items, selectedIndex)
+    if (!tune.composed(clock, still)) return
     val dismiss by rememberUpdatedState(onDismissRequest)
     val dy =
         with(
@@ -183,24 +200,51 @@ public fun MutantMenu(
     Popup(
         popupPositionProvider = placement,
         onDismissRequest = onDismissRequest,
-        properties = PopupProperties(focusable = true),
+        // Leaving, it holds neither the keys nor the presses beside it, and asks for nothing.
+        properties =
+            PopupProperties(focusable = expanded, dismissOnBackPress = expanded, dismissOnClickOutside = expanded),
     ) {
-        MenuBody(
-            items,
-            selectedIndex,
-            onSelect,
-            // B-197: the window's Tape over the menu, in register with it (the designer's answer 22).
-            Modifier.mutantTapeOver(MENU_TAPE_REACH.dp).then(modifier).menuWithinWindow().onPreviewKeyEvent {
-                if (it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                if (it.key != Key.Escape) return@onPreviewKeyEvent false
-                dismiss()
-                true
-            },
-            key,
-            "$key-pill",
-            focusOnOpen = true,
-            scrolls = true,
-        )
+        // B-197: the window's Tape over the menu, in register with it (the designer's answer 22).
+        MutantTuned(
+            tune,
+            Modifier.mutantTapeOver(MENU_TAPE_REACH.dp).then(modifier).menuWithinWindow(),
+            leaving = !expanded,
+        ) {
+            MenuBody(
+                rows.items,
+                rows.selectedIndex,
+                onSelect,
+                Modifier.onPreviewKeyEvent {
+                    if (it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    if (it.key != Key.Escape) return@onPreviewKeyEvent false
+                    dismiss()
+                    true
+                },
+                key,
+                "$key-pill",
+                focusOnOpen = true,
+                scrolls = true,
+            )
+        }
+    }
+}
+
+/** What the menu shows: what it is given while it is open, what it was closed with while it leaves (B-247). */
+private class MenuRows(
+    items: List<String>,
+    selectedIndex: Int,
+) {
+    var items = items
+        private set
+    var selectedIndex = selectedIndex
+        private set
+
+    fun take(
+        items: List<String>,
+        selectedIndex: Int,
+    ) {
+        this.items = items
+        this.selectedIndex = selectedIndex
     }
 }
 

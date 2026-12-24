@@ -454,7 +454,7 @@ internal val movements: List<Movement> =
             300,
             pace = .0,
             tall = 240,
-            cuts = listOf(Cut("B-247", 140, on = listOf(0), off = listOf(0))),
+            cuts = listOf(tune(140)),
         ) { on -> MutantMenu(on, {}, listOf("SP", "LP", "EP"), 0, {}) },
         Movement(
             "tooltip",
