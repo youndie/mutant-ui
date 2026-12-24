@@ -59,4 +59,5 @@ Not looked at on a phone or in a real browser; the browser's way of drawing is h
 
 Tests: `WearMorphTest`, the geometry at 60 and 120 Hz turned back at every frame (every third at 120), no drip more than 0.6 dp past
 the curve; `FocusRunTest`; and "focus" in the continuity gate, its cut of 24 px gone. `SizeRunTest` held a focus with another size to one
-frame and no longer does. Looked at frame by frame in both ways of drawing.
+frame and no longer does. Looked at frame by frame in both ways of drawing. Fifteen
+mutants by hand, all killed; four lived at first, two of them because the test did not see the faint speckle.

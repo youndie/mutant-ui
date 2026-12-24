@@ -88,6 +88,9 @@ class WearMorphTest {
         val a = Worn(200.0, 60.0, 0, 1.0).g.drips
         assertNull(dripsBetween(a, Worn(200.0, 60.0, 1, .3).g.drips, .5))
         assertNull(dripsBetween(a, Worn(140.0, 60.0, 0, .3).g.drips, .5))
+        val aside =
+            a.map { Drip(it.x + 1, it.halfWidth, it.maxLength, it.restLength, it.period, it.offset, it.u, it.drips) }
+        assertNull(dripsBetween(a, aside, .5))
     }
 
     @Test

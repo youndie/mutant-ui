@@ -17,12 +17,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.MutantClock
+import io.github.youndie.mutant.gen.Instance
+import io.github.youndie.mutant.gen.MutantGenerator
+import io.github.youndie.mutant.gen.Slot
 import io.github.youndie.mutant.theme.LocalMutantSteppedMotion
 import io.github.youndie.mutant.theme.MutantTheme
 import io.github.youndie.mutant.tokens.MutantBody
 import io.github.youndie.mutant.tokens.MutantPalettes
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** B-243: focus has its brackets in its own frame, and the body calms over 330 ms. */
@@ -65,7 +70,10 @@ class FocusRunTest {
     /** The pixels that differ in the drips under the slot, and in the body above them. */
     private fun Shown.drips(other: Shown) = differs(other, 30 until 20 + wide - 10, 40 + HIGH + 10 until 90 + HIGH, 40)
 
-    private fun Shown.inside(other: Shown) = differs(other, 30 until 20 + wide - 10, 56 until 40 + HIGH - 8, 40)
+    private fun Shown.inside(
+        other: Shown,
+        over: Int,
+    ) = differs(other, 30 until 20 + wide - 10, 56 until 40 + HIGH - 8, over)
 
     private fun Shown.words() =
         (50 + HIGH / 2 - 20 until 50 + HIGH / 2).sumOf { y ->
@@ -117,7 +125,8 @@ class FocusRunTest {
                     var most = 0
                     repeat(16) {
                         val now = s.frames(1)
-                        val changed = now.inside(before)
+                        // The speckle is faint; the browser's shader and its paths differ by more at an edge.
+                        val changed = now.inside(before, if (look.browser) 40 else 4)
                         val on = clock.restTimeMs() != tick
                         if (!on) {
                             assertTrue(
@@ -236,6 +245,29 @@ class FocusRunTest {
                     assertEquals(end.brackets(), t.frames(60).brackets())
                 }
             }
+        }
+    }
+
+    @Test
+    fun `the drips of another size are other drips`() {
+        fun card(
+            w: Double,
+            h: Double,
+            calm: Double,
+        ): Instance {
+            val no = doubleArrayOf(0.0, 0.0, 0.0, 0.0)
+            return MutantGenerator("5").instance(
+                Slot(0.0, 0.0, w, h, 10.0, 24.0, .55, 1.0, false, calm, false, true, true, no, no),
+                "card",
+            )
+        }
+        val was = card(200.0, 90.0, 1.0)
+        val drips = MorphDrips(was, was.drips)
+        assertNotNull(drips.towards(card(200.0, 90.0, .3), .5))
+        for ((w, h) in listOf(200.5 to 90.0, 200.0 to 91.0)) {
+            val other = card(w, h, 1.0)
+            assertEquals(was.drips.size, other.drips.size)
+            assertNull(drips.towards(other, .5), "$w by $h")
         }
     }
 
