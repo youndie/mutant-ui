@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -381,6 +382,75 @@ class MorphKeyTest {
                             assertEquals(1, s.frame().pieces(), "$it back from $turnedAt, both $both, browser $browser")
                         }
                     }
+                }
+            }
+        }
+    }
+
+    /** Drawn out past where a pair catches, a strand holds a body that has come in this frame only if it was the old one's. */
+    @Test
+    fun `a strand drawn out goes over to the next body`() {
+        for (both in listOf(false, true)) {
+            for (gap in listOf(20, 23)) {
+                on = false
+                var apart by mutableIntStateOf(4)
+                stage {
+                    MutantMorphKey("first") {
+                        val at = Modifier.absoluteOffset(20.dp, 60.dp)
+                        if (both && on) Lime("other", at, 90) else Lime("beside", at, 90)
+                    }
+                    MutantMorphKey("second") {
+                        val at = Modifier.absoluteOffset((110 + apart).dp, 60.dp)
+                        if (on) Lime("wide", at, 130) else Lime("small", at, 70)
+                    }
+                }.use { s ->
+                    s.frames(20)
+                    for (g in 5..gap) {
+                        apart = g
+                        s.frame()
+                    }
+                    assertEquals(1, s.frames(20).pieces(), "$gap dp apart")
+                    on = true
+                    repeat(40) { assertEquals(1, s.frame().pieces(), "frame $it, $gap dp apart, both $both") }
+                }
+            }
+        }
+    }
+
+    /** The body that leaves and the one that comes differ in all a neck is made by: outline, corners, shadow, fill, drawn first. */
+    @Test
+    fun `in the frame it becomes another nothing of the pair changes`() {
+        val dark = Color(0xFF24304C)
+        val was = MutantBody.Btn.profile.with(radius = 26.0, outline = 6.0)
+        for ((x, y) in listOf(116 to 60, 106 to 112)) {
+            for (first in listOf(false, true)) {
+                on = false
+                val beside = @Composable {
+                    val at = Modifier.absoluteOffset(20.dp, 60.dp).size(90.dp, 56.dp)
+                    MutantSurface(MutantBody.Btn, "beside", at, fill = dark) {}
+                }
+                stage {
+                    if (!first) beside()
+                    MutantMorphKey("k") {
+                        val at = Modifier.absoluteOffset(x.dp, y.dp).size(80.dp, 56.dp)
+                        val lime = MutantTheme.colors.primary
+                        if (on) {
+                            MutantSurface(MutantBody.Btn, "next", at, fill = lime) {}
+                        } else {
+                            MutantSurface(MutantBody.Btn, "was", at, fill = lime, shadow = Color.Black, profile = was) {
+                            }
+                        }
+                    }
+                    if (first) beside()
+                }.use { s ->
+                    s.frames(20)
+                    // Just past a tick, so that the two frames are of one.
+                    val tick = s.clock.restTimeMs()
+                    while (s.clock.restTimeMs() == tick) s.frame()
+                    val before = s.frame()
+                    on = true
+                    val changed = s.frame().differs(before, over = 24)
+                    assertTrue(changed <= 8, "$changed px, at $x, $y, the neighbour drawn last: $first")
                 }
             }
         }

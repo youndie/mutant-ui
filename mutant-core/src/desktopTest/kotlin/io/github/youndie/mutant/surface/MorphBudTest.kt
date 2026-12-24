@@ -222,6 +222,32 @@ class MorphBudTest {
         }
     }
 
+    /** B-256: it joins its neighbours on its way, but it does not stand still for another to come out of. */
+    @Test
+    fun `beside one that becomes another it tunes in`() {
+        val p = Place(200, 94)
+        on = false
+        var next by mutableStateOf(false)
+        MorphStage(MutantClock(startMs = 5_000.0)) {
+            MutantMorphGroup {
+                Split(listOf(p)) {
+                    val at = Modifier.absoluteOffset(130.dp, 90.dp)
+                    if (next) Lime("next", at, ONE, ONE) else Lime("one", at, ONE, ONE)
+                }
+            }
+        }.use { s ->
+            s.frames(8)
+            next = true
+            s.frames(5)
+            on = true
+            val first = s.frame()
+            // Out of its neighbour it would show nothing at its far side yet; a mosaic fills the slot.
+            val far =
+                (p.x + 30 until p.x + 48).sumOf { x -> (p.y until p.y + SMALL).count { first[x, it] != first[2, 2] } }
+            assertTrue(far > 18 * SMALL / 2, "$far px of a mosaic at its far side")
+        }
+    }
+
     @Test
     fun `composed together with its neighbour it does not bud`() {
         fun film(grouped: Boolean): List<Shown> {
