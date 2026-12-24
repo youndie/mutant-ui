@@ -621,7 +621,6 @@ internal val movements: List<Movement> =
             listOf("MutantCard"),
             300,
             pace = .0,
-            cuts = listOf(Cut("B-243", 24, on = listOf(0), off = listOf(0))),
         ) { on -> MutantSurface(MutantBody.Card, "focus", Modifier.size(200.dp, 60.dp), focused = on) {} },
         Movement(
             "keyframe loss under a scroll",

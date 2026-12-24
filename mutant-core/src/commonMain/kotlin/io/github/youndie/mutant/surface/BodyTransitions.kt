@@ -775,7 +775,7 @@ internal fun DrawScope.drawTuneMosaic(
  * B-181, the designer's answer 3: a body losing its signal (enabled → disabled) takes 300 ms in three steps. A tear band
  * runs down over it, a step at a time, while its fill desaturates a third at each step; on the third step the slime is
  * replaced by «нет сигнала», the band still over it, and from 300 ms «нет сигнала» stands alone. Enabling is B-179's
- * tune-in over the body's own slot ([MutantTune]). Focus in and out stay instant. As tune-in's, the steps are a picture
+ * tune-in over the body's own slot ([MutantTune]). Focus takes no part in it (B-243). As tune-in's, the steps are a picture
  * sequence, not a movement, and keep to the clock whatever `steppedMotion` says; under reduce motion and on a clock that
  * stands, the finished frame shows at once.
  *

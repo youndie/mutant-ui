@@ -325,7 +325,7 @@ class SignalLossTest {
     }
 
     @Test
-    fun `focus in and out still change in one frame`() {
+    fun `the brackets come and go in one frame and the body stays whole`() {
         focusCheck(MutantPalettes.Efir, 1f)
         focusCheck(MutantPalettes.Kopiya, 2f)
     }

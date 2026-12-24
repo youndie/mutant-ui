@@ -97,6 +97,40 @@ internal class MorphShape(
     }
 }
 
+/**
+ * What a body of one wear and the same body of another go through between them (B-243). The two come from the same streams, so
+ * they have the same drips but for their lengths, and the same mosaic.
+ */
+internal class MorphWear(
+    /** The drips of now, drawn whole instead of the one's going and the other's coming. */
+    val drips: List<Primitive>,
+    /** Whether the flow lines are the second's already: they have no way between, and change whole. */
+    val past: Boolean,
+)
+
+/** [from]'s drips with the lengths [e] of the way to [to]'s; null where they are not the same drips. */
+internal fun dripsBetween(
+    from: List<Drip>,
+    to: List<Drip>,
+    e: Double,
+): List<Drip>? {
+    if (from.size != to.size) return null
+    return to.mapIndexed { i, b ->
+        val a = from[i]
+        if (a.x != b.x || a.halfWidth != b.halfWidth) return null
+        Drip(
+            x = b.x,
+            halfWidth = b.halfWidth,
+            maxLength = a.maxLength + (b.maxLength - a.maxLength) * e,
+            restLength = a.restLength + (b.restLength - a.restLength) * e,
+            period = b.period,
+            offset = b.offset,
+            u = b.u,
+            drips = b.drips,
+        )
+    }
+}
+
 /** One side of a slot [w] dp long drawn [to] dp long: its ends of [corner] dp made [small] times smaller, the rest stretched. */
 internal class Stretch(
     private val w: Double,
@@ -207,7 +241,7 @@ internal class FieldMorph {
     /**
      * [from] on its way to [to] at [p] of the time and [e] of the way, 0…1, in a slot at ([x], [y]) of [to]'s scene of
      * [w] by [h] dp. [to] is null while it is not built: [from] then stands as it is. [zone] is where the words are now, in the
-     * scene, as a [Slot.textZone]: a flow line the stretch brings under them shrinks away.
+     * scene, as a [Slot.textZone]: a flow line the stretch brings under them shrinks away. With [wear] the two are one body.
      */
     fun draw(
         from: MorphShape,
@@ -219,6 +253,7 @@ internal class FieldMorph {
         p: Double,
         e: Double,
         zone: DoubleArray? = null,
+        wear: MorphWear? = null,
     ): MorphFrame {
         val a = Stretched(from, w, h)
         val b = to?.let { Stretched(it, w, h) }
@@ -226,9 +261,19 @@ internal class FieldMorph {
         val left = max(0.0, 1 - 2 * p)
         val come = if (b == null) 0.0 else max(0.0, 2 * p - 1)
         val drips = ArrayList<Primitive>()
-        drawn(a, left * left, x, y, h, drips)
-        if (b != null) drawn(b, 1 - (1 - come) * (1 - come), x, y, h, drips)
-        val blocks = blocks(a, left, w, h) + if (b != null) blocks(b, come, w, h) else emptyList()
+        if (b != null && wear != null) {
+            drawn(b, 1.0, x, y, h, drips, wear.drips)
+        } else {
+            drawn(a, left * left, x, y, h, drips)
+            if (b != null) drawn(b, 1 - (1 - come) * (1 - come), x, y, h, drips)
+        }
+        val kept = if (b != null && wear != null) sameBlocks(from.blocks, b.of.blocks, e) else null
+        val blocks =
+            if (b != null && kept != null) {
+                blocks(b, 1.0, w, h, kept)
+            } else {
+                blocks(a, left, w, h) + if (b != null) blocks(b, come, w, h) else emptyList()
+            }
         val step = if (w > 200) 1.5 else .9
         val over = max(from.over, to?.over ?: 0.0)
         pad = max(pad, joinPad(joinRadius, step))
@@ -255,8 +300,9 @@ internal class FieldMorph {
         )
         val highlight = smoothPath(lines(grid, HIGHLIGHT), HIGHLIGHT_STEP)
         val flow = ArrayList<IntArray>()
-        shrunk(a, left, x, y, zone, flow)
-        if (b != null) shrunk(b, come, x, y, zone, flow)
+        val whole = if (wear != null) 1.0 else null
+        if (b == null || wear?.past != true) shrunk(a, whole ?: left, x, y, zone, flow)
+        if (b != null && wear?.past != false) shrunk(b, whole ?: come, x, y, zone, flow)
         lastZone = zone?.let { doubleArrayOf(it[0] - x, it[1] - y, it[2], it[3]) }
         lastGrid = grid
         lastCorner =
@@ -439,10 +485,11 @@ internal class FieldMorph {
         y: Double,
         h: Double,
         out: MutableList<Primitive>,
+        drips: List<Primitive> = of.of.drips,
     ) {
         if (share <= 0) return
         val s = of.of
-        for (p in s.drips) {
+        for (p in drips) {
             val px = x + of.x.put(p[0] - s.ox)
             val hidden = max(p[4], p[5]) + p[6] + 1
             val top = min(p[1], p[3]) - s.oy < s.h / 2
@@ -461,9 +508,10 @@ internal class FieldMorph {
         share: Double,
         w: Double,
         h: Double,
+        sets: List<MorphBlocks> = of.of.blocks,
     ): List<MorphBlocks> {
         if (share <= 0) return emptyList()
-        return of.of.blocks.map { set ->
+        return sets.map { set ->
             val (dx, dy) = of.shift(set.side, set.blocks, w, h)
             MorphBlocks(
                 set.side,
@@ -472,6 +520,22 @@ internal class FieldMorph {
                 set.share * share,
             )
         }
+    }
+
+    /** The one mosaic of two wears [e] of the way between them: it holds the outline all along. Null where there are two. */
+    private fun sameBlocks(
+        from: List<MorphBlocks>,
+        to: List<MorphBlocks>,
+        e: Double,
+    ): List<MorphBlocks>? {
+        val a = from.singleOrNull() ?: return null
+        val b = to.singleOrNull() ?: return null
+        val same =
+            a.side == b.side && a.blocks.size == b.blocks.size &&
+                a.blocks.indices.all { a.blocks[it].x == b.blocks[it].x && a.blocks[it].y == b.blocks[it].y }
+        if (!same) return null
+        val middles = DoubleArray(b.middles.size) { a.middles[it] + (b.middles[it] - a.middles[it]) * e }
+        return listOf(MorphBlocks(b.side, b.blocks, middles, a.share + (b.share - a.share) * e))
     }
 
     /** The flow lines of [of] at [share] of their size, each about its middle, which goes with its place in the body. */
