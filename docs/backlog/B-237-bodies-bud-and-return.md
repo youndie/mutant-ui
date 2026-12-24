@@ -1,7 +1,7 @@
 ---
 id: B-237
 title: "A new body buds from its neighbour and returns into it"
-status: open
+status: wip
 priority: P1
 size: M
 stage: stage-8-morph
