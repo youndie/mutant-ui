@@ -1,7 +1,7 @@
 ---
 id: B-250
 title: "The keyframe loss heals without a frame of empty rows"
-status: open
+status: wip
 priority: P1
 size: S
 stage: stage-7-smooth
