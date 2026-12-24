@@ -79,7 +79,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-223](docs/backlog/B-223-a-hot-and-a-pouring-body-by-the-shader.md) `[ ]` | A pressed, pouring, sliding or hovered body stays on the shader | P1 | L | B-219 |
 | [B-225](docs/backlog/B-225-a-body-whose-size-moves.md) `[ ]` | A body whose size changes on every frame keeps its shape | P1 | M | B-236 |
 | [B-226](docs/backlog/B-226-a-screens-first-visit.md) `[ ]` | A screen composed for the first time holds the bar | P1 | M | B-219 |
-| [B-232](docs/backlog/B-232-the-life-of-a-neck.md) `[ ]` | A neck catches, holds, tears and draws back | P1 | M | B-233 |
+| [B-232](docs/backlog/B-232-the-life-of-a-neck.md) `[~]` | A neck catches, holds, tears and draws back | P1 | M | B-233 |
 | [B-234](docs/backlog/B-234-the-joined-body-by-the-shader.md) `[ ]` | A joined body drawn by the shader | P1 | M | B-233 |
 | [B-235](docs/backlog/B-235-two-looks-in-one-body.md) `[ ]` | Two fills, two states, one body | P1 | M | B-233 |
 | [B-236](docs/backlog/B-236-one-body-becomes-another.md) `[ ]` | One body becomes another | P1 | L | B-231 |

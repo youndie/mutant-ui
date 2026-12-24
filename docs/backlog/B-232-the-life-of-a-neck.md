@@ -1,7 +1,7 @@
 ---
 id: B-232
 title: "A neck catches, holds, tears and draws back"
-status: open
+status: wip
 priority: P1
 size: M
 stage: stage-8-morph
