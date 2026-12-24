@@ -535,6 +535,10 @@ internal class MutantTuneBodies(
         parent?.remove(body)
     }
 
+    /** Whether the host, or one around it, shows mosaics or nothing in the bodies' place now; read as they draw (B-233). */
+    var tuning: () -> Boolean = { false }
+    val hidden: Boolean get() = tuning() || parent?.hidden == true
+
     /** The host's own coordinates, which the slots are drawn in. */
     var host: androidx.compose.ui.layout.LayoutCoordinates? = null
 }

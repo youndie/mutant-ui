@@ -141,6 +141,9 @@ internal class Ahead(
     val inputs: List<Any?>?,
     /** B-110: the shader's brush, built ahead with the frame, for a body the shader draws. */
     val shaded: androidx.compose.ui.graphics.Brush? = null,
+    /** B-233: the bodies beside it that it was joined with, none for one alone, and what it draws with them. */
+    val beside: List<JoinPart> = emptyList(),
+    val joined: BodyPaths? = null,
 )
 
 /**

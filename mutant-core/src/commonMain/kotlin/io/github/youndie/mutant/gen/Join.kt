@@ -59,19 +59,20 @@ internal class JoinLines {
     }
 }
 
-/** One body's part of what it makes with its neighbours, in its own coordinates ([FieldJoin.join]). */
+/**
+ * One body's part of what it makes with its neighbours, in its own coordinates ([FieldJoin.join]): what it draws instead
+ * of its own frame. It goes on some way over the neighbour's side, with its outline, so the bodies are drawn one after the
+ * other in whatever order: the later one covers the earlier one's end by the same shape (B-233).
+ */
 internal class JoinedBody {
-    /** The fill: the body's side of the joined shape and [FILL_OVER] dp more, under its neighbour's, so no seam shows. */
+    /** The fill: the body's side of the joined shape and, over its neighbour's, what lies within `k / 4 + 2` dp of the body. */
     val fill = JoinLines()
 
-    /** The outline, on the body's own side of the line between it and its neighbours and [LINE_OVER] past it. */
+    /** The outline: the edge of the joined shape where [fill] reaches it, and not where the fill ends inside the shape. */
     val outline = JoinLines()
 
     /** The highlight's line, without the rows this body's own clip never shows, as [BodyFrame.highlight] is. */
     val highlight = JoinLines()
-
-    /** The same line with every row: a neighbour's clip reaches over into them. */
-    val highlightAround = JoinLines()
 }
 
 /**
@@ -81,7 +82,7 @@ internal class JoinedBody {
  * left as it is until the neck itself covers it ([FieldLayers.give]). A node no neighbour changes keeps the body's own value.
  *
  * Every step is the same whichever body asks and in whatever order they come: a neck is the lower of the pairs' smooth
- * minima, the drips the lowest of the bodies'. So two bodies agree on the line between them, and three need no order.
+ * minima, the drips the lowest of the bodies'. So two bodies draw the same shape where both do, and three need no order.
  *
  * The arrays are kept: one of these serves a group, on one thread.
  */
@@ -89,6 +90,7 @@ internal class FieldJoin {
     private val march = March()
     private var values = FloatArray(0)
     private var side = FloatArray(0)
+    private var deep = FloatArray(0)
     private var kx = DoubleArray(0)
     private var ky = DoubleArray(0)
     private var ks = DoubleArray(0)
@@ -117,7 +119,10 @@ internal class FieldJoin {
         return true
     }
 
-    /** The joined values at [body]'s nodes into [values], and which side each is on into [side]. False: none moved. */
+    /**
+     * The joined values at [body]'s nodes into [deep]; into [values] the same as far as the body's fill goes, and into [side]
+     * how far a node is past that. False: none moved.
+     */
     private fun fields(
         bodies: List<JoinBody>,
         body: JoinBody,
@@ -165,8 +170,10 @@ internal class FieldJoin {
         if (values.size < n) {
             values = FloatArray(n)
             side = FloatArray(n)
+            deep = FloatArray(n)
         }
         f.values.copyInto(values, 0, 0, n)
+        f.values.copyInto(deep, 0, 0, n)
         side.fill(OURS, 0, n)
         val layers = checkNotNull(f.layers) { "a joined body's frame is built with its cache's joinRadius set" }
         val cap = k / 4 + FILL_OVER
@@ -189,7 +196,6 @@ internal class FieldJoin {
                 noise[0] = layers.noise[o].toDouble()
                 give[0] = layers.give[o].toDouble()
                 var c = 1
-                var most = -1e9
                 var drawn = own
                 for (q in 0 until m) {
                     val b = checkNotNull(others[q])
@@ -201,14 +207,17 @@ internal class FieldJoin {
                     if (further(b.frame.field, bx, by, own + k + UNFELT)) continue
                     near[c] = b
                     drawn = min(drawn, read(b.frame.field, bx, by, c))
-                    most = max(most, whole[0] - whole[c])
                     c++
                 }
                 if (c == 1) continue
-                side[o] = most.toFloat()
-                val joined = joinedAt(bodies, c, x, y, k, drawn)
+                val zone = clear(bodies, x, y)
+                val joined = joinedAt(c, x, y, k, drawn, zone)
+                // No fill of a neighbour's goes into a clean zone: the words under it would be covered.
+                val end = own - cap * zone
+                side[o] = (end - joined).toFloat()
                 if (joined != own) {
-                    values[o] = max(joined, own - cap).toFloat()
+                    deep[o] = joined.toFloat()
+                    values[o] = max(joined, end).toFloat()
                     any = true
                 }
             }
@@ -218,15 +227,15 @@ internal class FieldJoin {
 
     /**
      * The joined distance at (x, y) of the group, from the [count] bodies in [near]; [drawn] is the nearest one's as it is
-     * drawn alone, under its mosaic, and what comes back where none pulls.
+     * drawn alone, under its mosaic, and what comes back where none pulls; [zone] is how much of the join a clean zone leaves.
      */
     private fun joinedAt(
-        bodies: List<JoinBody>,
         count: Int,
         x: Double,
         y: Double,
         k: Double,
         drawn: Double,
+        zone: Double,
     ): Double {
         // The two nearest bodies, each without its edge noise. The lowest of the pairs' smooth minima is theirs.
         var first = 0
@@ -271,7 +280,7 @@ internal class FieldJoin {
         val pulled = min(joined, alone)
         if (pulled == alone && (blocks == 0.0 || weight == 0.0)) return drawn
         val melted = (1 - weight) * (1 - weight)
-        return drawn + (pulled + blocks * melted * melted - drawn) * clear(bodies, x, y)
+        return drawn + (pulled + blocks * melted * melted - drawn) * zone
     }
 
     /** The drips and drops of [b] run over a body of distance [body] at (x, y) of the group, as `distanceField` runs them. */
@@ -369,10 +378,10 @@ internal class FieldJoin {
     }
 
     /**
-     * The lines of [values], as [FrameSteps.frame] draws a body's own, and the outline cut where a neighbour's side begins.
-     * A hole is drawn at any width: the body's own narrow ones are shut in its field ([IsoLines.shutHoles]), and one
-     * between it and a neighbour closes by itself as they move, where leaving it out below 5 dp would be a jump. A piece
-     * apart that is all a neighbour's, such as a drop of its, is left to the neighbour.
+     * The lines of [values], as [FrameSteps.frame] draws a body's own, the outline cut where the fill ends inside the shape;
+     * the highlight's of [deep], which has no such end. A hole is drawn at any width: the body's own narrow ones are shut in
+     * its field ([IsoLines.shutHoles]), and one between it and a neighbour closes by itself as they move, where leaving it
+     * out below 5 dp would be a jump.
      */
     private fun draw(
         body: JoinBody,
@@ -386,28 +395,20 @@ internal class FieldJoin {
         for (l in 0 until march.count) {
             val n = thin(l, OUTLINE_STEP)
             if (n < 3) continue
-            val from = sides(f, n)
-            if (from == THEIR_LOOP && !isHole(f, l)) continue
             closed(out.fill, n)
-            if (from != THEIR_LOOP) ownSide(out.outline, n, from)
+            inked(out.outline, n, ends(f, n))
         }
         march.lines(
             f,
-            values,
+            deep,
             HIGHLIGHT,
             ceil((el.r + 19) / f.step).toInt() + f.pad,
             floor((el.h + 7) / f.step).toInt() + f.pad,
         )
-        loops(out.highlight)
-        march.lines(f, values, HIGHLIGHT)
-        loops(out.highlightAround)
-    }
-
-    private fun loops(out: JoinLines) {
-        out.clear()
+        out.highlight.clear()
         for (l in 0 until march.count) {
             val n = thin(l, HIGHLIGHT_STEP)
-            if (n >= 3) closed(out, n)
+            if (n >= 3) closed(out.highlight, n)
         }
     }
 
@@ -450,52 +451,36 @@ internal class FieldJoin {
     }
 
     /**
-     * Whose side each of the [n] points in [kx] and [ky] is on, into [ks]: above 0 a neighbour's. Returns one of a
-     * neighbour's to walk the loop from, [OUR_LOOP] where there is none and [THEIR_LOOP] where they all are.
+     * How far past the end of the fill each of the [n] points in [kx] and [ky] is, into [ks]: above 0 it is that end, not the
+     * shape's edge. Returns such a point to walk the loop from, or [NO_END].
      */
-    private fun sides(
+    private fun ends(
         f: DistanceField,
         n: Int,
     ): Int {
-        var from = OUR_LOOP
-        var ours = false
+        var from = NO_END
         for (i in 0 until n) {
             val gx = clamp((kx[i] - f.x0) / f.step + f.pad, 0.0, f.nx - 1.0)
             val gy = clamp((ky[i] - f.y0) / f.step + f.pad, 0.0, f.ny - 1.0)
             val a = min(gx.toInt(), f.nx - 2)
             val b = min(gy.toInt(), f.ny - 2)
-            ks[i] = between(side, f.nx, b * f.nx + a, gx - a, gy - b) - LINE_OVER
-            if (ks[i] > 0) from = i else ours = true
+            ks[i] = between(side, f.nx, b * f.nx + a, gx - a, gy - b)
+            if (ks[i] > 0) from = i
         }
-        return if (ours) from else THEIR_LOOP
+        return from
     }
 
-    /**
-     * Whether loop [l] is a hole: the node just left of its leftmost point is in the shape. Its middle does not tell: a
-     * piece of two lobes has it outside.
-     */
-    private fun isHole(
-        f: DistanceField,
-        l: Int,
-    ): Boolean {
-        var p = march.starts[l]
-        for (q in p until march.starts[l + 1]) if (march.xs[q] < march.xs[p]) p = q
-        val i = ceil((march.xs[p] - f.x0) / f.step - ON_NODE).toInt() - 1 + f.pad
-        val j = jsRound((march.ys[p] - f.y0) / f.step).toInt() + f.pad
-        return i >= 0 && values[j * f.nx + i] < 0
-    }
-
-    /** The loop in [kx] and [ky] where it is this body's: whole, or its runs, each ending on the line between the bodies. */
-    private fun ownSide(
+    /** The loop in [kx] and [ky] where it is the shape's edge: whole, or its runs, each ending where the fill does. */
+    private fun inked(
         out: JoinLines,
         n: Int,
         from: Int,
     ) {
-        if (from == OUR_LOOP) {
+        if (from == NO_END) {
             closed(out, n)
             return
         }
-        // From a point of the neighbour's, round the loop: each run is smoothed as the whole line is.
+        // From a point of the fill's end, round the loop: each run is smoothed as the whole line is.
         for (r in 0 until n) {
             val i = (from + r) % n
             val q = (from + r + 1) % n
@@ -536,14 +521,8 @@ internal class FieldJoin {
         /** How far, in dp, a body's outline can stand past its slot and its drips' reach, with room to spare. */
         const val BULGE = 10.0
 
-        /** How far a fill goes on past what the neck adds, under the neighbour's. */
+        /** How far a fill goes on past what the neck adds, over the neighbour's side. */
         const val FILL_OVER = 2.0
-
-        /**
-         * How much nearer, dp, a neighbour may be where the outline still goes on: about half of it past the line between
-         * the two. Each marches its own grid, so where a neck is just about to stand or shut the two ends can miss.
-         */
-        const val LINE_OVER = 2.5
 
         /** Past the blend radius, what the edge noise, a drip's blend, a mosaic block and a node's distance can add up to, dp. */
         const val UNFELT = 12.0
@@ -557,11 +536,7 @@ internal class FieldJoin {
         /** The way from a clean zone's edge over which the join comes back, in dp. */
         const val ZONE_FADE = 4.0
 
-        /** A point this near a node, in cells, is on it. */
-        const val ON_NODE = 1e-3
-
-        const val OUR_LOOP = -1
-        const val THEIR_LOOP = -2
+        const val NO_END = -1
 
         const val OURS = -99f
         const val THEIRS = 99f

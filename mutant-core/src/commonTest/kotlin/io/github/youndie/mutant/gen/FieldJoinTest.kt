@@ -228,7 +228,7 @@ class FieldJoinTest {
     }
 
     private fun JoinedBody.svg() =
-        listOf(fill, outline, highlight, highlightAround).map { l ->
+        listOf(fill, outline, highlight).map { l ->
             List(l.count) { q -> "${l.isClosed(q)} ${l.data.slice(l.starts[q] until l.starts[q + 1])}" }
         }
 
