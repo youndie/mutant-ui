@@ -169,6 +169,11 @@ internal class VenomShapes(
  * `venomShapes`: the selection's move at p = 0…1 for the new slot [ox], [oy], [w], [h], [r] and [key].
  * Tentacles shoot from the old pill (one fat one to the click), the mass flows along them, the old pill
  * shrinks and the new one grows from where the fat one caught; at the end they let go and retract.
+ *
+ * [over] is a departure (B-246): the share of the run over which a lash that has caught swells into its neck and the new
+ * mass, over which what is left of the old pill is drawn into the tail that leaves it, and over which the neck's flare at
+ * the new pill goes once that is full. At 0, the engine's own, each is done at once. Outside these the shapes are the
+ * engine's whatever it is.
  */
 internal fun MutantGenerator.venomShapes(
     ox: Double,
@@ -179,6 +184,7 @@ internal fun MutantGenerator.venomShapes(
     key: String,
     from: VenomFrom,
     p: Double,
+    over: Double = 0.0,
 ): VenomShapes {
     val cx = ox + w / 2
     val cy = oy + h / 2
@@ -212,6 +218,12 @@ internal fun MutantGenerator.venomShapes(
     val lead = floor(rnd.next() * n).toInt()
     val rr = min(r, hp)
     val hs = 1 - (if (vert) .8 else .45) * k * k
+    // How much of a change that began at [since] is done.
+    val done = { since: Double -> if (over > 0 && p < since + over) smoothstep(0.0, 1.0, (p - since) / over) else 1.0 }
+    val gone = if (p < pd) 0.0 else done(pd)
+    val filled = if (full) done(.8) else 0.0
+    // The tail's round end, which the old mass is drawn into: where it begins, its middle across the move, its radius.
+    var tail: DoubleArray? = null
     val fat = ArrayList<VenomPart>()
     val thin = ArrayList<GenPath>()
     val km = if (vert) min(hp * .6, 30.0) else 8.0
@@ -260,6 +272,7 @@ internal fun MutantGenerator.venomShapes(
             }
         val ph = r2 * 6.28
         val on = p >= pa
+        val caught = if (on) done(pa) else 0.0
         val hu =
             if (spike) {
                 (.3 + .3 * r4) * eo((p - dl) / .12) * (1 - ei((p - dl - .16) / .22))
@@ -283,10 +296,12 @@ internal fun MutantGenerator.venomShapes(
                     max(-hp + ch, min(hp - ch, lerp(ct, 0.0, smoothstep(.35, 1.0, e)))),
                 )
         }
+        // The full pill's edge, which the neck's flare narrows from.
+        val met = if (isFat && on && full && filled < 1) doubleArrayOf(1.0, ha, hp, gap + ha, 0.0) else mass
         if (hu - tu > .04) {
             val th = if (on) 1 + (if (isFat) .3 else .9) * jsSin(PI * clamp01((p - pa) / max(.05, pd - pa))) else 1.0
             val count = if (isFat) 32 else 8
-            val nEdge = if (mass != null) mass[3] - mass[1] else st
+            val nEdge = if (met != null) met[3] - met[1] else st
             val rf = if (isFat && on) min(26.0, min(ha * 1.3, nEdge * .6)) else 0.0
             val arc = {
                 d: Double,
@@ -305,35 +320,49 @@ internal fun MutantGenerator.venomShapes(
             for (j in 0..count) {
                 val v = j.toDouble() / count
                 val u = tq + (hu - tq) * v
-                val sj = lerp(-3.0, st, u)
+                val sj = lerp(-TAIL_IN, st, u)
                 val cj =
                     lerp(cr * hs, ct, if (isFat) smoothstep(0.0, 1.0, u) else u) +
                         sw * jsSin(PI * u).pow(2) * (1 + .5 * jsSin(2 * PI * u + ph))
+                val lash = { .1 + 1.9 * (1 - v).pow(2) }
+                val neck = {
+                    if (isFat) {
+                        .75 + 1.6 * (1 - k) * (1 - v).pow(1.5) + 1.6 * v.pow(1.5)
+                    } else {
+                        .4 + 1.8 * abs(2 * v - 1).pow(3)
+                    }
+                }
+                val torn = {
+                    (if (isFat) .75 - .35 * tu + .19 * (1 - v) else .4 + 1.2 * (1 - tu) * (1 - v)) + 1.6 * v.pow(1.5)
+                }
+                val within = { width: Double ->
+                    val w1 = min(width, max(.6, gap + 2 * ha - 1 - sj))
+                    if (isFat) min(w1, max(b * .5, 2 * (hp - abs(cj) - 1))) else w1
+                }
                 var wj =
-                    b * th *
-                        (
-                            if (!on) {
-                                .1 + 1.9 * (1 - v).pow(2)
-                            } else if (tu > 0) {
-                                (if (isFat) .75 - .35 * tu + .19 * (1 - v) else .4 + 1.2 * (1 - tu) * (1 - v)) +
-                                    1.6 * v.pow(1.5)
-                            } else if (isFat) {
-                                .75 + 1.6 * (1 - k) * (1 - v).pow(1.5) + 1.6 * v.pow(1.5)
-                            } else {
-                                .4 + 1.8 * abs(2 * v - 1).pow(3)
-                            }
-                        )
-                wj = min(wj, max(.6, gap + 2 * ha - 1 - sj))
-                if (isFat) wj = min(wj, max(b * .5, 2 * (hp - abs(cj) - 1)))
+                    within(
+                        b * th *
+                            (
+                                if (!on) {
+                                    lash()
+                                } else if (tu == 0.0) {
+                                    neck()
+                                } else if (gone < 1) {
+                                    lerp(neck(), torn(), gone)
+                                } else {
+                                    torn()
+                                }
+                            ),
+                    )
                 if (rf > 1.5) {
-                    if (mass !=
-                        null
-                    ) {
-                        wj = min(wj + 2 * arc(nEdge - sj, rf), max(wj, 2 * (mass[2] - abs(cj - mass[4]) - .5)))
+                    if (met != null) {
+                        val flare = min(wj + 2 * arc(nEdge - sj, rf), max(wj, 2 * (met[2] - abs(cj - met[4]) - .5)))
+                        wj = lerp(flare, wj, filled)
                     }
                     if (tu == 0.0 && p < pd) wj = min(wj + 2 * arc(sj, rfO), max(wj, 2 * (hp * hs - abs(cj) - .5)))
                     if (sj > nEdge) wj = min(wj, max(.6, gap + 2 * ha - 1 - sj))
                 }
+                if (on && caught < 1) wj = lerp(within(b * th * lash()), wj, caught)
                 if (j == 0) cA = cj
                 cZ = cj
                 c += pt(sj, cj)
@@ -344,14 +373,20 @@ internal fun MutantGenerator.venomShapes(
                 wd.add(0, wd[0])
             }
             if (isFat && on) {
-                c += pt(min(gap + 2 * ha - 3, max(st + min(8.0, ha * .5), nEdge + 4)), cZ)
+                val end = min(gap + 2 * ha - 3, max(st + min(8.0, ha * .5), nEdge + 4))
+                c += pt(if (caught < 1) lerp(st, end, caught) else end, cZ)
                 wd += wd[wd.size - 1]
             }
             val stroke = taperPath(c, wd)
             if (isFat) fat += VenomPart.Stroke(stroke) else thin += stroke
             if (rT > 1) fat += VenomPart.Circle(c[0][0], c[0][1], min(rT, wd[1] / 2))
+            if (isFat) tail = doubleArrayOf(lerp(-TAIL_IN, st, tq) - rT, cA, rT)
         }
-        if (mass != null) {
+        if (mass != null && caught < 1) {
+            mass[1] *= caught
+            mass[2] *= caught
+        }
+        if (mass != null && caught > 0) {
             val a = pt(mass[3] - mass[1], mass[4] - mass[2])
             val bq = pt(mass[3] + mass[1], mass[4] + mass[2])
             val w0 = abs(a[0] - bq[0])
@@ -374,9 +409,21 @@ internal fun MutantGenerator.venomShapes(
         val w0 = abs(a[0] - bq[0])
         val h0 = abs(a[1] - bq[1])
         fat += VenomPart.Rect(min(a[0], bq[0]), min(a[1], bq[1]), w0, h0, min(r, min(w0 / 2, h0 / 2)))
+    } else if (gone < 1) {
+        // What is left of the old pill goes with the tail, which began [TAIL_IN] inside it, and into its round end.
+        val (s, c, round) = tail ?: doubleArrayOf(-TAIL_IN, 0.0, 0.0)
+        val edge = s + lerp(TAIL_IN, 2 * round, gone)
+        val a = pt(edge - lerp(ext, 2 * round, gone), lerp(-hp * hs, c - round, gone))
+        val bq = pt(edge, lerp(hp * hs, c + round, gone))
+        val w0 = abs(a[0] - bq[0])
+        val h0 = abs(a[1] - bq[1])
+        fat += VenomPart.Rect(min(a[0], bq[0]), min(a[1], bq[1]), w0, h0, min(r, min(w0 / 2, h0 / 2)))
     }
     return VenomShapes(fat, thin, full, vert)
 }
+
+/** How far inside the old pill a tentacle begins, dp (`venomShapes`). */
+private const val TAIL_IN = 3.0
 
 /** `taper` over a list of axis points, as one [GenPath]. */
 internal fun taperPath(

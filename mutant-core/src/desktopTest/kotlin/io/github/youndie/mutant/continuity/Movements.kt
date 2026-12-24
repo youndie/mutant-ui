@@ -186,9 +186,6 @@ private fun tune(upTo: Int) = Cut("the designer's answer 1", upTo, on = listOf(0
  */
 private val stills = Cut("B-236", 20, on = listOf(290, 335, 380), off = listOf(290, 335, 380))
 
-/** The venom's lash that takes hold becomes a neck, and the old mass is let go, each in one frame. */
-private val venom = Cut("B-246", 30, flicks = true)
-
 /** A tongue or a pill on its way is drawn for a frame at the size it was built at a tick ago. */
 private val swollen = Cut("B-249", 40, browserOnly = true, flicks = true)
 
@@ -356,7 +353,6 @@ internal val movements: List<Movement> =
             listOf("MutantSegmentedButton"),
             800,
             pace = 1.0,
-            cuts = listOf(venom),
         ) { on -> MutantSegmentedButton(listOf("SP", "LP", "EP"), if (on) 2 else 0, {}, Modifier.width(180.dp)) },
         Movement(
             "time fields",
@@ -379,7 +375,6 @@ internal val movements: List<Movement> =
             listOf("MutantMenu"),
             800,
             pace = 1.0,
-            cuts = listOf(venom),
             tall = 240,
         ) { on -> MutantMenu(true, {}, listOf("SP", "LP", "EP"), if (on) 2 else 0, {}) },
         Movement(
@@ -388,7 +383,6 @@ internal val movements: List<Movement> =
             listOf("MutantNavigationDrawer"),
             800,
             pace = 1.0,
-            cuts = listOf(venom),
             tall = 260,
         ) { on -> MutantNavigationDrawer(true, {}, channels, if (on) 2 else 0, {}) },
         Movement("tabs bar", Gesture.Tabs, listOf("MutantTabs"), 400, pace = 2 * 200 / SLIDE) { on ->

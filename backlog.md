@@ -70,7 +70,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (24)
+## Open (23)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -81,7 +81,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-234](docs/backlog/B-234-the-joined-body-by-the-shader.md) `[ ]` | A joined body drawn by the shader | P1 | M | B-233 |
 | [B-239](docs/backlog/B-239-the-morph-in-the-sample.md) `[?]` | The morph in the sample, under a finger | P1 | S | B-233 |
 | [B-240](docs/backlog/B-240-the-morph-on-every-platform.md) `[ ]` | The morph holds the bar on every platform | P1 | M | B-216, B-234, B-236, B-237, B-239 |
-| [B-246](docs/backlog/B-246-the-venom-takes-hold-over-frames.md) `[ ]` | The venom takes hold and lets go over frames, not in one | P1 | M | B-228 |
 | [B-247](docs/backlog/B-247-the-menu-tunes-in.md) `[ ]` | The menu tunes in and out as every other body does | P1 | S | B-228 |
 | [B-249](docs/backlog/B-249-a-body-drawn-at-the-size-it-was-built-at.md) `[ ]` | In the browser a changing body is never drawn at another tick's size | P1 | S | B-228 |
 | [B-250](docs/backlog/B-250-the-keyframe-loss-heals-without-a-gap.md) `[ ]` | The keyframe loss heals without a frame of empty rows | P1 | S | B-228 |
@@ -99,7 +98,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-257](docs/backlog/B-257-a-moving-size-under-the-pause.md) `[ ]` | Under reduce motion a moving size does not redraw the body anew | P2 | S | B-225 |
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 
-## Closed (235)
+## Closed (236)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -349,6 +348,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-243](docs/backlog/B-243-focus-calms-over-a-slide.md) `[x]` - Focus: the brackets at once, the drips over 330 ms
 - [B-244](docs/backlog/B-244-a-key-glides-the-slider.md) `[x]` - A key moves the slider on the slide curve
 - [B-245](docs/backlog/B-245-the-bar-for-smooth-motion.md) `[x]` - The bar for smooth motion, and the matrix it is held on
+- [B-246](docs/backlog/B-246-the-venom-takes-hold-over-frames.md) `[x]` - The venom takes hold and lets go over frames, not in one
 - [B-252](docs/backlog/B-252-safari-on-an-iphone-draws-eighteen-frames-a-second.md) `[x]` - Safari on an iPhone holds the display's pace
 - [B-258](docs/backlog/B-258-a-test-too-slow-for-the-runner.md) `[x]` - The outline tests finish well inside the runner's limit
 - [B-259](docs/backlog/B-259-buds-go-in-their-order.md) `[x]` - Buds set out in the order they are laid out
