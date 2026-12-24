@@ -25,6 +25,8 @@ The look of a join is the owner's to judge and no test can: it needs a page wher
   spring out. No drop is left to fall.
 - From [B-235](B-235-two-looks-in-one-body.md), to judge by eye: the seam's wave (1.6 dp high, a turn in 15 dp), a highlight and a shadow
   for each body and not one for both, and an error's red that ends where the neighbour begins to pull.
+- From [B-225](B-225-a-body-whose-size-moves.md), to judge by eye: every body whose size changes takes 330 ms to it, its words cut at the
+  edge on the way, and its new lines and drips come 125 ms after the size has rested.
 - From [B-236](B-236-one-body-becomes-another.md), to judge by eye: 330 ms for the way; words that wait for the whole of it; a fill that goes
   on pouring some 300 ms after the shape is home.
 

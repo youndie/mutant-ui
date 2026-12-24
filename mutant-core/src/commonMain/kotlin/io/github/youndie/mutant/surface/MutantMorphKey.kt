@@ -7,7 +7,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 /**
  * Makes the slime body in [content] the same thing as the body that had this [key] before it (B-236): inside a
  * [MutantMorphGroup], when a body with a key leaves the composition and another with the same key comes in its place, in one
- * change of state, the shape of the first runs into the second's over 330 ms. So does a body whose own size changes.
+ * change of state, the shape of the first runs into the second's over 330 ms. A body whose own size changes needs no key: it
+ * goes with its size, and takes its own shape once that rests (B-225).
  *
  * ```
  * MutantMorphGroup {
@@ -25,8 +26,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
  * at once, and so it does if either is disabled, a clean frame of success, or tuning in.
  *
  * The key is that of the first body in [content], not of those inside it. Two bodies with one key at once are each by
- * themselves. While it runs the body joins none of its neighbours. A size that changes on every frame starts the run anew on
- * every frame, and the body comes after it: give it in one step.
+ * themselves. While it runs the body joins none of its neighbours.
  */
 @Composable
 public fun MutantMorphKey(

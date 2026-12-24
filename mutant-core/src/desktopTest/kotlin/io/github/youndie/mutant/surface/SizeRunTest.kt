@@ -42,6 +42,7 @@ class SizeRunTest {
         source: MutableInteractionSource? = null,
         focused: Boolean = false,
         name: String = "body",
+        slide: SlideRequest? = null,
     ) = MutantSurface(
         MutantBody.Card,
         name,
@@ -49,6 +50,7 @@ class SizeRunTest {
         fill = MutantTheme.colors.primary,
         interactionSource = source,
         focused = focused,
+        slide = slide,
         state = state,
         probe = { drawn += it },
     ) {
@@ -106,6 +108,71 @@ class SizeRunTest {
                 assertEquals(1, drawn.size, "while it moves, browser ${look.browser}")
                 s.frames(40)
                 assertEquals(listOf(200.0, 400.0), drawn.map { it.slot.w }, "browser ${look.browser}")
+            }
+        }
+    }
+
+    @Test
+    fun `dragged slowly it waits for a tick of rest`() {
+        for (look in looks) {
+            wide = 120
+            drawn.clear()
+            stage(look).use { s ->
+                s.frames(12)
+                repeat(12) {
+                    wide += 1
+                    s.frames(4)
+                }
+                assertEquals(1, drawn.size, "browser ${look.browser}")
+                s.frames(3)
+                assertEquals(1, drawn.size, "browser ${look.browser}")
+                s.frames(12)
+                assertEquals(2, drawn.size, "browser ${look.browser}")
+            }
+        }
+    }
+
+    /** What is built as it rests may come at any frame of the next drag, and is gone over to then, too. */
+    @Test
+    fun `dragged on after a rest nothing of it leaps`() {
+        for (look in looks) {
+            for (rest in 7..11) {
+                wide = 120
+                stage(look).use { s ->
+                    s.frames(12)
+                    wide = 150
+                    var before = s.frames(rest)
+                    repeat(16) {
+                        wide += 1
+                        val now = s.frames(1)
+                        val d = now.differs(before)
+                        assertTrue(d < CUT, "$d px, frame $it, rest $rest, browser ${look.browser}")
+                        before = now
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `a change that is not of size alone is drawn in its frame`() {
+        var turned by mutableStateOf(false)
+        val changes =
+            listOf<@Composable () -> Unit>(
+                { Body(focused = turned) },
+                { Body(name = if (turned) "one" else "other") },
+                { Body(slide = SlideRequest(turned, -40.0)) },
+            )
+        for ((i, change) in changes.withIndex()) {
+            wide = 120
+            turned = false
+            drawn.clear()
+            stage { change() }.use { s ->
+                s.frames(12)
+                wide = 160
+                turned = true
+                s.frames(1)
+                assertEquals(listOf(120.0, 160.0), drawn.map { it.slot.w }, "change $i")
             }
         }
     }
@@ -298,5 +365,10 @@ class SizeRunTest {
             assertTrue(20 + 160 - now.right() in -3..6, "${now.right()}")
             assertEquals(1, now.pieces())
         }
+    }
+
+    private companion object {
+        /** Between what a tick on the way changes, 2 330 px at most, and what another body in its place does, 3 110. */
+        const val CUT = 2_700
     }
 }

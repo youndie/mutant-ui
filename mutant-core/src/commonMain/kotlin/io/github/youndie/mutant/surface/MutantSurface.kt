@@ -498,12 +498,9 @@ internal fun MutantSurface(
         if (at < 1) clock.frame
         return at < 1
     }
-    // B-225: a body its owner stretches, one that slides, and one a neighbour is joined to change their size as before.
+    // B-225: a body a neighbour is joined to changes its size as before.
     val joinedNow = remember { booleanArrayOf(false) }
-    val sizeRuns = LocalMutantSizeRuns.current && engineSize == null
-    turn.follows = {
-        sizeRuns && !joinedNow[0] && slideAt == null && moves.slideRun.progress(clock.nowMs, instant, steps) >= 1
-    }
+    turn.follows = { engineSize == null && !joinedNow[0] }
     if (member != null) {
         member.density = densityNow
         member.over = p.overhang
@@ -1122,16 +1119,15 @@ internal fun MutantSurface(
                 val held = keep.held.current
                 // B-225: a body whose size is on the move is drawn from the instance it has. Once the size has stood for a
                 // tick its own is built, off the frame, and the body goes over to it.
+                if (sliding()) turn.drop()
                 val stretched =
                     turn.stretches && held != null &&
                         if (keep.held.signatureNow == signature) {
-                            turn.settle(clock.nowMs, other = held.first !== drawnPlain[0])
                             false
                         } else if (!sameButSize(keep.held.signatureNow, signature)) {
                             turn.drop()
                             false
                         } else if (!turn.stood(clock.nowMs)) {
-                            keep.held.dropNext()
                             true
                         } else if (keep.hasRecent(signature) || !offFrame) {
                             false
@@ -1169,7 +1165,10 @@ internal fun MutantSurface(
                 }
                 if (later && turn.waits && turn.runs(clock)) return@drawWithCache drawTurn(slot, null)
                 val (g, cache, dead) = if (later || stretched) checkNotNull(held) else keep.of(signature, build)
-                if (turn.stretches && !stretched) turn.settle(clock.nowMs, other = true)
+                if (turn.stretches) {
+                    if (g !== drawnPlain[0]) turn.goOn(clock.nowMs)
+                    if (!stretched) turn.fits()
+                }
                 turn.start(clock, bodyFill, moves, boil.takeIf { heatMachine == null && heat == null })
                 // Compared through a plain reference: reading the state here would make this cache depend on its own write.
                 if (drawnPlain[0] !== g) {
@@ -1296,7 +1295,6 @@ internal fun MutantSurface(
                 val drawnNow = if (early != null && (joined != null || !byPathsNow)) keep.ahead.takenAt else t
                 inFrame.drawn(g, drawnNow)
                 drawnTimeProbe?.invoke(key, drawnNow, byPathsNow || (early == null && !now0.kept))
-                if (slideP < 1) turn.drop()
                 val moving = turn.runs(clock)
 
                 // B-225: the frame with its layers: a body alone keeps them only while it is on its way.
@@ -1546,6 +1544,3 @@ private const val SIGNATURE_W = 2
 private const val SIGNATURE_H = 3
 private const val SIGNATURE_PROFILE = 6
 private const val SIGNATURE_ZONE = 7
-
-/** Whether a body runs to a size of its own that changes (B-225): not one whose owner stretches it between sizes. */
-internal val LocalMutantSizeRuns = androidx.compose.runtime.staticCompositionLocalOf { true }

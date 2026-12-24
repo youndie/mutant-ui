@@ -99,14 +99,6 @@ internal class HeldInstance {
     private var next: Deferred<Built>? = null
     private var nextFor: List<Any?>? = null
 
-    /** The size has changed again: what is being built for the last is not wanted. */
-    fun dropNext() {
-        next?.cancel()
-        next = null
-        nextFor = null
-        pending = null
-    }
-
     /** Starts [build] for [signature] on a background thread and returns null; what it made, waited for, the next time. */
     fun takeNext(
         signature: List<Any?>,

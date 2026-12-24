@@ -236,7 +236,7 @@ internal class MorphTurn(
     private var stands = false
     private var steps = false
 
-    /** Whether a change of the body's own size is run: not where its owner moves it, or a neighbour holds it. */
+    /** Whether a change of the body's own size is run: not where a neighbour holds it. */
     var follows: () -> Boolean = { true }
 
     fun hold(
@@ -330,17 +330,17 @@ internal class MorphTurn(
     /** Whether the size has stood for a tick, and the body is to have an instance of it. */
     fun stood(now: Double): Boolean = now - changedAt >= MutantMotion.TICK_MS
 
-    /** The size is that of the instance again, or, with [other], of one the body has now: it goes on to that. */
-    fun settle(
-        now: Double,
-        other: Boolean,
-    ) {
-        stretches = false
-        if (!other) return
+    /** The body has another instance than it showed, its own or one of a size it has left again: it goes on to that. */
+    fun goOn(now: Double) {
         from = shown?.invoke(now)
         // Words that were not to be seen yet come at the end of this run instead.
         if (!shapeRuns(now)) foreign = false
         since = now
+    }
+
+    /** The instance is the size's own. */
+    fun fits() {
+        stretches = false
     }
 
     /** Whether the words of now are not to be seen: they come with a body that was another, whole. */
