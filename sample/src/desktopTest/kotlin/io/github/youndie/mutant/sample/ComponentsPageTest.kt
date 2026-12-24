@@ -65,6 +65,8 @@ class ComponentsPageTest {
             SpecId.DatePicker to listOf(s.stRest),
             SpecId.TimePicker to listOf(s.stRest),
             SpecId.Table to listOf("${s.stRest} · ${s.stRowSelected}"),
+            // Not in the design: B-233.
+            SpecId.Morph to emptyList(),
             SpecId.Carousel to listOf(s.stRest),
             SpecId.Theme to emptyList(),
             SpecId.Icons to emptyList(),
@@ -204,7 +206,7 @@ class ComponentsPageTest {
             SpecGroup.Foundations to "Theme Icons Patterns Tape KeyframeLoss",
             SpecGroup.Actions to "Button IconButton Fab Segmented",
             SpecGroup.Selection to "Checkbox Radio Switch Slider Chip TextField Search DatePicker TimePicker",
-            SpecGroup.Containment to "Card ListItem Divider Carousel Table",
+            SpecGroup.Containment to "Card ListItem Divider Carousel Table Morph",
             SpecGroup.Navigation to "TopAppBar Tabs NavigationBar Drawer Menu",
             SpecGroup.Communication to
                 "Badge LinearProgress CircularProgress Cocoon Snackbar Tooltip EmptyState Pull",

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,16 +20,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import io.github.youndie.mutant.clock.readMutantClock
 import io.github.youndie.mutant.components.MutantBadge
 import io.github.youndie.mutant.components.MutantBottomSheet
 import io.github.youndie.mutant.components.MutantButton
@@ -71,10 +76,12 @@ import io.github.youndie.mutant.components.MutantTooltipBox
 import io.github.youndie.mutant.icons.MutantIcons
 import io.github.youndie.mutant.surface.MutantAppear
 import io.github.youndie.mutant.surface.MutantKeyframeLoss
+import io.github.youndie.mutant.surface.MutantMorphGroup
 import io.github.youndie.mutant.surface.MutantScreen
 import io.github.youndie.mutant.surface.MutantSurface
 import io.github.youndie.mutant.tokens.MutantBody
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /** The gestures motion is held on (B-245). */
 internal enum class Gesture {
@@ -311,6 +318,14 @@ internal val movements: List<Movement> =
             }
         },
         Movement(
+            "bodies joined and parted",
+            null,
+            listOf("MutantMorphGroup"),
+            600,
+            pace = 2 * MORPH_WAY / SLIDE,
+            tall = 200,
+        ) { on -> Joined(on) },
+        Movement(
             "segmented venom",
             Gesture.Venom,
             listOf("MutantSegmentedButton"),
@@ -498,7 +513,9 @@ internal val movements: List<Movement> =
             },
         ) { _ ->
             var refreshing by remember { mutableStateOf(false) }
-            MutantPullToRefresh(refreshing, { refreshing = true }) { Tapes() }
+            // A key of its own: by its place in this file, its shape would change with every movement added before it, and
+            // [swollen] is as far as this shape goes, not every one (B-249).
+            MutantPullToRefresh(refreshing, { refreshing = true }, key = "pull/6") { Tapes() }
         },
         Movement(
             "refreshed",
@@ -667,6 +684,45 @@ private fun Pressed(on: Boolean) {
         }
         MutantListItem("Дорожка", onClick = {}, interactionSource = source)
         MutantSearchResult("Эфир", "Эф", onClick = {}, interactionSource = source)
+    }
+}
+
+/** How far the bodies of [Joined] are brought together, dp: from out of each other's reach to touching. */
+private const val MORPH_WAY = 30
+
+/** Two pairs in a group each (B-233), side by side and one over the other, brought together on the slide's curve and back. */
+@Composable
+private fun Joined(on: Boolean) {
+    val clock = readMutantClock()
+    var way by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(on) {
+        val from = way
+        val since = clock.nowMs
+        val to = if (on) 1f else 0f
+        while (way != to) {
+            withFrameNanos { }
+            val p = ((clock.nowMs - since) / SLIDE).coerceIn(0.0, 1.0).toFloat()
+            way = from + (to - from) * (1 - (1 - p) * (1 - p))
+        }
+    }
+    Box {
+        MutantMorphGroup {
+            MutantButton("Да", {}, Modifier.width(90.dp))
+            MutantButton(
+                "Нет",
+                {},
+                Modifier.absoluteOffset { IntOffset(90 + ((1 - way) * MORPH_WAY).roundToInt(), 0) }.width(90.dp),
+            )
+        }
+        MutantMorphGroup(Modifier.absoluteOffset(200.dp)) {
+            MutantIconButton(MutantIcons.Home, null, {})
+            MutantIconButton(
+                MutantIcons.Search,
+                null,
+                {},
+                Modifier.absoluteOffset { IntOffset(0, 62 + ((1 - way) * MORPH_WAY).roundToInt()) },
+            )
+        }
     }
 }
 

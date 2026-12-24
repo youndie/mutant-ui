@@ -102,6 +102,7 @@ internal fun MutantTuned(
     // B-180: a host inside another registers its bodies with the outer one too, which draws them while it tunes.
     val outer = LocalMutantTuneBodies.current
     val bodies = remember(outer) { MutantTuneBodies(outer) }
+    bodies.tuning = { tune.hides(clock, still) }
     val deaf =
         if (leaving && deafLeaving) {
             Modifier
@@ -124,6 +125,16 @@ internal fun MutantTuned(
     ) {
         CompositionLocalProvider(LocalMutantTuneBodies provides bodies) { content() }
     }
+}
+
+/** Whether [this] shows something else than the finished body now; while it runs, its reader hears of every frame. */
+internal fun MutantTune.hides(
+    clock: MutantClock,
+    still: Boolean,
+): Boolean {
+    val now = clock.nowMs
+    if (running(now, still)) clock.frame
+    return look(now, still) != MutantTuneLook.Whole
 }
 
 /**

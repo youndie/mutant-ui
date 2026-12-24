@@ -19,6 +19,7 @@ import io.github.youndie.mutant.gen.DeadPixelColor
 import io.github.youndie.mutant.gen.DeadPixels
 import io.github.youndie.mutant.gen.GenPath
 import io.github.youndie.mutant.gen.Instance
+import io.github.youndie.mutant.gen.JoinLines
 import io.github.youndie.mutant.gen.Mulberry32
 import io.github.youndie.mutant.gen.jsToFixed
 import io.github.youndie.mutant.gen.valueNoise
@@ -91,6 +92,22 @@ internal fun GenPath.toPath(evenOdd: Boolean = true): Path =
         }
     }
 
+/** Smoothed lines in tenths of a dp as a Compose path, even-odd; those that are not closed stay open (B-233). */
+internal fun JoinLines.toPath(): Path =
+    Path().apply {
+        fillType = PathFillType.EvenOdd
+        for (l in 0 until count) {
+            var i = starts[l]
+            moveTo(data[i] / 10f, data[i + 1] / 10f)
+            i += 2
+            while (i < starts[l + 1]) {
+                quadraticTo(data[i] / 10f, data[i + 1] / 10f, data[i + 2] / 10f, data[i + 3] / 10f)
+                i += 4
+            }
+            if (isClosed(l)) close()
+        }
+    }
+
 /**
  * The stage's speckle (`buildStage`, pattern `sp`): eight ink squares in a 40 dp tile, seeded by the
  * cassette and the stage, at the group opacity `0.35 · min(1, 2 · rough)`. Positions and sizes are rounded as
@@ -127,7 +144,12 @@ internal class BodyPaths(
     val contour: Path,
     val highlight: Path,
     val flowLines: Path,
+    /** What the outline runs along: the contour, or a joined body's open lines (B-233). */
+    val outline: Path = contour,
 ) {
+    /** Whether a neighbour changes the body: its contour then goes on past what it is alone. */
+    val joined: Boolean get() = outline !== contour
+
     companion object {
         fun of(frame: BodyFrame): BodyPaths =
             BodyPaths(frame.contour.toPath(), frame.highlight.toPath(), frame.flowLines.toPath(evenOdd = false))
@@ -188,12 +210,14 @@ internal fun DrawScope.drawBody(
     val bb = Rect(ox - 12, oy - 15, ox + w + 12, oy + h + over + 30)
     if (BodyPart.Shadow !in skip) look.shadow?.let { translate(4f, 4f) { drawPath(paths.contour, it) } }
     decor.errorOutline?.let {
-        translate(2.5f, 0f) { drawPath(paths.contour, it, style = Stroke(width = look.baseOutline)) }
+        translate(2.5f, 0f) { drawPath(paths.outline, it, style = Stroke(width = look.baseOutline)) }
     }
     translate(look.slip, look.slip) {
         clipPathUnless(BodyPart.ContourClip in skip, paths.contour) {
-            if (BodyPart.Fill !in skip) drawRect(look.fill, bb.topLeft, bb.size)
-            pour?.let { drawPour(it, bb) }
+            // B-233: a joined body goes on past the box it fills alone.
+            val filled = if (paths.joined) paths.contour.getBounds() else bb
+            if (BodyPart.Fill !in skip) drawRect(look.fill, filled.topLeft, filled.size)
+            pour?.let { drawPour(it, filled) }
             if (still != null && decor.runningMosaic == null) {
                 // B-117: the still layers, drawn once into an image on this canvas's own pixel grid, are one draw under
                 // the clip instead of hundreds. Undo the slip and the scale, so the image's pixels land on the canvas's.
@@ -238,7 +262,7 @@ internal fun DrawScope.drawBody(
         }
     }
     if (BodyPart.Outline !in skip) {
-        drawPath(paths.contour, look.ink, style = Stroke(width = look.outline, join = StrokeJoin.Round))
+        drawPath(paths.outline, look.ink, style = Stroke(width = look.outline, join = StrokeJoin.Round))
     }
     if (pastContour &&
         BodyPart.Mosaic !in skip

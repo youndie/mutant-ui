@@ -38,7 +38,8 @@ internal class RasterisedBody(
 /**
  * Draws [draw] (in the generator's scene coordinates) into an image covering everything a body can ink: its box,
  * the drips under it, the shadow, the slip, the outline's half width and the focus brackets (B-82). With a [band], in
- * the surface's pixels, only the rows and columns of that image inside it (B-86): the same pixels, cut on its grid.
+ * the surface's pixels, only the rows and columns of that image inside it (B-86): the same pixels, cut on its grid. A joined
+ * body's image is [spare] dp larger on every side, whole ones (B-233).
  */
 internal fun rasterisedBody(
     g: Instance,
@@ -47,9 +48,10 @@ internal fun rasterisedBody(
     density: Float,
     direction: androidx.compose.ui.unit.LayoutDirection,
     band: Rect? = null,
+    spare: Double = 0.0,
     draw: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit,
 ): RasterisedBody {
-    val (left, top, right, bottom) = rasterBox(g)
+    val (left, top, right, bottom) = rasterBox(g).inflate(spare.toFloat())
     // On the surface's own pixel grid (B-115): the scene's point (ox, oy) is the surface's pixel (0, 0), and the image's
     // pixels are the surface's, so drawn at [at] nothing is resampled. Cut on whole scene units, a fractional density put
     // the image up to half a pixel off the body's vectors (2.9 % of pixels at 2.625).
