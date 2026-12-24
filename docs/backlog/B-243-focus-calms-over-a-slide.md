@@ -57,7 +57,8 @@ same mosaic; the drips' lengths, the wobble, the flow lines and the speckle diff
 
 Not looked at on a phone or in a real browser; the browser's way of drawing is held on the desktop.
 
-Tests: `WearMorphTest`, the geometry at 60 and 120 Hz turned back at every frame (every third at 120), no drip more than 0.6 dp past
-the curve; `FocusRunTest`; and "focus" in the continuity gate, its cut of 24 px gone. `SizeRunTest` held a focus with another size to one
-frame and no longer does. Looked at frame by frame in both ways of drawing. Fifteen
+Tests: `WearMorphTest` and, on the desktop alone for its length, `WearMorphEveryFrameTest`: the geometry at 60 and 120 Hz turned back
+at every frame, no drip more than 0.6 dp past the curve; `FocusRunTest`; and "focus" in the continuity gate, its cut of 24 px gone. `SizeRunTest` held a focus with another size to one
+frame and no longer does. `HotColourTest` counts the frames a press builds; its scene kept the keyboard's input mode, so the card it pressed
+showed its focus and calmed as well, and it now has the mode a mouse's press leaves. Looked at frame by frame in both ways of drawing. Fifteen
 mutants by hand, all killed; four lived at first, two of them because the test did not see the faint speckle.
