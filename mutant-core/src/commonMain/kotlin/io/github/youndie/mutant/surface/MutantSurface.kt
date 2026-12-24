@@ -28,10 +28,12 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.readMutantClock
 import io.github.youndie.mutant.gen.BodyFrame
+import io.github.youndie.mutant.gen.Drip
 import io.github.youndie.mutant.gen.FieldCache
 import io.github.youndie.mutant.gen.Instance
 import io.github.youndie.mutant.gen.MorphShape
 import io.github.youndie.mutant.gen.MutantGenerator
+import io.github.youndie.mutant.gen.Primitive
 import io.github.youndie.mutant.gen.REST_ROUGH
 import io.github.youndie.mutant.gen.Slot
 import io.github.youndie.mutant.gen.frame
@@ -91,7 +93,7 @@ internal fun MutantColors.fillOf(fill: MutantFill): Color =
  * [BodyState.Disabled] is «нет сигнала» with no slime, [BodyState.Error] adds the red offset outline and the
  * corruption blocks. A body turned [BodyState.Disabled] loses its signal over 300 ms in three steps, a tear band rolling up
  * over it while its fill desaturates, «нет сигнала» from the third; turned back, it tunes in as an appearing body does
- * (B-181, [MutantSignal]). [focused] calms the damage to 0.3 and draws the amber brackets, in one frame. A press on
+ * (B-181, [MutantSignal]). [focused] draws the amber brackets at once and calms the damage to 0.3 over 330 ms (B-243). A press on
  * [interactionSource] boils the body: heat rises to 1 in 320 ms and cools in 480 ms on the screen's clock,
  * and while hot the body is redrawn on the hot tick; [heat] fixes it instead (a fixture, the engine's
  * `data-heat-k`). A finger's press on a body inside a scrolling container heats it only after
@@ -270,6 +272,7 @@ internal fun MutantSurface(
         state != BodyState.Disabled && state != BodyState.Success,
         tuneBodies?.hidesNow(clock) == true,
         steps,
+        wear,
     )
     val pastContour = io.github.youndie.mutant.theme.LocalMutantMosaicPastContour.current
     moves.follow(bodyFill, slide, clock.nowMs, drawnPlain[0]?.slot?.h, steps, instant, colors)
@@ -387,8 +390,9 @@ internal fun MutantSurface(
                 slot.h,
                 slot.calm,
                 body,
-                // A profile overridden per slot: its numbers, not its identity, shape the instance.
-                listOf(slot.r, slot.over, slot.dripShare, slot.wobble, slot.marks, slot.edge),
+                // A profile overridden per slot: its numbers, not its identity, shape the instance. How far the drips hang
+                // is the profile's and the wear's, each here by itself (B-243).
+                listOf(slot.r, p.overhang, slot.dripShare, slot.wobble, slot.marks, slot.edge),
                 tz?.toList(),
                 state == BodyState.Disabled || state == BodyState.Success,
                 // B-233: a body that may join has a wider grid.
@@ -547,7 +551,7 @@ internal fun MutantSurface(
                 if (keep.held.isEmpty) keep.restore(signature)
                 if (offFrame && keep.held.isEmpty && waits) keep.held.takeFirst(signature)
                 val held = keep.held.current
-                if (held != null && turn.stretches && sameButSize(keep.held.signatureNow, signature)) {
+                if (held != null && turn.stretches && sameBody(keep.held.signatureNow, signature)) {
                     held
                 } else if (offFrame && !waits &&
                     (held == null || (keep.held.signatureNow != signature && !keep.hasRecent(signature)))
@@ -697,6 +701,14 @@ internal fun MutantSurface(
                 val pausedPress = instant && heat == null && boil.on
                 val build = { build(slot) }
                 val speckle = Speckle.of(cassette, stage, REST_ROUGH * wear)
+
+                // B-243: the instance held may still be the one of the wear before.
+                fun speckleOf(g: Instance?): Speckle =
+                    if (g == null || g.slot.calm == wear) {
+                        speckle
+                    } else {
+                        Speckle.of(cassette, stage, REST_ROUGH * g.slot.calm)
+                    }
 
                 // B-241: the body's fill as it is drawn: a hot one's is read here, in the draw, on every frame while its heat
                 // moves; its paths stay those of the hot tick. Stepped, it is the tick's too, taken with the paths.
@@ -1030,7 +1042,7 @@ internal fun MutantSurface(
                                     paths,
                                     m.look,
                                     colors,
-                                    speckle,
+                                    m.speckle ?: speckleOf(to),
                                     origin,
                                     m.dead,
                                     decor,
@@ -1147,8 +1159,9 @@ internal fun MutantSurface(
                 val stretched =
                     turn.stretches && held != null &&
                         if (keep.held.signatureNow == signature) {
+                            keep.held.settle()
                             false
-                        } else if (!sameButSize(keep.held.signatureNow, signature)) {
+                        } else if (!sameBody(keep.held.signatureNow, signature)) {
                             turn.drop()
                             false
                         } else if (!turn.stood(clock.nowMs)) {
@@ -1349,8 +1362,16 @@ internal fun MutantSurface(
                     }
 
                 fun lookNow() = lookAt(g, frame, t, k).hotNow()
-                val moment = if (moving) turn.moment(clock, g, layers(), dead, slot, lookNow()) else null
-                turn.showed(clock, g, dead, moment, { moment?.look ?: lookNow() }, bodyFill, boil, d, {
+
+                // B-243: the body's drips of now were they as long as [lengths] has them, and a boil's bubbles.
+                fun dripsOf(lengths: List<Drip>): List<Primitive> {
+                    val held = k > 0 || pressedShape
+                    val longer = Instance(g.slot, g.k, g.bottomRadius, g.wave, g.shape, lengths, g.seed)
+                    return gen.primitives(longer, drawnNow, held) +
+                        if (k > 0) gen.bubbles(g, drawnNow, k) else emptyList()
+                }
+                val moment = if (moving) turn.moment(clock, g, layers(), dead, slot, lookNow(), ::dripsOf) else null
+                turn.showed(clock, g, dead, moment, { moment?.look ?: lookNow() }, bodyFill, speckleOf(g), boil, d, {
                     MorphShape.of(g, layers())
                 }) { at ->
                     moves.picture(g, boil.fill(bodyFill, colors, clock, heat, instant), at, steps, instant)
@@ -1555,17 +1576,17 @@ internal data class BodyPicture(
 private const val FOCUS_CALM: Double = .3
 
 /**
- * Whether two signatures of a body differ by its size alone (B-225): its sides, the corners they leave room for, and where
- * the words stand.
+ * Whether two signatures of a body differ by its size and wear alone (B-225, B-243): its sides, the corners they leave room
+ * for, and where the words stand.
  */
-private fun sameButSize(
+private fun sameBody(
     a: List<Any?>?,
     b: List<Any?>,
 ): Boolean =
     a != null && a.size == b.size &&
         a.indices.all {
             when (it) {
-                SIGNATURE_W, SIGNATURE_H, SIGNATURE_ZONE -> true
+                SIGNATURE_W, SIGNATURE_H, SIGNATURE_CALM, SIGNATURE_ZONE -> true
                 SIGNATURE_PROFILE -> (a[it] as List<*>).drop(1) == (b[it] as List<*>).drop(1)
                 else -> a[it] == b[it]
             }
@@ -1573,5 +1594,6 @@ private fun sameButSize(
 
 private const val SIGNATURE_W = 2
 private const val SIGNATURE_H = 3
+private const val SIGNATURE_CALM = 4
 private const val SIGNATURE_PROFILE = 6
 private const val SIGNATURE_ZONE = 7

@@ -159,7 +159,6 @@ class SizeRunTest {
         var turned by mutableStateOf(false)
         val changes =
             listOf<@Composable () -> Unit>(
-                { Body(focused = turned) },
                 { Body(name = if (turned) "one" else "other") },
                 { Body(slide = SlideRequest(turned, -40.0)) },
             )

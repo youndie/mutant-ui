@@ -2,9 +2,13 @@ package io.github.youndie.mutant.continuity
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.LocalMutantClock
 import io.github.youndie.mutant.components.MutantCard
@@ -59,6 +63,9 @@ class HotColourTest {
                 CompositionLocalProvider(
                     LocalMutantDrawnTimeProbe provides { _, _, builtNow -> if (builtNow) built++ },
                     LocalMutantSteppedMotion provides stepped,
+                    // As a mouse's press leaves it in a window. The test's scene stays with the keyboard, and the card
+                    // pressed would show its focus and calm for it as well (B-243).
+                    LocalInputModeManager provides ByHand,
                 ) {
                     MutantCard(Modifier.size(280.dp, 90.dp), onClick = {}) { MutantCardTitle("Кассета 07") }
                 }
@@ -70,6 +77,13 @@ class HotColourTest {
             built = 0
         }
         return frames
+    }
+
+    private object ByHand : InputModeManager {
+        override val inputMode = InputMode.Touch
+
+        @ExperimentalComposeUiApi
+        override fun requestInputMode(inputMode: InputMode) = false
     }
 
     /** The colour most pixels inside the card have: its fill, whatever is drawn over it. */

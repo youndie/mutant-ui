@@ -27,7 +27,7 @@ private typealias Built =
  * The first instance can be built off the frame ([buildOffFrame], B-50): on a background thread from the frame
  * that first knows the slot, and taken in the next frame — finished there, or built then if the thread is late,
  * so the body always draws from that next frame and the same picture either way. Later rebuilds (a new size, a
- * focus's wear) stay in their frame, so a resizing window never shows a body missing.
+ * focus's wear) leave the instance held drawn until the new one is there (B-225, B-243), so no body is ever missing.
  */
 internal class HeldInstance {
     private var signature: List<Any?>? = null
@@ -46,6 +46,11 @@ internal class HeldInstance {
 
     /** The instance held, null while none is (B-162). */
     val current: Built? get() = held
+
+    /** The instance held is the one wanted: what is still being built for another signature is let go (B-243). */
+    fun settle() {
+        pending = null
+    }
 
     /** Holds [built], made earlier for [signature] (B-162). */
     fun adopt(

@@ -12,13 +12,17 @@ import io.github.youndie.mutant.clock.MutantClock
 import io.github.youndie.mutant.gen.BodyFrame
 import io.github.youndie.mutant.gen.DeadPixel
 import io.github.youndie.mutant.gen.DeadPixels
+import io.github.youndie.mutant.gen.Drip
 import io.github.youndie.mutant.gen.FieldMorph
 import io.github.youndie.mutant.gen.Instance
 import io.github.youndie.mutant.gen.MorphFrame
 import io.github.youndie.mutant.gen.MorphShape
+import io.github.youndie.mutant.gen.MorphWear
 import io.github.youndie.mutant.gen.MosaicTile
+import io.github.youndie.mutant.gen.Primitive
 import io.github.youndie.mutant.gen.Slot
 import io.github.youndie.mutant.gen.Stretched
+import io.github.youndie.mutant.gen.dripsBetween
 import io.github.youndie.mutant.tokens.MutantMotion
 import kotlin.math.max
 import kotlin.math.min
@@ -103,7 +107,27 @@ internal class MorphFrom(
     /** When it left, and, where it was running itself, when it last drew. */
     val left: Double,
     val ran: Double?,
+    /** Its speckle, and, where it hung whole in its own slot, whose drips it had and how long they were (B-243). */
+    val speckle: Speckle,
+    val drips: MorphDrips?,
 )
+
+/** The drips a body showed: [g]'s, as long as [lengths] has them. */
+internal class MorphDrips(
+    val g: Instance,
+    val lengths: List<Drip>,
+) {
+    /** These on their way to [to]'s, [e] of it; null where [to] is not the same body of another wear. */
+    fun towards(
+        to: Instance,
+        e: Double,
+    ): MorphDrips? {
+        val a = g.slot
+        val b = to.slot
+        if (g.seed != to.seed || a.w != b.w || a.h != b.h || a.r != b.r) return null
+        return dripsBetween(lengths, to.drips, e)?.let { MorphDrips(to, it) }
+    }
+}
 
 /** One moment of a run: the lines, the still layers in their places, the look, and how far it is. */
 internal class MorphMoment(
@@ -113,6 +137,9 @@ internal class MorphMoment(
     val look: BodyLook,
     /** What is over the look's fill where nothing pours yet: a pour the body it comes from was in, as it stood. */
     val under: BodyPour? = null,
+    /** The speckle where it is not the body's own yet, and the drips where they are between two wears (B-243). */
+    val speckle: Speckle? = null,
+    val drips: MorphDrips? = null,
 )
 
 /**
@@ -228,7 +255,9 @@ internal class MorphTurn(
     private val down = LeapAxis()
     private var changedAt = Double.NEGATIVE_INFINITY
 
-    /** The slot has a size the body's instance was not made for, and the instance is stretched to it. */
+    private var wear = Double.NaN
+
+    /** The slot has a size, or the body a wear (B-243), its instance was not made for, and the instance is stretched to it. */
     var stretches = false
         private set
 
@@ -251,12 +280,17 @@ internal class MorphTurn(
         slime: Boolean,
         hidden: Boolean,
         steps: Boolean,
+        wear: Double,
     ) {
         stays = stands || !slime
         this.stands = stays || hidden
         this.steps = steps
         if (this.stands) drop()
         if (!slime || hidden) shown = null
+        // B-243: another wear is gone over to as another size is, without a tick's rest; stepped, it is one frame.
+        val worn = !this.wear.isNaN() && this.wear != wear
+        this.wear = wear
+        if (worn && !this.stands && !steps && shown != null && follows()) stretches = true
     }
 
     /** It is where it is laid out, with an instance of its own. */
@@ -455,7 +489,8 @@ internal class MorphTurn(
 
     /**
      * The body now: [g] as [frame] draws it, stretched, or on its way to it, or, with none, as what it comes from left it.
-     * [slot] is the one it is laid out in, and [to] its look. The frame has its layers.
+     * [slot] is the one it is laid out in, and [to] its look. The frame has its layers. [dripsOf] has [g]'s drips of now were
+     * they as long as it is told.
      */
     fun moment(
         clock: MutantClock,
@@ -464,6 +499,7 @@ internal class MorphTurn(
         dead: DeadPixels?,
         slot: Slot,
         to: BodyLook,
+        dripsOf: (List<Drip>) -> List<Primitive> = { emptyList() },
     ): MorphMoment {
         val now = clock.nowMs
         if (g != null && frame != null && buds()) {
@@ -484,17 +520,24 @@ internal class MorphTurn(
             checkNotNull(shape)
             val drawn = field.draw(shape, null, x, y, w, h, 0.0, 0.0, zone)
             val (body, spots) = MorphStill(shape, checkNotNull(g), dead).of(drawn, wordsIn(slot, x, y))
-            return MorphMoment(drawn, body, spots, to)
+            val whole = MorphDrips(g, g.drips).takeIf { g.slot.w == w && g.slot.h == h }
+            return MorphMoment(drawn, body, spots, to, drips = whole)
         }
         val p = if (g == null) 0.0 else progress(now, since)
         val e = 1 - (1 - p) * (1 - p)
-        val drawn = field.draw(f.shape, shape, x, y, w, h, p, e, if (foreign) null else zone)
-        // The still layers change over at the middle, on the tick the rest of the picture steps on.
-        val past = shape != null && clock.restTimeMs() >= since + MutantMotion.SLIDE_MS / 2
+        // B-243: between two wears of one body its own drips draw up or let down.
+        val drips = if (g == null || foreign) null else f.drips?.towards(g, e)
+        // The still layers change over at the middle, on the tick the rest of the picture steps on; of one body, on the first.
+        val tick = clock.restTimeMs()
+        val past = shape != null && if (drips != null) tick > since else tick >= since + MutantMotion.SLIDE_MS / 2
+        val wears = drips?.let { MorphWear(dripsOf(it.lengths), past) }
+        val drawn = field.draw(f.shape, shape, x, y, w, h, p, e, if (foreign) null else zone, wears)
         val still = if (past && g != null) MorphStill(shape, g, dead) else f.still
         val (body, spots) = still.of(drawn, if (foreign) null else wordsIn(slot, x, y))
         val look = if (g != null) lookBetween(f.look, to, e) else f.look
-        if (g != null) return MorphMoment(drawn, body, spots, look)
+        val speckle = f.speckle.takeIf { !past }
+        val hung = drips?.takeIf { g?.slot?.w == w && g.slot.h == h }
+        if (g != null) return MorphMoment(drawn, body, spots, look, speckle = speckle, drips = hung)
         val bands = f.under.bands.map { it.path(body) to it.color }
         val whole = Path().apply { addRect(Rect(Offset(-FAR, -FAR), Offset(FAR, FAR))) }
         return MorphMoment(
@@ -503,6 +546,7 @@ internal class MorphTurn(
             spots,
             look.filled(f.under.base),
             if (bands.isEmpty()) null else BodyPour(whole, f.under.base, bands),
+            speckle,
         )
     }
 
@@ -533,6 +577,7 @@ internal class MorphTurn(
         moment: MorphMoment?,
         look: () -> BodyLook,
         fill: Color,
+        speckle: Speckle,
         boil: HeatMachine,
         d: Float,
         shapeOf: () -> MorphShape,
@@ -561,6 +606,8 @@ internal class MorphTurn(
                 (place ?: Offset.Zero) + corner,
                 now,
                 at.takeIf { moment != null },
+                moment?.speckle ?: speckle,
+                if (moment != null) moment.drips else MorphDrips(g, g.drips),
             )
         }
     }
