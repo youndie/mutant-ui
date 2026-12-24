@@ -117,27 +117,31 @@ class FieldMorphTest {
         }
     }
 
-    /**
-     * With no drips a side keeps to the curve, its mosaic squared off little by little. With them there is one thing more: a
-     * web between two drips opens or shuts whole, as it does in a body at rest.
-     */
+    /** With no drips a side keeps to the curve, its mosaic squared off little by little. */
     @Test
-    fun `no line goes further in a step than the curve`() {
+    fun `no line goes further in a step than the curve`() = steps(bare = true) { way, i -> way.side(i) + LOOSE }
+
+    /** With them there is one thing more: a web between two drips opens or shuts whole, as it does in a body at rest. */
+    @Test
+    fun `with drips no line goes further in a step than the curve and a web`() =
+        steps(bare = false) { way, i -> way.side(i) + way.drip(i) + MIN_HOLE }
+
+    private fun steps(
+        bare: Boolean,
+        may: (Way, Int) -> Double,
+    ) {
         for (way in ways) {
             for (seed in 0 until SEEDS) {
-                for (bare in listOf(true, false)) {
-                    val run = Run(way, seed, bare)
-                    var last = outline(run.at(0).contour)
-                    for (i in 1..STEPS) {
-                        val now = outline(run.at(i).contour)
-                        val may = if (bare) way.side(i) + LOOSE else way.side(i) + way.drip(i) + MIN_HOLE
-                        val moved = last.movedTo(now, 1.0)
-                        assertTrue(
-                            moved <= may,
-                            "$seed, ${way.name}, bare $bare, at step $i moved by $moved dp, $may at most",
-                        )
-                        last = now
-                    }
+                val run = Run(way, seed, bare)
+                var last = outline(run.at(0).contour)
+                for (i in 1..STEPS) {
+                    val now = outline(run.at(i).contour)
+                    val moved = last.movedTo(now, 1.0)
+                    assertTrue(
+                        moved <= may(way, i),
+                        "$seed, ${way.name}, bare $bare, at step $i moved by $moved dp, ${may(way, i)} at most",
+                    )
+                    last = now
                 }
             }
         }

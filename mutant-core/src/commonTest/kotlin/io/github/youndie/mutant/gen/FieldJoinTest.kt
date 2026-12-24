@@ -190,11 +190,14 @@ class FieldJoinTest {
             // Between the two and as far into each as a seam may lie.
             var y = max(0.0, b.dy) - 24
             while (y < min(a.g.slot.h, b.dy + b.g.slot.h) + 24) {
+                val firsts = cut.row(cut.fills[0], y)
+                val seconds = cut.row(cut.fills[1], y)
+                val wholes = whole.row(whole.fills[1], y)
                 var x = max(0.0, b.dx) - 24
                 while (x < min(a.g.slot.w, b.dx + b.g.slot.w) + 24) {
-                    val first = cut.inside(cut.fills[0], x, y)
-                    val second = cut.inside(cut.fills[1], x, y)
-                    val was = whole.inside(whole.fills[1], x, y)
+                    val first = firsts.has(x)
+                    val second = seconds.has(x)
+                    val was = wholes.has(x)
                     // The two grids read a mosaic's steep edge up to half a dp apart: that is under the ink.
                     if (was && !first && !second) {
                         assertTrue(cut.lines.any { onLine(it, x, y) }, "$at: the ground shows at $x, $y")
