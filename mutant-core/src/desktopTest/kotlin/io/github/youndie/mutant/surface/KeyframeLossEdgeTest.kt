@@ -201,6 +201,8 @@ class KeyframeLossEdgeTest {
             var frame = 0L
             while (!ran && frame < 100) scene.render(++frame * 16_000_000)
             assertTrue(ran, "no loss came")
+            // Three steps in, so that its blocks have been pulled off their places.
+            repeat(24) { scene.render(++frame * 16_000_000) }
             reduce = true
             val m = scene.render(++frame * 16_000_000).toComposeImageBitmap().toPixelMap()
             val wrong = (0 until WIDE * TALL).count { m[it % WIDE, it / WIDE] != toldAt(it % WIDE, it / WIDE) }
