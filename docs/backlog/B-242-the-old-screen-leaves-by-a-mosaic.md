@@ -1,7 +1,7 @@
 ---
 id: B-242
 title: "The old screen leaves through a mosaic"
-status: open
+status: wip
 priority: P1
 size: M
 stage: stage-7-smooth
