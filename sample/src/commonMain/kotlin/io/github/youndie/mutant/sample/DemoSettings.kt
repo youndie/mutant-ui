@@ -37,14 +37,13 @@ import io.github.youndie.mutant.components.MutantTextButton
 import io.github.youndie.mutant.components.MutantTextField
 import io.github.youndie.mutant.components.MutantTimePicker
 import io.github.youndie.mutant.icons.MutantIcons
-import io.github.youndie.mutant.surface.MutantScreen
 import io.github.youndie.mutant.theme.MutantTheme
 
 @Composable
 internal fun Settings(
     s: SampleStrings,
     nav: DemoNav,
-    bar: @Composable BoxScope.() -> Unit,
+    stage: DemoStage,
 ) {
     var name by rememberSaveable { mutableStateOf(s.nightTue) }
     var speed by rememberSaveable { mutableIntStateOf(0) }
@@ -65,8 +64,7 @@ internal fun Settings(
     var hour by rememberSaveable { mutableIntStateOf(2) }
     var minute by rememberSaveable { mutableIntStateOf(40) }
     Box(Modifier.fillMaxSize()) {
-        // B-180: the screen tunes in as the navigation bar's pill starts for it; the bar stands outside, and moves.
-        MutantScreen(nav.tab) {
+        stage.Screen(this) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 TabBar(s.settings, s, nav)
                 TabScroll {
@@ -143,7 +141,6 @@ internal fun Settings(
                 }
             }
         }
-        bar()
         MutantBottomSheet(timer, { timer = false }, windowInsets = WindowInsets(0), key = "demo-timer-sheet") {
             MutantDatePicker(
                 year,

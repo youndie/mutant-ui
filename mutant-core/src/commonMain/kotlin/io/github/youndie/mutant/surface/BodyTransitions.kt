@@ -429,6 +429,9 @@ internal const val TUNE_FINE_DP: Int = 8
 
 /** What a tuning body shows at a moment. */
 internal enum class MutantTuneLook {
+    /** Nothing of its own yet: the screen it takes the place of still leaves (B-242). */
+    Waiting,
+
     /** The 16 dp mosaic over the slot: tune-in's first step. */
     Coarse,
 
@@ -448,6 +451,7 @@ internal enum class MutantTuneLook {
  * frame; without, it stands finished (a fixture's still). Turned back half-way, it goes on from the picture it shows: a
  * leaving body still at its 8 dp mosaic tunes in again from that mosaic, and an appearing one leaves from the 8 dp
  * mosaic whatever step it stood at. [still] (reduce motion, a frozen, paused or held clock) shows the end at once.
+ * Composed with a time to come, it waits for it (B-242).
  */
 internal class MutantTune(
     visible: Boolean,
@@ -526,6 +530,7 @@ internal class MutantTune(
             when {
                 e >= TUNE_IN_MS * 2 / TUNE_IN_STEPS -> MutantTuneLook.Whole
                 e >= TUNE_IN_MS / TUNE_IN_STEPS -> MutantTuneLook.Fine
+                e < 0 -> MutantTuneLook.Waiting
                 else -> MutantTuneLook.Coarse
             }
         } else if (e < TUNE_OUT_MS / TUNE_OUT_STEPS) {
@@ -564,9 +569,18 @@ internal class MutantTuneBodies(
 
     /** Registers [body] here and with every host around this one. */
     fun add(body: MutantTunedBody) {
-        bodies += body
-        parent?.add(body)
+        body.within = this
+        register(body)
     }
+
+    private fun register(body: MutantTunedBody) {
+        bodies += body
+        parent?.register(body)
+    }
+
+    /** Whether the host, or one around it, draws nothing at all in the bodies' place now: its content has all but left. */
+    var gone: () -> Boolean = { false }
+    val empty: Boolean get() = gone() || parent?.empty == true
 
     fun remove(body: MutantTunedBody) {
         bodies -= body
@@ -627,10 +641,21 @@ internal val LocalMutantTuneBodies =
 internal class MutantTunedBody {
     /** What it is in its [MutantMorphGroup]; null outside one, and for a body that is another's content. */
     var member: MorphMember? = null
+
+    /** The nearest host it is registered with. */
+    var within: MutantTuneBodies? = null
     var coords: androidx.compose.ui.layout.LayoutCoordinates? = null
     var fill: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified
     var radius: Double = 0.0
     var seed: String = ""
+
+    /** Its paints alone, to be drawn once the body is gone: nothing of the body's layout is held (B-242). */
+    fun left(): MutantTunedBody =
+        MutantTunedBody().also {
+            it.fill = fill
+            it.radius = radius
+            it.seed = seed
+        }
 
     private var laidFor: List<Any>? = null
     private var paints: IntArray = IntArray(0)

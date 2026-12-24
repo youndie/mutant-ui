@@ -2,6 +2,7 @@ package io.github.youndie.mutant.surface
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,11 +11,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -49,19 +54,22 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * B-180, the designer's answer 2: a screen shown through [MutantScreen] goes in one frame when the screen changes, and
- * the new one tunes in — the 16 dp mosaic, the 8 dp mosaic, the finished screen with its words, 320 ms in three steps —
- * from the frame the navigation bar's pill, the tabs' bar or a chip that chose it starts to move. Nothing slides, no
- * frame shows the two screens, and under reduce motion the new screen stands finished at once.
+ * B-242 over B-180: when the screen shown through [MutantScreen] changes, its words go at once and an 8 dp mosaic stands
+ * over its bodies' places for 80 ms, from the frame the navigation bar's pill, the tabs' bar or a chip that chose the new
+ * one starts to move; then the new one tunes in — the 16 dp mosaic, the 8 dp mosaic, the finished screen with its words,
+ * 320 ms in three steps. Nothing slides, no frame shows the two screens and none is empty, and under reduce motion the new
+ * screen stands finished at once.
  *
- * The test clock moves in 16 ms frames; frame 0 is the composition that sees the pick. The tune's steps are read at
- * frames 0–6 (the 16 dp mosaic), 7–13 (the 8 dp one) and from 14 (224 ms, finished), as B-179 reads them. Every reading
+ * The test clock moves in 16 ms frames; frame 0 is the composition that sees the pick. The old screen's mosaic is read at
+ * frames 0–4, the new one's steps at 5–11 (16 dp), 12–18 (8 dp) and from 19 (304 ms, finished). The cards differ in width,
+ * which tells whose mosaic stands. Every reading
  * counts pixels over an area or a whole grid of cells, never a few edge pixels.
  */
 @OptIn(ExperimentalTestApi::class)
 class ScreenTunesInTest {
-    private val titles = listOf("Ночной эфир", "Дождь над передатчиком")
-    private val subtitles = listOf("Сторона A", "Сторона B")
+    private val titles = listOf("Ночной эфир", "Дождь над передатчиком", "Погода в три часа")
+    private val subtitles = listOf("Сторона A", "Сторона B", "Сторона C")
+    private val widths = listOf(300, 260, 220)
 
     /** What picks the screen: a control over the screen, as a consumer lays it out. */
     private enum class Picker { Navigation, Tabs, Chips }
@@ -70,7 +78,7 @@ class ScreenTunesInTest {
 
     @Composable
     private fun Card(i: Int) {
-        MutantCard(Modifier.width(300.dp), key = "screen$i") {
+        MutantCard(Modifier.width(widths[i].dp), key = "screen$i") {
             MutantCardTitle(titles[i])
             MutantCardSubtitle(subtitles[i])
         }
@@ -318,7 +326,7 @@ class ScreenTunesInTest {
         return if (n < 20) null else sum / n
     }
 
-    /** The screen's swap: the old one whole before the pick, then B-179's steps from the pick's own frame. */
+    /** The screen's swap: the old one whole before the pick, its mosaic from the pick's own frame, then B-179's steps. */
     private fun checkScreen(
         strip: List<Shot>,
         colors: MutantColors,
@@ -329,10 +337,20 @@ class ScreenTunesInTest {
         assertTrue(before.oldWords > 0 && inked(before.screen, colors) > 100 * d, "$tag: the old screen whole before")
         val shots = strip.drop(1)
         for (s in shots) assertEquals(0, s.oldWords, "$tag: the old screen gone from the pick's frame on, ${s.ms} ms")
-        val coarse = shots.filter { it.ms <= 96 }
-        val fine = shots.filter { it.ms in 112..208 }
-        val whole = shots.filter { it.ms >= 224 }
-        for (s in coarse + fine) {
+        val leaving = shots.filter { it.ms <= 64 }
+        val coarse = shots.filter { it.ms in 80..176 }
+        val fine = shots.filter { it.ms in 192..288 }
+        val whole = shots.filter { it.ms >= 304 }
+        for ((steps, screen) in listOf(leaving to 0, coarse + fine to 1)) {
+            for (s in steps) {
+                val wide = drawn(s.screen, colors.background).let { it[2] - it[0] + 1 }
+                assertTrue(
+                    abs(wide - widths[screen] * d) <= 2,
+                    "$tag: the slot of screen $screen at ${s.ms} ms: $wide px",
+                )
+            }
+        }
+        for (s in leaving + coarse + fine) {
             assertEquals(0, s.glyphs, "$tag: no word before the third step, ${s.ms} ms")
             assertEquals(0, inked(s.screen, colors), "$tag: no outline, old or new, at ${s.ms} ms")
             val (n, share) = paintShare(s.screen, colors)
@@ -343,13 +361,13 @@ class ScreenTunesInTest {
             val c = uniformCells(s.screen, (16 * d).toInt(), colors.background)
             assertTrue(c > .95, "$tag: 16 dp blocks at ${s.ms} ms: $c")
         }
-        for (s in fine) {
+        for (s in leaving + fine) {
             val c8 = uniformCells(s.screen, (8 * d).toInt(), colors.background)
             val c16 = uniformCells(s.screen, (16 * d).toInt(), colors.background)
             assertTrue(c8 > .95 && c16 < .8, "$tag: 8 dp blocks at ${s.ms} ms: $c8, $c16")
         }
         // Nothing slides: each step's picture stands still, frame after frame.
-        for (step in listOf(coarse, fine)) {
+        for (step in listOf(leaving, coarse, fine)) {
             for (s in step.drop(1)) {
                 val moved = differing(step[0].screen, s.screen)
                 assertTrue(moved < 50 * d * d, "$tag: the step stands still at ${s.ms} ms ($moved px moved)")
@@ -418,6 +436,144 @@ class ScreenTunesInTest {
             )
         }
     }
+
+    /** A place where screens change, alone on the background, and its picture in every frame. */
+    private fun ComposeUiTest.place(
+        colors: MutantColors,
+        content: @Composable BoxScope.() -> Unit,
+    ) {
+        mainClock.autoAdvance = false
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MutantTheme(colors = colors) {
+                    Box(
+                        Modifier.testTag("screen").background(colors.background).size(360.dp, 200.dp),
+                        content = content,
+                    )
+                }
+            }
+        }
+        mainClock.advanceTimeBy(1000)
+    }
+
+    private fun ComposeUiTest.frame(): PixelMap {
+        mainClock.advanceTimeByFrame()
+        return onNodeWithTag("screen").captureToImage().toPixelMap()
+    }
+
+    /** Which of the [widths] is drawn, or -1. */
+    private fun shown(px: PixelMap): Int {
+        val wide = drawn(px, MutantPalettes.Efir.background).let { it[2] - it[0] + 1 }
+        return widths.indexOfFirst { abs(wide - it) <= 2 }
+    }
+
+    @Test
+    fun `three picks within 200 ms leave the old screen once and end on the last`() {
+        val colors = MutantPalettes.Efir
+        runComposeUiTest {
+            picked = 0
+            place(colors) { Box(Modifier.padding(16.dp)) { MutantScreen(picked) { Card(picked) } } }
+            // At 0 the first, at 48 the second while the old screen still leaves, at 128 back while the second is a mosaic.
+            val picks = mapOf(0 to 1, 3 to 2, 8 to 0)
+            for (i in 0..24) {
+                picks[i]?.let { picked = it }
+                val px = frame()
+                val ms = i * 16
+                val words = titles.map { onAllNodesWithText(it, useUnmergedTree = true).fetchSemanticsNodes().size }
+                assertEquals(List(3) { if (it == picked) 1 else 0 }, words, "one screen composed at $ms ms")
+                if (ms >= 128 + 224) {
+                    assertTrue(inked(px, colors) > 100, "the last pick finished at $ms ms")
+                    continue
+                }
+                assertEquals(0, inked(px, colors), "a mosaic at $ms ms")
+                val whose = if (ms < 80 || ms >= 128) 0 else 2
+                assertEquals(whose, shown(px), "whose mosaic stands at $ms ms")
+                val side = if (ms < 80 || ms >= 128 + 112) 8 else 16
+                assertTrue(uniformCells(px, side, colors.background) > .95, "$side dp blocks at $ms ms")
+                if (side == 8) assertTrue(uniformCells(px, 16, colors.background) < .8, "not 16 dp blocks at $ms ms")
+            }
+        }
+    }
+
+    @Test
+    fun `the old mosaic stands where the bodies stood though the new screen is laid out elsewhere`() =
+        runComposeUiTest {
+            var on by mutableStateOf(false)
+            place(MutantPalettes.Efir) {
+                MutantScreen(on, Modifier.align(Alignment.BottomEnd).padding(20.dp)) {
+                    MutantCard(Modifier.size(if (on) 60.dp else 200.dp, if (on) 50.dp else 120.dp), key = "k$on") {}
+                }
+            }
+            on = true
+            repeat(5) {
+                assertEquals(listOf(140, 60, 339, 179), drawn(frame(), MutantPalettes.Efir.background).toList())
+            }
+            assertEquals(listOf(280, 130, 339, 179), drawn(frame(), MutantPalettes.Efir.background).toList())
+        }
+
+    @Test
+    fun `only what was to be seen of the old screen leaves a mosaic`() =
+        runComposeUiTest {
+            var on by mutableStateOf(false)
+            var inner by mutableStateOf(true)
+            place(MutantPalettes.Efir) {
+                MutantScreen(on) {
+                    Column {
+                        // Cut off by its scroll at 60 dp; and one that has stepped out, though it is still composed.
+                        Box(Modifier.height(60.dp).verticalScroll(rememberScrollState())) {
+                            MutantCard(Modifier.size(200.dp, 120.dp), key = "long$on") {}
+                        }
+                        MutantAppear(inner) { MutantCard(Modifier.size(200.dp, 80.dp), key = "gone$on") {} }
+                    }
+                }
+            }
+            inner = false
+            repeat(7) { frame() }
+            on = true
+            repeat(5) {
+                assertEquals(listOf(0, 0, 199, 59), drawn(frame(), MutantPalettes.Efir.background).toList())
+            }
+        }
+
+    @Test
+    fun `a screen without a body goes at once and the next begins at once`() =
+        runComposeUiTest {
+            var on by mutableStateOf(false)
+            val colors = MutantPalettes.Efir
+            place(colors) {
+                MutantScreen(on) {
+                    if (on) MutantCard(Modifier.size(200.dp, 120.dp), key = "k") {} else Spacer(Modifier.size(50.dp))
+                }
+            }
+            on = true
+            assertTrue(
+                uniformCells(frame(), 16, colors.background) > .95,
+                "the new screen's 16 dp mosaic in the first frame",
+            )
+        }
+
+    @Test
+    fun `a screen changed under reduce motion does not play once motion is back`() =
+        runComposeUiTest {
+            var on by mutableStateOf(false)
+            var reduce by mutableStateOf(true)
+            val colors = MutantPalettes.Efir
+            mainClock.autoAdvance = false
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                    MutantTheme(colors = colors, reduceMotion = reduce) {
+                        Box(Modifier.testTag("screen").background(colors.background).size(360.dp, 200.dp)) {
+                            MutantScreen(on) { MutantCard(Modifier.size(200.dp, 120.dp), key = "k$on") {} }
+                        }
+                    }
+                }
+            }
+            mainClock.advanceTimeBy(1000)
+            on = true
+            assertTrue(inked(frame(), colors) > 100, "finished in the pick's frame")
+            reduce = false
+            repeat(8) { assertTrue(inked(frame(), colors) > 100, "still finished, ${it * 16} ms after motion is back") }
+        }
 
     @Test
     fun `under reduce motion the new screen stands finished at once`() {

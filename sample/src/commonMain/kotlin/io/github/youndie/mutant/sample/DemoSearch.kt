@@ -39,7 +39,6 @@ import io.github.youndie.mutant.components.MutantTableColumn
 import io.github.youndie.mutant.components.MutantTextButton
 import io.github.youndie.mutant.icons.MutantIcons
 import io.github.youndie.mutant.surface.MutantAppear
-import io.github.youndie.mutant.surface.MutantScreen
 import io.github.youndie.mutant.theme.MutantTheme
 
 @Composable
@@ -47,7 +46,7 @@ internal fun Search(
     s: SampleStrings,
     tapes: List<Cassette>,
     nav: DemoNav,
-    bar: @Composable BoxScope.() -> Unit,
+    stage: DemoStage,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val selected = remember { mutableStateListOf<Int>() }
@@ -81,8 +80,7 @@ internal fun Search(
                 it.value.title.contains(query.trim(), ignoreCase = true)
         }
     Box(Modifier.fillMaxSize()) {
-        // B-180: the screen tunes in as the navigation bar's pill starts for it; the bar stands outside, and moves.
-        MutantScreen(nav.tab) {
+        stage.Screen(this) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 TabBar(s.find, s, nav)
                 TabScroll {
@@ -155,7 +153,9 @@ internal fun Search(
                         listOf(
                             MutantTableColumn(s.columnRecord) { it.title },
                             MutantTableColumn(s.columnLength, 70.dp, MutantTableCellStyle.Osd) { it.length },
-                            MutantTableColumn(s.columnChannel, 60.dp, MutantTableCellStyle.OsdSecondary) { it.channel },
+                            MutantTableColumn(s.columnChannel, 60.dp, MutantTableCellStyle.OsdSecondary) {
+                                it.channel
+                            },
                         ),
                         Modifier.fillMaxWidth(),
                         selected = selected.map { rows.indexOf(tapes[it]) }.toSet(),
@@ -178,7 +178,6 @@ internal fun Search(
                 }
             }
         }
-        bar()
         MutantDialog(
             erasing,
             s.eraseQuestion,

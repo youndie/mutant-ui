@@ -27,7 +27,6 @@ import io.github.youndie.mutant.components.MutantLinearProgress
 import io.github.youndie.mutant.components.MutantListItem
 import io.github.youndie.mutant.components.MutantPullToRefresh
 import io.github.youndie.mutant.icons.MutantIcons
-import io.github.youndie.mutant.surface.MutantScreen
 import io.github.youndie.mutant.theme.MutantTheme
 import kotlinx.coroutines.delay
 
@@ -37,7 +36,7 @@ internal fun Queue(
     queue: SnapshotStateList<Cassette>,
     nav: DemoNav,
     tapes: List<Cassette>,
-    bar: @Composable BoxScope.() -> Unit,
+    stage: DemoStage,
 ) {
     var refreshing by remember { mutableStateOf(false) }
     var copied by remember { mutableFloatStateOf(.42f) }
@@ -57,8 +56,7 @@ internal fun Queue(
         }
     }
     Box(Modifier.fillMaxSize()) {
-        // B-180: the screen tunes in as the navigation bar's pill starts for it; the bar stands outside, and moves.
-        MutantScreen(nav.tab) {
+        stage.Screen(this) {
             Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                 TabBar(s.queue, s, nav, status = s.inLine(queue.size))
                 Spacer(Modifier.height(8.dp))
@@ -99,6 +97,5 @@ internal fun Queue(
                 }
             }
         }
-        bar()
     }
 }
