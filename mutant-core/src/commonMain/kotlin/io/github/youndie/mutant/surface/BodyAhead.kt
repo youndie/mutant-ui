@@ -144,6 +144,7 @@ internal class HeldInstance {
      * only when the frames leave it time). What the build made beside the instance goes to [taken] with it. A build for
      * another signature takes the place of one under way; [inTurn], it waits for that one to be taken (B-249): where each
      * takes longer than a tick, a body of a new size at every tick would otherwise keep its first to the end.
+     * What was built beside the instance goes through [renew] before the two are taken (B-251).
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun <X> buildOffFrame(
@@ -152,6 +153,7 @@ internal class HeldInstance {
         taken: (Built, X) -> Unit,
         on: CoroutineDispatcher = aheadDispatcher,
         inTurn: Boolean = false,
+        renew: suspend (Built, X) -> X = { _, x -> x },
         build: suspend () -> Pair<Built, X>,
     ) {
         // One whose surface left with it under way is never taken: it holds nothing up.
@@ -166,7 +168,9 @@ internal class HeldInstance {
                 // Done by now, it is taken in this frame; else when it is, and its arrival asks for the next.
                 val made = off.await()
                 if (pending != signature) return@launch
-                if (of(signature) { made.first } === made.first) taken(made.first, made.second)
+                val beside = renew(made.first, made.second)
+                if (pending != signature) return@launch
+                if (of(signature) { made.first } === made.first) taken(made.first, beside)
                 arrivals++
             }
     }
@@ -237,6 +241,9 @@ internal class FrameAhead {
         }
         return last.takeIf { orEarlier && lastFor === g && lastAt <= t && lastAt >= notBefore }
     }
+
+    /** A new instance is given a later frame before it is taken (B-251): the one it replaces builds no more of its own. */
+    var gives = false
 
     /** The time of the frame [take] last handed over (B-220). */
     val takenAt: Double get() = lastAt
@@ -401,8 +408,8 @@ internal object BodyPool {
  * frame — sliding home, pouring a new fill, boiling — asked the generator for the same tick's frame each time; between
  * two ticks the frame is the same, and is taken from here.
  *
- * It also knows the time the body last drew ([drawn]), whoever built that frame, so that a body never draws an earlier
- * one while its clock runs on (B-220).
+ * It also knows the time the body last drew ([drawn]), whoever built that frame and of whichever instance, so that a body
+ * never draws an earlier one while its clock runs on (B-220), nor as another instance takes the place of its last (B-251).
  */
 internal class FrameMemo {
     private var instance: Instance? = null
@@ -413,23 +420,15 @@ internal class FrameMemo {
     private var paths = false
     private var frame: BodyFrame? = null
 
-    private var drawnFor: Instance? = null
     private var drawnTime = Double.NEGATIVE_INFINITY
 
-    /** The body drew [g]'s frame of time [t]. */
-    fun drawn(
-        g: Instance,
-        t: Double,
-    ) {
-        drawnFor = g
+    /** The body drew its frame of time [t]. */
+    fun drawn(t: Double) {
         drawnTime = t
     }
 
-    /** The time [g] was last drawn at; before all time if it was not, or if the clock was since set back past it. */
-    fun drawnAt(
-        g: Instance,
-        now: Double,
-    ): Double = if (drawnFor === g && drawnTime <= now) drawnTime else Double.NEGATIVE_INFINITY
+    /** The time the body was last drawn at; before all time if it was not, or if the clock was since set back past it. */
+    fun drawnAt(now: Double): Double = if (drawnTime <= now) drawnTime else Double.NEGATIVE_INFINITY
 
     /** The frame built in the frame for [g] at [t], at whatever heat, if it is the last one built. */
     fun builtAt(
@@ -485,3 +484,6 @@ internal suspend inline fun inSteps(step: (Int) -> Boolean) {
 /** B-161: a build's columns between two looks at the time, and the time it holds the thread before letting it go, ms. */
 internal const val COLUMNS_A_STEP = 8
 internal const val BUILD_STEP_MS = 4
+
+/** B-251: how many times a new instance that came late is given a later frame before it is taken. */
+internal const val LATER_FRAMES = 2
