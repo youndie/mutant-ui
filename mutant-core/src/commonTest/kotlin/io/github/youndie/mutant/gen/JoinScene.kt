@@ -2,6 +2,7 @@ package io.github.youndie.mutant.gen
 
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -262,21 +263,41 @@ internal class Outline(
         loops: List<DoubleArray>,
         x: Double,
         y: Double,
-    ): Boolean {
-        var inside = false
+    ): Boolean = row(loops, y).has(x)
+
+    /** What [loops], filled even-odd, have along the line at [y]: one of these answers for every x of a scan (B-258). */
+    fun row(
+        loops: List<DoubleArray>,
+        y: Double,
+    ): Row {
+        val at = ArrayList<Double>()
         for (p in loops) {
             var q = p.size - 2
             for (i in p.indices step 2) {
-                if ((p[i + 1] > y) != (p[q + 1] > y) &&
-                    x < p[i] + (y - p[i + 1]) * (p[q] - p[i]) / (p[q + 1] - p[i + 1])
-                ) {
-                    inside = !inside
-                }
+                if ((p[i + 1] > y) != (p[q + 1] > y)) at += crossing(p, i, q, y)
                 q = i
             }
         }
-        return inside
+        return Row(at.toDoubleArray())
     }
+
+    class Row(
+        private val crossings: DoubleArray,
+    ) {
+        fun has(x: Double): Boolean {
+            var inside = false
+            for (c in crossings) if (x < c) inside = !inside
+            return inside
+        }
+    }
+
+    /** Where the edge of [p] between its points at [i] and [q] is at [y]. */
+    private fun crossing(
+        p: DoubleArray,
+        i: Int,
+        q: Int,
+        y: Double,
+    ) = p[i] + (y - p[i + 1]) * (p[q] - p[i]) / (p[q + 1] - p[i + 1])
 
     private fun mask(
         x0: Double,
@@ -285,33 +306,29 @@ internal class Outline(
         ny: Int,
     ): BooleanArray {
         val out = BooleanArray(nx * ny)
-        val row = BooleanArray(nx)
         for (loops in fills) {
-            for (j in 0 until ny) {
-                val y = y0 + j * CELL
-                row.fill(false)
-                var any = false
-                for (p in loops) {
-                    var q = p.size - 2
-                    for (i in p.indices step 2) {
-                        if ((p[i + 1] > y) != (p[q + 1] > y)) {
-                            // The crossing turns every cell to its right.
-                            val x = p[i] + (y - p[i + 1]) * (p[q] - p[i]) / (p[q + 1] - p[i + 1])
-                            val at = max(0, ceil((x - x0) / CELL).toInt())
-                            if (at < nx) {
-                                row[at] = !row[at]
-                                any = true
-                            }
-                        }
-                        q = i
+            // Each edge is asked for the rows it is in alone, not each row for every edge.
+            val turns = Array(ny) { ArrayList<Int>(4) }
+            for (p in loops) {
+                var q = p.size - 2
+                for (i in p.indices step 2) {
+                    val a = p[i + 1]
+                    val b = p[q + 1]
+                    val from = max(0, ((min(a, b) - y0) / CELL).toInt() - 1)
+                    val to = min(ny - 1, ((max(a, b) - y0) / CELL).toInt() + 1)
+                    for (j in from..to) {
+                        val y = y0 + j * CELL
+                        if ((a > y) == (b > y)) continue
+                        // The crossing turns every cell to its right.
+                        val at = max(0, ceil((crossing(p, i, q, y) - x0) / CELL).toInt())
+                        if (at < nx) turns[j] += at
                     }
+                    q = i
                 }
-                if (!any) continue
-                var inside = false
-                for (i in 0 until nx) {
-                    if (row[i]) inside = !inside
-                    if (inside) out[j * nx + i] = true
-                }
+            }
+            for ((j, row) in turns.withIndex()) {
+                row.sort()
+                for (n in row.indices step 2) out.fill(true, j * nx + row[n], j * nx + (row.getOrNull(n + 1) ?: nx))
             }
         }
         return out
@@ -322,6 +339,8 @@ internal class Outline(
         other: Outline,
         reach: Double,
     ): List<Pair<Double, Double>> {
+        // No segment that begins further off than this comes within [reach].
+        val far = min(12.0, reach + other.longest)
         val out = ArrayList<Pair<Double, Double>>()
         var hintL = 0
         var hintI = 0
@@ -329,39 +348,66 @@ internal class Outline(
             for (i in p.indices step 2) {
                 val x = p[i]
                 val y = p[i + 1]
-                var found = false
                 // The next point is near where the last one was found, so look there first.
                 val h = other.lines.getOrNull(hintL)
-                if (h != null) {
-                    for (d in -8..12) {
-                        val s = hintI + 2 * d
-                        if (s >= 0 && s + 3 < h.size && toSegment(h, s, x, y) <= reach) {
-                            hintI = s
-                            found = true
-                            break
-                        }
+                var found = false
+                var d = -8
+                while (!found && h != null && d <= 12) {
+                    val s = hintI + 2 * d++
+                    if (s >= 0 && s + 3 < h.size && toSegment(h, s, x, y) <= reach) {
+                        hintI = s
+                        found = true
                     }
                 }
-                var l = 0
-                while (!found && l < other.lines.size) {
-                    val q = other.lines[l]
-                    var s = 0
-                    while (s + 3 < q.size) {
-                        if (abs(q[s] - x) < 12 && abs(q[s + 1] - y) < 12 && toSegment(q, s, x, y) <= reach) {
-                            hintL = l
-                            hintI = s
-                            found = true
-                            break
-                        }
-                        s += 2
+                if (!found) {
+                    val at = other.nearest(x, y, far, reach)
+                    if (at == null) {
+                        out += x to y
+                    } else {
+                        hintL = at.first
+                        hintI = at.second
                     }
-                    l++
                 }
-                if (!found) out += x to y
             }
         }
         return out
     }
+
+    /** A segment of [lines] within [reach] of (x, y) that begins no further than [far] from it. */
+    private fun nearest(
+        x: Double,
+        y: Double,
+        far: Double,
+        reach: Double,
+    ): Pair<Int, Int>? {
+        for (cx in cell(x - far)..cell(x + far)) {
+            for (cy in cell(y - far)..cell(y + far)) {
+                for (at in starts[cx to cy].orEmpty()) {
+                    val q = lines[at.first]
+                    val s = at.second
+                    if (abs(q[s] - x) < 12 && abs(q[s + 1] - y) < 12 && toSegment(q, s, x, y) <= reach) return at
+                }
+            }
+        }
+        return null
+    }
+
+    /** The segments of [lines], as a line's number and a point's place in it, by the cell they begin in; and the longest, dp. */
+    private val starts: Map<Pair<Int, Int>, List<Pair<Int, Int>>> by lazy {
+        val out = HashMap<Pair<Int, Int>, ArrayList<Pair<Int, Int>>>()
+        for ((l, q) in lines.withIndex()) {
+            for (s in 0..q.size - 4 step 2) out.getOrPut(cell(q[s]) to cell(q[s + 1])) { ArrayList() } += l to s
+        }
+        out
+    }
+
+    private val longest: Double by lazy {
+        lines.maxOfOrNull { q ->
+            (0..q.size - 4 step 2).maxOfOrNull { s -> hypot(q[s + 2] - q[s], q[s + 3] - q[s + 1]) } ?: 0.0
+        } ?: 0.0
+    }
+
+    private fun cell(v: Double) = floor(v / START).toInt()
 
     private fun toSegment(
         q: DoubleArray,
@@ -378,5 +424,8 @@ internal class Outline(
     companion object {
         const val CELL = .25
         const val MARGIN = 6.0
+
+        /** The side of a cell the segments are sorted into, dp. */
+        const val START = 2.0
     }
 }
