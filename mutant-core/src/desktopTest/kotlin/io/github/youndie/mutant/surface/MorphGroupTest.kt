@@ -747,7 +747,10 @@ class MorphGroupTest {
                 val both = @Composable {
                     Box(Modifier.fillMaxSize()) {
                         Lime("a", Modifier.absoluteOffset(30.dp, 40.dp))
-                        MutantAppear(tuned, Modifier.absoluteOffset(126.dp, 40.dp)) { Lime("b") }
+                        // In a box wider than the body, so that it does not bud from the other (B-237).
+                        MutantAppear(tuned, Modifier.absoluteOffset(126.dp, 40.dp).size(140.dp, 56.dp)) {
+                            Box { Lime("b") }
+                        }
                     }
                 }
                 if (grouped) MutantMorphGroup(content = both) else both()

@@ -198,7 +198,7 @@ private fun DrawScope.drawPour(
  * clipped by the outline and shifted by `slip` (fill, the stage's speckle, the edge mosaic, dead pixels, the
  * flow lines), the highlight inside its two clip rectangles (under the bottom edge, in the top-left corner),
  * the outline. Coordinates are the generator's scene coordinates; [speckleOrigin] is where the speckle's tile
- * grid starts, in the same coordinates.
+ * grid starts, in the same coordinates. A body that [moves] stands between pixels.
  */
 internal fun DrawScope.drawBody(
     g: Instance,
@@ -213,6 +213,7 @@ internal fun DrawScope.drawBody(
     skip: Set<BodyPart> = emptySet(),
     still: StillImage? = null,
     pastContour: Boolean = false,
+    moves: Boolean = false,
 ) {
     val el = g.slot
     val ox = el.ox.toFloat()
@@ -282,8 +283,21 @@ internal fun DrawScope.drawBody(
         clipPath(highlightClip) {
             // B-235: the highlight follows the joined line, and stays on its body's side of the seam.
             clipPathUnless(joined == null, paths.contour) {
-                drawPath(paths.highlight, look.highlight)
-                translate(1.5f, 1.5f) { drawPath(paths.highlight, look.fill) }
+                if (joined != null || moves) {
+                    // B-237: the fill over the highlight leaves a hair of it where a clip cuts both between pixels: so along
+                    // a seam and at the clips of a body on the move. The fill first and the highlight round it is the same
+                    // but for that.
+                    val inner =
+                        Path().apply {
+                            fillType = paths.highlight.fillType
+                            addPath(paths.highlight, Offset(1.5f, 1.5f))
+                        }
+                    drawPath(inner, look.fill)
+                    clipOut(inner) { drawPath(paths.highlight, look.highlight) }
+                } else {
+                    drawPath(paths.highlight, look.highlight)
+                    translate(1.5f, 1.5f) { drawPath(paths.highlight, look.fill) }
+                }
             }
         }
     }

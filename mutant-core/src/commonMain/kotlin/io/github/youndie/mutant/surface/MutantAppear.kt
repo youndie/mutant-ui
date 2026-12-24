@@ -7,6 +7,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -38,18 +39,38 @@ import io.github.youndie.mutant.theme.LocalMutantReduceMotion
  * cannot step out: only content kept here with [visible] false can. Content without a body shows nothing until the third
  * step. A lazy list's rows are better left out of it: each would tune in again whenever it scrolls into view.
  *
+ * **In a [MutantMorphGroup]** it buds instead (B-237), where the content is one body and another body of the group stands beside
+ * its place, within a neck's reach (1.6 of the group's spacing), or has the [MutantMorphKey] that [from] names, however far off:
+ * the body starts inside that neighbour, runs to its slot over 330 ms joined to it by a neck, and the neck tears or stays as any in
+ * the group does. Its slot is laid out from the first frame; its words come, and it takes presses and keys, once it is home. When
+ * [visible] becomes false it goes back into the neighbour the same way, and turned back half-way it goes on from where it is.
+ * Several from one neighbour set out 40 ms apart. The nearest neighbour is taken where [from] names none. A body with no neighbour
+ * to come out of, over one, or without slime (disabled, a clean success) tunes in as above, and so does content composed together
+ * with its neighbours, content of more than one body, or words that stand free. Taken straight out of the composition it goes in
+ * one frame, as anywhere: there is no content left to draw on its way.
+ *
  * The content stands in a box that passes its minimum size on, as [Box] with `propagateMinConstraints`.
  */
 @Composable
 public fun MutantAppear(
     visible: Boolean = true,
     modifier: Modifier = Modifier,
+    from: Any? = null,
     content: @Composable () -> Unit,
 ) {
     val clock = readMutantClock()
     val still = tuneStands(clock)
+    val group = LocalMutantMorphGroup.current
     val tune = remember { MutantTune(visible, clock.nowMs, play = true) }
-    tune.follow(visible, clock.nowMs, still)
+    // One that finds itself in another group stays as it is: only a tune that begins here is asked whether it buds.
+    val bud =
+        remember(group) {
+            group?.let { MutantBud().apply { if (tune.begins(clock.nowMs)) ask(clock.nowMs) } }
+        }
+    tune.bud = bud
+    bud?.named = from
+    // What stands beside it is asked for the moment; the composition is not to hear of what changes there.
+    Snapshot.withoutReadObservation { tune.follow(visible, clock.nowMs, still) }
     if (!tune.composed(clock, still)) return
     MutantTuned(tune, modifier, leaving = !visible, content = content)
 }
@@ -102,6 +123,8 @@ internal fun MutantTuned(
     // B-180: a host inside another registers its bodies with the outer one too, which draws them while it tunes.
     val outer = LocalMutantTuneBodies.current
     val bodies = remember(outer) { MutantTuneBodies(outer) }
+    bodies.bud = tune.bud
+    bodies.group = LocalMutantMorphGroup.current
     bodies.tuning = { tune.hides(clock, still) }
     val deaf =
         if (leaving && deafLeaving) {
@@ -119,13 +142,31 @@ internal fun MutantTuned(
     Box(
         modifier
             .then(deaf)
-            .onGloballyPositioned { bodies.host = it }
-            .mutantTuneDraw(tune, clock, still) { side -> drawTuneMosaics(bodies, side, colors) },
+            .then(tune.bud?.let { Modifier.untilHome(it, clock) } ?: Modifier)
+            .onGloballyPositioned {
+                bodies.host = it
+                bodies.placed(clock.nowMs)
+            }.mutantTuneDraw(tune, clock, still) { side -> drawTuneMosaics(bodies, side, colors) },
         propagateMinConstraints = true,
     ) {
         CompositionLocalProvider(LocalMutantTuneBodies provides bodies) { content() }
     }
 }
+
+/** A body on its way out of its neighbour takes no press and no key before it is home. */
+private fun Modifier.untilHome(
+    bud: MutantBud,
+    clock: MutantClock,
+): Modifier =
+    onPreviewKeyEvent { bud.travels(clock.nowMs) }
+        .pointerInput(bud, clock) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    if (bud.travels(clock.nowMs)) event.changes.forEach { it.consume() }
+                }
+            }
+        }
 
 /** Whether [this] shows something else than the finished body now; while it runs, its reader hears of every frame. */
 internal fun MutantTune.hides(
@@ -135,6 +176,19 @@ internal fun MutantTune.hides(
     val now = clock.nowMs
     if (running(now, still)) clock.frame
     return look(now, still) != MutantTuneLook.Whole
+}
+
+/** [MutantTuneBodies.hidden] for a composition, which hears of the bodies' coming alone and of no frame before it (B-237). */
+@Composable
+internal fun MutantTuneBodies.hidesNow(clock: MutantClock): Boolean {
+    val later =
+        remember(this, clock) {
+            derivedStateOf {
+                clock.frame
+                hidden
+            }
+        }
+    return Snapshot.withoutReadObservation { hidden }.also { if (it) later.value }
 }
 
 /**

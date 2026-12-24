@@ -207,8 +207,8 @@ internal enum class SpecId(
         listOf("MutantMorphGroup", "MutantMorphKey"),
         "Morph group",
         "Сросшиеся тела",
-        "Bodies that flow into each other where they come near, and one that becomes another.",
-        "Тела, которые срастаются, когда сближаются, и тело, которое становится другим.",
+        "Bodies that flow into each other where they come near, one that becomes another, and one that splits.",
+        "Тела, которые срастаются, когда сближаются, тело, которое становится другим, и тело, которое делится.",
     ),
     TopAppBar(
         SpecGroup.Navigation,

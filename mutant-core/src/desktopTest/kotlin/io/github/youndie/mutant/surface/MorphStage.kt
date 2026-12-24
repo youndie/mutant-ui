@@ -6,14 +6,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.MutantClock
 import io.github.youndie.mutant.clock.ProvideMutantClock
+import io.github.youndie.mutant.continuity.top
+import io.github.youndie.mutant.continuity.waitForBuilds
 import io.github.youndie.mutant.theme.MutantTheme
 import io.github.youndie.mutant.tokens.MutantBody
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.job
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
@@ -42,8 +49,10 @@ internal class MorphStage(
     var images = 0
         private set
     private var now = 0L
+    private var root: Job? = null
     private val scene =
         ImageComposeScene(WIDE, TALL, Density(1f)) {
+            root = rememberCoroutineScope().coroutineContext.job.top()
             CompositionLocalProvider(
                 LocalMutantFirstFrameWaits provides if (look.browser) false else null,
                 LocalMutantBodyOnGpu provides look.browser,
@@ -78,6 +87,12 @@ internal class MorphStage(
         return Shown(px)
     }
 
+    /** The next frame once all that was asked for off the frame is built, however busy the machine. */
+    fun settled(): Shown {
+        root?.waitForBuilds()
+        return frame()
+    }
+
     /** [n] frames, with real time between them for what is built off the frame; the last one's pixels. */
     fun frames(n: Int): Shown {
         repeat(n - 1) {
@@ -85,6 +100,16 @@ internal class MorphStage(
             Thread.sleep(REAL_MS)
         }
         return frame()
+    }
+
+    /** A press and its release at ([x], [y]) with nothing between them. */
+    fun click(
+        x: Int,
+        y: Int,
+    ) {
+        for (type in listOf(PointerEventType.Press, PointerEventType.Release)) {
+            scene.sendPointerEvent(type, Offset(x.toFloat(), y.toFloat()))
+        }
     }
 
     override fun close() = scene.close()

@@ -32,6 +32,8 @@ internal class NeckPlace(
     /** The way from the first to the second, of length 1. */
     private val ux: Double,
     private val uy: Double,
+    /** How far the two are out of each other: 0 where one's middle is in the other's, 1 from where their slots only touch. */
+    val out: Double,
 ) {
     /** The two halves of the strand at [life] in a group of radius [k], the first body's and the second's; null: none shows. */
     fun arms(
@@ -88,17 +90,25 @@ internal class NeckPlace(
             dx: Double,
             dy: Double,
         ): NeckPlace {
-            val ra = min(max(ar, ROUND), min(aw, ah) / 2)
-            val rb = min(max(br, ROUND), min(bw, bh) / 2)
+            val ra = roundOf(aw, ah, ar)
+            val rb = roundOf(bw, bh, br)
             val (px, qx) = nearest(ra, aw - ra, dx + rb, dx + bw - rb)
             val (py, qy) = nearest(ra, ah - ra, dy + rb, dy + bh - rb)
             val d = jsHypot(qx - px, qy - py)
             // One inside the other: they are one shape, and there is no way between them.
-            if (d < 1e-6) return NeckPlace(-ra - rb, px, py, qx - dx, qy - dy, 1.0, 0.0)
+            if (d < 1e-6) return NeckPlace(-ra - rb, px, py, qx - dx, qy - dy, 1.0, 0.0, 0.0)
             val ux = (qx - px) / d
             val uy = (qy - py) / d
-            return NeckPlace(d - ra - rb, px + ux * ra, py + uy * ra, qx - dx - ux * rb, qy - dy - uy * rb, ux, uy)
+            val out = min(1.0, d / (ra + rb))
+            return NeckPlace(d - ra - rb, px + ux * ra, py + uy * ra, qx - dx - ux * rb, qy - dy - uy * rb, ux, uy, out)
         }
+
+        /** How far in from the sides of a slot of [w] × [h] dp and corners [r] its strands start from. */
+        fun roundOf(
+            w: Double,
+            h: Double,
+            r: Double,
+        ): Double = min(max(r, ROUND), min(w, h) / 2)
 
         /** The two nearest points of [a0]…[a1] and [b0]…[b1]; where they overlap, the middle of that twice. */
         private fun nearest(

@@ -23,6 +23,9 @@ cut in the very group whose bodies are to flow.
   shape itself leaves the reach.
 - Since [B-225](B-225-a-body-whose-size-moves.md) a body whose own size changes runs too, but not one that is joined at that moment: it
   still changes in one frame, to keep its neck. With this item it runs as well.
+- Since [B-237](B-237-bodies-bud-and-return.md) `FieldMorph` has that grid and those layers (`joinRadius`, `MorphFrame.body`), and a body on
+  its way out of its neighbour joins with them. What is left is the pair's: a neck that is of the key and goes on through the
+  change of body, and a joined body's size that runs.
 - Rejected: letting the neck draw back over 240 ms as from a body that lost its slime: it is no cut, but two bodies that
   stand together before and after would part and catch in between.
 

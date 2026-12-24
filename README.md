@@ -27,7 +27,7 @@ reduce motion, the clean signal and the demo screens.
 | Navigation | `MutantTopAppBar`, `MutantTabs`, `MutantNavigationBar`, `MutantNavigationDrawer`, `MutantMenu`, `MutantDropdown` |
 | Communication | `MutantBadge`, `MutantLinearProgress`, `MutantCircularProgress`, `MutantCocoon` (loading), `MutantSnackbar`, `MutantTooltipBox`, `MutantEmptyState`, `MutantPullToRefresh` |
 | Overlays | `MutantDialog`, `MutantBottomSheet` |
-| Appearing | `MutantAppear` (its content tunes in through a 16 dp and an 8 dp mosaic, and steps out through the 8 dp one), `MutantScreen` (a content slot keyed by the screen: a new screen tunes in as the pill, the tabs' bar or the chip that chose it starts to move, and the old one goes in one frame) |
+| Appearing | `MutantAppear` (its content tunes in through a 16 dp and an 8 dp mosaic, and steps out through the 8 dp one; in a `MutantMorphGroup` it buds from a neighbour instead and returns into it), `MutantScreen` (a content slot keyed by the screen: a new screen tunes in as the pill, the tabs' bar or the chip that chose it starts to move, and the old one goes in one frame) |
 | Joining | `MutantMorphGroup` (the bodies in it flow into each other where they come within its spacing, hold on by a strand as they are drawn apart, and tear; the layout and the touch targets stay as they are), `MutantMorphKey` (a body that takes another's key in the group grows out of its shape) |
 | Screen effects | `Modifier.mutantTape()` (the tape noise), `MutantKeyframeLoss` (a band of the picture that breaks and drags every nine seconds), `Modifier.mutantPattern()`, `MutantIllustration`, `MutantIcon` |
 

@@ -10,8 +10,9 @@ import androidx.compose.ui.layout.LayoutCoordinates
 /**
  * Where a body stands against the screen (B-87): [SHOWN] when its box, [OFF_SCREEN_REACH] wider all round, meets every
  * box it is laid out in — each layout and layout modifier up to the window; [OFF_WINDOW] when it misses the window
- * itself; [OFF_BOX] when it misses only a box inside it, which may or may not clip it. [flips] counts the changes
- * [place] saw, and invalidates the body's drawing.
+ * itself; [OFF_BOX] when it misses only a box inside it and something clips it away. A box that clips nothing hides
+ * nothing: an `offset` lays its content out past itself (B-237). [flips] counts the changes [place] saw, and invalidates
+ * the body's drawing.
  */
 @androidx.compose.runtime.Stable
 internal class BodyView {
@@ -85,7 +86,7 @@ internal fun androidx.compose.ui.layout.LayoutCoordinates.standing(reach: Float)
     var b = Offset(size.width + reach, size.height + reach)
     var missed = false
     while (true) {
-        val p = c.parentCoordinates ?: return if (missed) OFF_BOX else SHOWN
+        val p = c.parentCoordinates ?: return if (missed && c.localBoundingBoxOf(this).isEmpty) OFF_BOX else SHOWN
         a = p.localPositionOf(c, a)
         b = p.localPositionOf(c, b)
         val w = p.size.width + reach

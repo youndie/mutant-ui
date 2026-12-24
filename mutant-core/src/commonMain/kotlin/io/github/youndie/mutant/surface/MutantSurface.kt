@@ -150,6 +150,7 @@ internal fun MutantSurface(
             onDispose { group.remove(member) }
         }
     }
+    member?.key = LocalMutantMorphKey.current
     // B-236: with a [MutantMorphKey] it goes on from the body that had the key before.
     val morphKey = LocalMutantMorphKey.current
     // B-225: and every body, from its own size of a moment ago.
@@ -247,6 +248,7 @@ internal fun MutantSurface(
     tuned.fill = bodyFill
     tuned.radius = p.radius
     tuned.seed = "$cassette/$key"
+    tuned.member = member
     if (tuneBodies != null) {
         androidx.compose.runtime.DisposableEffect(tuneBodies, tuned) {
             tuneBodies.add(tuned)
@@ -265,7 +267,8 @@ internal fun MutantSurface(
     val steps = io.github.youndie.mutant.theme.LocalMutantSteppedMotion.current
     turn.hold(
         tuneStill,
-        state != BodyState.Disabled && state != BodyState.Success && tuneBodies?.hidden != true,
+        state != BodyState.Disabled && state != BodyState.Success,
+        tuneBodies?.hidesNow(clock) == true,
         steps,
     )
     val pastContour = io.github.youndie.mutant.theme.LocalMutantMosaicPastContour.current
@@ -511,10 +514,24 @@ internal fun MutantSurface(
         member.rightToLeft = directionNow == androidx.compose.ui.unit.LayoutDirection.Rtl
         member.instant = instant
         member.group.steps = steps
+        member.slime = { state != BodyState.Disabled && state != BodyState.Success }
         member.joins = {
-            state != BodyState.Disabled && state != BodyState.Success && tuneBodies?.hidden != true &&
+            member.slime() && tuneBodies?.hidden != true &&
                 tune?.hides(clock, tuneStill) != true && !enableTune.hides(clock, tuneStill) && !sliding() &&
-                !turn.runs(clock)
+                (!turn.runs(clock) || turn.buds())
+        }
+        member.comes = { turn.comes }
+        member.shown = {
+            member.built()?.let { (g, cache, dead) ->
+                val frame = pick(g, cache).frame
+                val size = registry.surface?.takeIf { it.isAttached }?.size
+                val slot = size?.let { slotOf(densityNow, it.width.toFloat(), it.height.toFloat()) }?.first
+                if (slot != null && turn.buds()) {
+                    turn.budding(clock, g, frame, dead, slot).let { it.second to it.first.body }
+                } else {
+                    g to frame
+                }
+            }
         }
 
         member.pick = ::pick
@@ -544,7 +561,7 @@ internal fun MutantSurface(
         member.next = { at ->
             val b = member.built()
             val resting = b != null && pick(b.first, b.second).resting
-            if (b == null || !resting || (!b.second.settledFor(b.first) && waits)) {
+            if (b == null || !resting || turn.buds() || (!b.second.settledFor(b.first) && waits)) {
                 null
             } else {
                 member.frameAt(b.first, at) {
@@ -589,6 +606,7 @@ internal fun MutantSurface(
                     member.coords = it
                     member.group.moved(member)
                 }
+                tuneBodies?.placed(clock.nowMs)
                 // B-149: no instance yet, and a running clock: ask for the first build, started with the frame's others
                 // by the first body drawn in it. A standing clock's first build also makes its image (B-83): in its draw.
                 // B-156: a body the pool holds for this key is taken back in the draw instead, where its signature is
@@ -983,11 +1001,14 @@ internal fun MutantSurface(
                     to: Instance? = null,
                     pour: BodyPour? = null,
                     decor: BodyDecor = BodyDecor(),
+                    joined: BodyPaths? = null,
                 ): androidx.compose.ui.draw.DrawResult {
                     val m = moment ?: turn.moment(clock, null, null, null, slot, look)
                     val here = m.body.slot
                     val f = m.frame
-                    val paths = BodyPaths(f.contour.toPath(), f.highlight.toPath(), f.flowLines.toPath(evenOdd = false))
+                    val paths =
+                        joined
+                            ?: BodyPaths(f.contour.toPath(), f.highlight.toPath(), f.flowLines.toPath(evenOdd = false))
                     val poured =
                         if (to == null) {
                             m.under
@@ -1017,6 +1038,7 @@ internal fun MutantSurface(
                                     skipParts,
                                     null,
                                     pastContour,
+                                    moves = true,
                                 )
                             }
                         }
@@ -1088,6 +1110,8 @@ internal fun MutantSurface(
                             built to if (still) null else buildAheadInSteps(g, cache, dead, firstAt, null, grow = true)
                         }
                         if (turn.waits && turn.runs(clock)) return@drawWithCache drawTurn(slot, null)
+                        // B-237: one that is to come out of its neighbour is still in it.
+                        if (turn.buds()) return@drawWithCache onDrawBehind {}
                         standInProbe?.invoke()
                         // B-177: the stand-in draws the body's state, its heat and its stroke, as far as no instance is needed.
                         val standInHeat = heat ?: boil.at(clock.nowMs)
@@ -1169,6 +1193,7 @@ internal fun MutantSurface(
                     if (g !== drawnPlain[0]) turn.goOn(clock.nowMs)
                     if (!stretched) turn.fits()
                 }
+                member?.bud?.ready(clock.nowMs)
                 turn.start(clock, bodyFill, moves, boil.takeIf { heatMachine == null && heat == null })
                 // Compared through a plain reference: reading the state here would make this cache depend on its own write.
                 if (drawnPlain[0] !== g) {
@@ -1220,7 +1245,13 @@ internal fun MutantSurface(
                 val hotPaths = now0.hotPaths
                 var frame = now0.frame
                 member?.stirred
-                val beside = member?.group?.beside(member, g, frame).orEmpty()
+                // B-237: out of a neighbour or into it, it is joined as its picture is.
+                val bud = if (turn.buds()) turn.budding(clock, g, frame, dead, slot) else null
+                val beside =
+                    member
+                        ?.group
+                        ?.beside(member, bud?.second ?: g, bud?.first?.body ?: frame)
+                        .orEmpty()
                 val parts = beside.map { it.part }
                 joinedNow[0] = parts.isNotEmpty()
                 val joined =
@@ -1331,7 +1362,7 @@ internal fun MutantSurface(
                         } else {
                             gen.decorOf(moment.body, shownState, focused, k, t, colors)
                         }
-                    return@drawWithCache drawTurn(slot, moment, g, pour, decor)
+                    return@drawWithCache drawTurn(slot, moment, g, pour, decor, joined)
                 }
                 if (joined != null) {
                     // Drawn below, from [joined].
