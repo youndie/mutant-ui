@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -66,7 +65,6 @@ import kotlin.math.min
  *
  * The content stands in a box that passes its minimum size on, as [Box] with `propagateMinConstraints`.
  */
-@OptIn(MutantMorphTuning::class)
 @Composable
 public fun MutantMorphGroup(
     modifier: Modifier = Modifier,
@@ -75,9 +73,6 @@ public fun MutantMorphGroup(
 ) {
     val k = spacing.value.toDouble()
     val group = remember(k) { if (k > 0) MorphGroup(k) else null }
-    // Read outside of the condition: a group of the composition's own here would give every unkeyed body in it another seed.
-    val tear = LocalMutantMorphTear.current
-    group?.tear = tear
     Box(
         modifier
             .onGloballyPositioned { group?.coords = it }
@@ -95,16 +90,6 @@ public fun MutantMorphGroup(
     }
 }
 
-/** What the sample's stage tries the morph's numbers with (B-239): it goes once they are chosen. */
-@RequiresOptIn("A number of the morph being chosen by eye: it goes once it is chosen.")
-@Retention(AnnotationRetention.BINARY)
-@Target(AnnotationTarget.PROPERTY)
-public annotation class MutantMorphTuning
-
-/** At how many of its spacing a [MutantMorphGroup] tears two joined bodies (B-232), at least 1; it is asked as they move. */
-@MutantMorphTuning
-public val LocalMutantMorphTear: ProvidableCompositionLocal<Double> = staticCompositionLocalOf { NeckPlace.TEAR }
-
 /** The group a body joins its neighbours in: the nearest [MutantMorphGroup], and none inside another body. */
 internal val LocalMutantMorphGroup = staticCompositionLocalOf<MorphGroup?> { null }
 
@@ -112,12 +97,6 @@ internal val LocalMutantMorphGroup = staticCompositionLocalOf<MorphGroup?> { nul
 internal class MorphGroup(
     val k: Double,
 ) {
-    /** At how many of [k] a joined pair tears: under 1 it would catch and tear in turn. */
-    var tear = NeckPlace.TEAR
-        set(value) {
-            field = max(value, 1.0)
-        }
-
     private val members = LinkedHashSet<MorphMember>()
     val join = FieldJoin()
 
@@ -243,7 +222,7 @@ internal class MorphGroup(
         now: Double,
     ): MorphMember? {
         var best: MorphMember? = null
-        var least = if (named != null) Double.POSITIVE_INFINITY else tear * k
+        var least = if (named != null) Double.POSITIVE_INFINITY else NeckPlace.TEAR * k
         for (o in members) {
             if (o === member || (named != null && o.key != named)) continue
             if (o.since.isNaN() || o.since >= now || o.travels() || o.turns() || !o.joins()) continue
@@ -298,7 +277,7 @@ internal class MorphGroup(
                 neck.away = !(member.joins() && o.joins())
             }
             val atOnce = clock.holds > 0 || (had == null && (member.since == now || o.since == now))
-            val turned = !neck.away && neck.life.follow(neck.place.gap, k, now, atOnce, pace, tear)
+            val turned = !neck.away && neck.life.follow(neck.place.gap, k, now, atOnce, pace)
             if (at == member.near[o] && !turned) continue
             member.near[o] = at
             o.near[member] = at.back()
@@ -374,7 +353,7 @@ internal class MorphGroup(
                     m.necks.flatMap { (o, neck) ->
                         // A neck of a neighbour's own with a third body.
                         if (m !== member && o !== member) settle(neck, o.joins())
-                        neck.armOf(m, lifeOf(neck), k, tear)
+                        neck.armOf(m, lifeOf(neck), k)
                     },
                     all.map { o -> m.necks[o]?.let { lifeOf(it) } ?: 0.0 },
                     all.map { o -> m.necks[o]?.over === m },
@@ -393,7 +372,7 @@ internal class MorphGroup(
         neck.away = !both
         val clock = neck.first.clock
         if (both) {
-            neck.life.follow(neck.place.gap, k, clock.nowMs, clock.holds > 0, pace, tear)
+            neck.life.follow(neck.place.gap, k, clock.nowMs, clock.holds > 0, pace)
         } else {
             neck.life.tear(clock.nowMs, clock.holds > 0, pace)
         }
@@ -480,9 +459,8 @@ internal class Neck(
         of: MorphMember,
         life: Double,
         k: Double,
-        tear: Double,
     ): List<NeckArm> {
-        val arms = place.arms(life, k, tear) ?: return emptyList()
+        val arms = place.arms(life, k) ?: return emptyList()
         return listOf(if (of === first) arms.first else arms.second)
     }
 }

@@ -70,16 +70,14 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (23)
+## Open (21)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
 | [B-219](docs/backlog/B-219-the-baseline-on-every-platform.md) `[ ]` | The motion baseline on every platform | P0 | M | B-216, B-217, B-218 |
-| [B-151](docs/backlog/B-151-a-real-screen-under-a-finger.md) `[~]` | A real screen under a finger: tabs and scroll on the phone | P1 | L | - |
 | [B-223](docs/backlog/B-223-a-hot-and-a-pouring-body-by-the-shader.md) `[ ]` | A pressed, pouring, sliding or hovered body stays on the shader | P1 | L | B-219 |
 | [B-226](docs/backlog/B-226-a-screens-first-visit.md) `[ ]` | A screen composed for the first time holds the bar | P1 | M | B-219 |
 | [B-234](docs/backlog/B-234-the-joined-body-by-the-shader.md) `[ ]` | A joined body drawn by the shader | P1 | M | B-233 |
-| [B-239](docs/backlog/B-239-the-morph-in-the-sample.md) `[?]` | The morph in the sample, under a finger | P1 | S | B-233 |
 | [B-240](docs/backlog/B-240-the-morph-on-every-platform.md) `[ ]` | The morph holds the bar on every platform | P1 | M | B-216, B-234, B-236, B-237, B-239 |
 | [B-254](docs/backlog/B-254-the-warm-up-on-windows.md) `[ ]` | The warm-up of GPU programs, measured on Windows | P1 | S | B-227 |
 | [B-109](docs/backlog/B-109-bodies-as-vectors-in-the-browser.md) `[ ]` | Resting bodies as vectors in the browser | P2 | S | - |
@@ -98,7 +96,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 | [B-262](docs/backlog/B-262-a-small-root-moved-in-its-window.md) `[ ]` | A window's only body, moved by its offset, draws nothing | P3 | S | B-255 |
 
-## Closed (241)
+## Closed (243)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -252,6 +250,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-148](docs/backlog/B-148-the-sample-for-a-consumer.md) `[x]` - The sample for a consumer, light on a phone
 - [B-149](docs/backlog/B-149-a-body-in-its-first-frame.md) `[x]` - A body drawn in its first frame
 - [B-150](docs/backlog/B-150-the-date-picker-keeps-its-width.md) `[x]` - The date picker keeps its width
+- [B-151](docs/backlog/B-151-a-real-screen-under-a-finger.md) `[x]` - A real screen under a finger: tabs and scroll on the phone
 - [B-152](docs/backlog/B-152-the-browsers-own-sine.md) `[x]` - The generator's sines are the browser's own
 - [B-153](docs/backlog/B-153-a-first-picture-between-frames.md) `[x]` - In the browser, a body's first picture is built between frames, whole
 - [B-154](docs/backlog/B-154-the-loss-snapshots-the-band-only.md) `[x]` - The keyframe loss's snapshot draws only the bodies its band can show
@@ -366,6 +365,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-235](docs/backlog/B-235-two-looks-in-one-body.md) `[x]` - Two fills, two states, one body
 - [B-236](docs/backlog/B-236-one-body-becomes-another.md) `[x]` - One body becomes another
 - [B-237](docs/backlog/B-237-bodies-bud-and-return.md) `[x]` - A new body buds from its neighbour and returns into it
+- [B-239](docs/backlog/B-239-the-morph-in-the-sample.md) `[x]` - The morph in the sample, under a finger
 - [B-256](docs/backlog/B-256-a-body-keeps-its-necks-as-it-changes.md) `[x]` - A body keeps its necks as it becomes another
 
 <!-- END INDEX -->

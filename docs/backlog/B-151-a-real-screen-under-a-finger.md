@@ -1,7 +1,7 @@
 ---
 id: B-151
 title: "A real screen under a finger: tabs and scroll on the phone"
-status: wip
+status: done
 priority: P1
 size: L
 stage: stage-6-later
@@ -148,3 +148,18 @@ would have to adopt):
 Where it stands on the phone ([the run](../../logs/b-151/2026-11-22-round3-1.log), valid): tab switches longest p50 33,
 missed 0.9 %; every return to a tab within one lost frame; over the bar only each tab's first visit in a load (9 of 60,
 66–100 ms), which is Compose composing a whole screen at once.
+
+## Closed, 2026-12-24
+
+The owner left it to the loop to say what is still to do here. The protocol, the bench and the baseline are what this item was, and they are there;
+every change was an item of its own, and all of those are closed. No branch was left behind.
+
+By its own rule the screen is **not held**, and what is over the bar has another home:
+
+- a tab's first visit, 66–100 ms, is [B-226](B-226-a-screens-first-visit.md), which starts from the last run here;
+- the page's first keyframe loss, 3.5 s after the load, lost two to four frames in 3 of 60 swipes
+  ([B-163](B-163-the-loss-starts-within-a-frame.md)); the losses after it start within a frame. It has no item: [B-219](B-219-the-baseline-on-every-platform.md)
+  reads a loss on every host, and one is filed if it is still over the bar there.
+
+The phone was last measured by this protocol on 2026-11-22. What the kit has gained since, `MutantScreen` and the morph among it, is not in these
+numbers.

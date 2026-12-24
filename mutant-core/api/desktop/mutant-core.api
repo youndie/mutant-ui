@@ -284,14 +284,10 @@ public final class io/github/youndie/mutant/surface/MutantKeyframeLossKt {
 
 public final class io/github/youndie/mutant/surface/MutantMorphGroupKt {
 	public static final fun MutantMorphGroup-uFdPcIQ (Landroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
-	public static final fun getLocalMutantMorphTear ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class io/github/youndie/mutant/surface/MutantMorphKeyKt {
 	public static final fun MutantMorphKey (Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
-}
-
-public abstract interface annotation class io/github/youndie/mutant/surface/MutantMorphTuning : java/lang/annotation/Annotation {
 }
 
 public final class io/github/youndie/mutant/surface/MutantScreenKt {

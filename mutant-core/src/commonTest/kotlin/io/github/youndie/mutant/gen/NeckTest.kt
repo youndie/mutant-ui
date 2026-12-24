@@ -142,7 +142,6 @@ class NeckTest {
         assertNull(p.arms(0.0, k))
         val far = NeckPlace.of(120.0, 48.0, 14.0, 80.0, 32.0, 12.0, 120.0 + 60, 5.0)
         assertEquals(120 + NeckPlace.TEAR * k / 2, assertNotNull(far.arms(1.0, k)).first.x1, 1e-9)
-        assertEquals(120 + 1.0 * k, assertNotNull(far.arms(1.0, k, tear = 2.0)).first.x1, 1e-9)
     }
 
     @Test
