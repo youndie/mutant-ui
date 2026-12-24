@@ -81,7 +81,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-234](docs/backlog/B-234-the-joined-body-by-the-shader.md) `[ ]` | A joined body drawn by the shader | P1 | M | B-233 |
 | [B-239](docs/backlog/B-239-the-morph-in-the-sample.md) `[?]` | The morph in the sample, under a finger | P1 | S | B-233 |
 | [B-240](docs/backlog/B-240-the-morph-on-every-platform.md) `[ ]` | The morph holds the bar on every platform | P1 | M | B-216, B-234, B-236, B-237, B-239 |
-| [B-246](docs/backlog/B-246-the-venom-takes-hold-over-frames.md) `[ ]` | The venom takes hold and lets go over frames, not in one | P1 | M | B-228 |
+| [B-246](docs/backlog/B-246-the-venom-takes-hold-over-frames.md) `[~]` | The venom takes hold and lets go over frames, not in one | P1 | M | B-228 |
 | [B-247](docs/backlog/B-247-the-menu-tunes-in.md) `[ ]` | The menu tunes in and out as every other body does | P1 | S | B-228 |
 | [B-249](docs/backlog/B-249-a-body-drawn-at-the-size-it-was-built-at.md) `[ ]` | In the browser a changing body is never drawn at another tick's size | P1 | S | B-228 |
 | [B-250](docs/backlog/B-250-the-keyframe-loss-heals-without-a-gap.md) `[ ]` | The keyframe loss heals without a frame of empty rows | P1 | S | B-228 |

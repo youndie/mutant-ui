@@ -1,7 +1,7 @@
 ---
 id: B-246
 title: "The venom takes hold and lets go over frames, not in one"
-status: open
+status: wip
 priority: P1
 size: M
 stage: stage-7-smooth
