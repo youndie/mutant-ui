@@ -34,8 +34,8 @@ import kotlin.math.ceil
 /**
  * Lets the slime bodies in [content] flow into each other (B-233): two that come near grow a neck between them and are one
  * body with one outline while they stay near; drawn apart they are two again. How near is [spacing], the radius they blend
- * over: a neck stands from a gap of about nine tenths of it between two flat sides, closer at rounded corners. A row to be
- * one piece keeps its gaps under half of [spacing], and one of separate bodies over it.
+ * over: side by side, a neck stands from a gap of 10 to 15 dp at the default and of 18 to 24 dp at 32 dp, by how the two
+ * edges happen to lie. A row to be one piece keeps its gaps under half of [spacing], and one of separate bodies over it.
  *
  * Only the picture changes. The layout, the touch targets, the order of focus and what a reader hears are what they would
  * be without the group, a neck takes no room and no press, and it stays out of the clean zone around words and icons.
@@ -270,9 +270,6 @@ internal class MorphMember(
         }
     }
 
-    /** The frame it last drew from, of [g]: what it still shows while it stands off the screen. */
-    fun lastPicked(g: Instance): BodyPick? = picked?.takeIf { pickedFor?.first() === g }
-
     private var picked: BodyPick? = null
     private var pickedFor: List<Any?>? = null
 
@@ -352,11 +349,7 @@ internal class MorphMember(
                     val p = measurable.measure(Constraints.fixed(c.maxWidth + 2 * r, c.maxHeight + 2 * r))
                     layout(c.maxWidth, c.maxHeight) { p.place(-r, -r) }
                 }.onGloballyPositioned {
-                    // Laid out after the body itself, whose neighbours were first found without knowing its clip.
-                    if (around !== it) {
-                        around = it
-                        group.moved(this@MorphMember)
-                    }
+                    around = it
                 },
         )
     }

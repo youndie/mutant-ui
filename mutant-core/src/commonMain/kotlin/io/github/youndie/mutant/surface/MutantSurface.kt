@@ -143,8 +143,6 @@ internal fun MutantSurface(
         androidx.compose.runtime.DisposableEffect(member, group) {
             member.group = group
             group.add(member)
-            // Another spacing is another group, and nothing moves for it.
-            group.moved(member)
             onDispose { group.remove(member) }
         }
     }
@@ -491,10 +489,7 @@ internal fun MutantSurface(
                 tune?.hides(clock, tuneStill) != true && !enableTune.hides(clock, tuneStill) && !sliding()
         }
 
-        // Off the screen it draws its last picture or none (B-87), and its neighbour joins the frame of it.
-        fun last(g: Instance): BodyPick? =
-            member.lastPicked(g)?.takeIf { registry.surface?.takeIf { s -> s.isAttached }?.standing(reach) != SHOWN }
-        member.pick = { g, cache -> last(g) ?: pick(g, cache) }
+        member.pick = ::pick
         member.built = {
             // A body arriving is heard of, and one the browser still builds is not waited for: it joins when it is there.
             keep.held.arrivals
@@ -518,12 +513,9 @@ internal fun MutantSurface(
         }
         member.next = { at ->
             val b = member.built()
-            val last = b?.let { last(it.first) }
-            val resting = b != null && (last ?: pick(b.first, b.second)).resting
+            val resting = b != null && pick(b.first, b.second).resting
             if (b == null || !resting || (!b.second.settledFor(b.first) && waits)) {
                 null
-            } else if (last != null) {
-                kotlinx.coroutines.CompletableDeferred(last.frame)
             } else {
                 member.frameAt(b.first, at) {
                     val paths = !onGpu || member.pathsAhead

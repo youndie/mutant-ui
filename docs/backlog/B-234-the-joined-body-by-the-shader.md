@@ -22,6 +22,8 @@ are two reads and one smooth minimum: moving a body then changes a uniform and b
   [B-224](B-224-the-shader-on-ios-and-android.md) brings the shader there.
 - Channels become numbers only through `c5`, `c6`, `c8` (B-167).
 
+- From [B-233](B-233-mutant-morph-group.md): in the browser a body in reach of another is drawn by paths until this is built, whether a
+  neck stands or not; each body draws its own side, over its neighbour's by `k / 4 + 2` dp.
 - Read first: what the neck's pixels cost the GPU, five texels for one, in Chrome on the Mac and on the Pixel 6a. B-230 did
   not. If it misses the bar, the browser joins by paths.
 - The small holes between drips, which the paths drop and the shader draws, are to be the same in both. In a group they are

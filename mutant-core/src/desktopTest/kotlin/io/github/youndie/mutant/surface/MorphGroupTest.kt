@@ -446,17 +446,39 @@ class MorphGroupTest {
         }
     }
 
+    /** Two bodies of two fills, a wide neck between them, moved between two ticks: from images or from paths. */
     @Test
     fun `the image of a joined body is what its paths draw`() {
-        fun ticks(asImage: Boolean): List<Shown> =
-            MorphStage(MutantClock(), MorphLook(asImage = asImage)) { Pair(move = Modifier.offset(6.dp)) }.use {
-                stage ->
+        fun ticks(
+            asImage: Boolean,
+            spacing: Dp,
+        ): List<Shown> {
+            var gap by mutableIntStateOf(6)
+            return MorphStage(MutantClock(), MorphLook(asImage = asImage)) {
+                MutantMorphGroup(spacing = spacing) {
+                    Box(Modifier.fillMaxSize()) {
+                        Lime("a", Modifier.absoluteOffset(30.dp, 60.dp))
+                        MutantSurface(
+                            MutantBody.Btn,
+                            "b",
+                            Modifier.absoluteOffset { IntOffset(120 + gap, 60) }.size(90.dp, 56.dp),
+                            fill = MutantTheme.colors.magenta,
+                        ) {}
+                    }
+                }
+            }.use { stage ->
                 stage.frames(50)
-                List(8) { stage.frames(8) }
+                val rest = List(8) { stage.frames(8) }
+                gap = 9
+                rest + List(4) { stage.frames(1) }
             }
-        val paths = ticks(false)
-        for ((i, shown) in ticks(true).withIndex()) {
-            assertTrue(shown.differs(paths[i], over = 16) <= 12, "tick $i: ${shown.differs(paths[i], over = 16)} px")
+        }
+        for (spacing in listOf(16.dp, 64.dp)) {
+            val paths = ticks(false, spacing)
+            for ((i, shown) in ticks(true, spacing).withIndex()) {
+                val off = shown.differs(paths[i], over = 16)
+                assertTrue(off <= 12, "$spacing, picture $i: $off px")
+            }
         }
     }
 
@@ -531,26 +553,37 @@ class MorphGroupTest {
         for (i in 0 until 10) assertEquals(0, grouped[i].differs(alone[i]), "frame $i of its tune-in")
         assertEquals(1, grouped[10].pieces(), "home")
         assertEquals(0, grouped[11].differs(alone[11]), "gone")
-        var slide by mutableStateOf(SlideRequest(0, 0.0))
-        MorphStage(MutantClock()) {
-            MutantMorphGroup {
-                Box(Modifier.fillMaxSize()) {
-                    Lime("a", Modifier.absoluteOffset(30.dp, 40.dp))
-                    MutantSurface(
-                        MutantBody.Btn,
-                        "b",
-                        Modifier.absoluteOffset(126.dp, 40.dp).size(90.dp, 56.dp),
-                        fill = MutantTheme.colors.primary,
-                        slide = slide,
-                    ) {}
+    }
+
+    @Test
+    fun `a body sliding in its own slot stands by itself until it is home`() {
+        fun slides(grouped: Boolean): List<Shown> {
+            var slide by mutableStateOf(SlideRequest(0, 0.0))
+            return MorphStage(MutantClock()) {
+                val both = @Composable {
+                    Box(Modifier.fillMaxSize()) {
+                        Lime("a", Modifier.absoluteOffset(30.dp, 40.dp))
+                        MutantSurface(
+                            MutantBody.Btn,
+                            "b",
+                            Modifier.absoluteOffset(126.dp, 40.dp).size(90.dp, 56.dp),
+                            fill = MutantTheme.colors.primary,
+                            slide = slide,
+                        ) {}
+                    }
                 }
+                if (grouped) MutantMorphGroup(content = both) else both()
+            }.use { stage ->
+                stage.frames(40)
+                slide = SlideRequest(1, 80.0)
+                List(15) { stage.frames(1) } + stage.frames(40)
             }
-        }.use { stage ->
-            assertEquals(1, stage.frames(40).pieces())
-            slide = SlideRequest(1, 80.0)
-            assertEquals(2, stage.frames(3).pieces(), "on its way")
-            assertEquals(1, stage.frames(40).pieces(), "home")
         }
+        val grouped = slides(true)
+        val alone = slides(false)
+        // The slide takes 330 ms, twenty frames.
+        for (i in 0 until 15) assertEquals(0, grouped[i].differs(alone[i], over = 24), "frame $i on its way")
+        assertEquals(1, grouped.last().pieces(), "home")
     }
 
     /** A list of rows in a group: a scroll's frame finds every row's neighbours anew, and is to cost next to nothing. */

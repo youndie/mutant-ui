@@ -23,6 +23,8 @@ smooth opacity, so a joined body needs a rule for where one look ends.
     other but does not press it.
 - **Who does not join**: a disabled body («нет сигнала» has no slime) and one losing its signal: they tear first. An error
   joins with its own outline kept on its own part, and the red stays still (`flash.red`). A clean Success body does not.
+- From [B-233](B-233-mutant-morph-group.md): each body draws its own side and goes on `k / 4 + 2` dp over its neighbour's, so today two
+  fills meet where the later body's end lies, and each keeps its own outline's width, highlight and shadow.
 - Rejected: mixing the two colours over the neck: a gradient, and in a lime and magenta pair a brown that is in no token.
 
 - AC:

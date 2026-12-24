@@ -51,7 +51,8 @@ screen calls it yet; that is [B-233](B-233-mutant-morph-group.md). A body that m
   quantising the joined one turned whole 4 dp blocks over at once.
 - **The edge noise stays in the neck.** Faded out, a neck started 16.5 dp wide instead of 7.1.
 - **The outline goes 2.5 dp of distance past the line between the bodies**, so the two ends meet although each body marches
-  its own grid. A drop that is all a neighbour's is left to the neighbour.
+  its own grid. A drop that is all a neighbour's is left to the neighbour. (Changed the same day by
+  [B-233](B-233-mutant-morph-group.md): the halves overlap by `k / 4 + 2` dp.)
 
 **The criteria** (`logs/b-231/2026-12-24-joined.log`; 16 pairs, 8 sides, both radii, 51 456 steps of 0.25 dp)
 
