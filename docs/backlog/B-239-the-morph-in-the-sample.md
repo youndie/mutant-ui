@@ -20,6 +20,10 @@ The look of a join is the owner's to judge and no test can: it needs a page wher
   after it.
 - Demo content keeps to the brief: no brand, no system's own icons.
 
+- From [B-232](B-232-the-life-of-a-neck.md), the numbers to judge, all in `gen/Neck.kt`: the tear at 1.6 of the spacing; a strand of radius
+  0.2 of the spacing at a gap of one, 0.1 as it snaps; 200 ms to catch, 240 to tear, 0.7 of that drawing back and the rest one
+  spring out. No drop is left to fall.
+
 - AC: the owner opens it on the Mac, the iPhone and the Pixel and says which numbers stay; they are written into B-232 and
   B-233 with the date.
 - Anchors: `sample/src/commonMain/kotlin/io/github/youndie/mutant/sample/ComponentsPage.kt`,

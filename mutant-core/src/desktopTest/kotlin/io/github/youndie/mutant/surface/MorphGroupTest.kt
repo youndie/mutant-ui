@@ -453,8 +453,9 @@ class MorphGroupTest {
         fun ticks(
             asImage: Boolean,
             spacing: Dp,
+            from: Int,
         ): List<Shown> {
-            var gap by mutableIntStateOf(6)
+            var gap by mutableIntStateOf(from)
             return MorphStage(MutantClock(), MorphLook(asImage = asImage)) {
                 MutantMorphGroup(spacing = spacing) {
                     Box(Modifier.fillMaxSize()) {
@@ -470,13 +471,14 @@ class MorphGroupTest {
             }.use { stage ->
                 stage.frames(50)
                 val rest = List(8) { stage.frames(8) }
-                gap = 9
+                gap += 3
                 rest + List(4) { stage.frames(1) }
             }
         }
-        for (spacing in listOf(16.dp, 64.dp)) {
-            val paths = ticks(false, spacing)
-            for ((i, shown) in ticks(true, spacing).withIndex()) {
+        // The last by a strand alone, whose half goes further out than a body's own image.
+        for ((spacing, from) in listOf(16.dp to 6, 64.dp to 6, 64.dp to 58)) {
+            val paths = ticks(false, spacing, from)
+            for ((i, shown) in ticks(true, spacing, from).withIndex()) {
                 val off = shown.differs(paths[i], over = 16)
                 assertTrue(off <= 12, "$spacing, picture $i: $off px")
             }
@@ -609,6 +611,11 @@ class MorphGroupTest {
             assertEquals(listOf(2, 2), caught.take(2), "a catch starts from nothing")
             assertEquals(1, caught[12], "200 ms on")
             assertEquals(1, caught.zipWithNext().count { (a, b) -> a != b }, "once: $caught")
+            // From out of each other's reach in one frame it is no other.
+            assertEquals(2, moved(90, 10, MorphLook(browser))[1].pieces(), "it came from far")
+            // On every frame of its way out of the bodies, not on their ticks.
+            val ways = moved(20, 15, MorphLook(browser)).subList(1, 10).zipWithNext { a, b -> b.differs(a) }
+            assertTrue(ways.all { it > 0 }, "a frame that stood: $ways")
             val torn = moved(14, 26, MorphLook(browser)).map { it.pieces() }
             assertEquals(1, torn[0], "a tear starts from the strand")
             assertEquals(2, torn[8], "it has snapped")
@@ -623,9 +630,12 @@ class MorphGroupTest {
             stage.frames(30)
             gap = 90
             val first = stage.frame()
+
             // The strand's half still stands off the first body, whose slot ends at 120.
-            val tail = (124..132).count { x -> (40..96).any { y -> first[x, y] != first[2, 2] } }
-            assertTrue(tail >= 8, "$tail columns of the strand")
+            fun Shown.tail() = (124..132).count { x -> (40..96).any { y -> this[x, y] != this[2, 2] } }
+            assertTrue(first.tail() >= 8, "${first.tail()} columns of the strand")
+            gap = 96
+            assertTrue(stage.frame().tail() >= 8, "and as the finger goes on")
             val done = stage.frames(20)
             assertEquals(0, (127..200).count { x -> (40..96).any { y -> done[x, y] != done[2, 2] } }, "drawn back")
             val draws = stage.draws

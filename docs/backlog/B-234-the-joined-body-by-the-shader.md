@@ -24,6 +24,8 @@ are two reads and one smooth minimum: moving a body then changes a uniform and b
 
 - From [B-233](B-233-mutant-morph-group.md): in the browser a body in reach of another is drawn by paths until this is built, whether a
   neck stands or not; each body draws its own side, over its neighbour's by `k / 4 + 2` dp.
+- From [B-232](B-232-the-life-of-a-neck.md): the strands are two capsules a pair, each with its two radii, blended over 4 dp after
+  the drips with no noise, and a pair's share of the radius, 0…1, is a uniform too. A strand melts the mosaic where it runs.
 - Read first: what the neck's pixels cost the GPU, five texels for one, in Chrome on the Mac and on the Pixel 6a. B-230 did
   not. If it misses the bar, the browser joins by paths.
 - The small holes between drips, which the paths drop and the shader draws, are to be the same in both. In a group they are

@@ -210,7 +210,9 @@ internal fun DrawScope.drawBody(
     val bb = Rect(ox - 12, oy - 15, ox + w + 12, oy + h + over + 30)
     if (BodyPart.Shadow !in skip) look.shadow?.let { translate(4f, 4f) { drawPath(paths.contour, it) } }
     decor.errorOutline?.let {
-        translate(2.5f, 0f) { drawPath(paths.outline, it, style = Stroke(width = look.baseOutline)) }
+        // B-232: a joined body's lines end against each other at sharp turns, which a mitre would draw out into spikes.
+        val turns = if (paths.joined) StrokeJoin.Round else StrokeJoin.Miter
+        translate(2.5f, 0f) { drawPath(paths.outline, it, style = Stroke(width = look.baseOutline, join = turns)) }
     }
     translate(look.slip, look.slip) {
         clipPathUnless(BodyPart.ContourClip in skip, paths.contour) {

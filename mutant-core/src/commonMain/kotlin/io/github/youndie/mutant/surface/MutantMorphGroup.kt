@@ -125,7 +125,8 @@ internal class MorphGroup(
      * between their slots: a pair whose clock stands, or one of which was laid out in this very frame, is what it is at once.
      */
     fun moved(member: MorphMember) {
-        val now = member.clock.nowMs
+        val clock = member.clock
+        val now = clock.nowMs
         if (member.since.isNaN()) member.since = now
         for (o in members) {
             if (o === member) continue
@@ -138,7 +139,7 @@ internal class MorphGroup(
             }
             val neck = had ?: Neck(member, NeckLife(false)).also { it.between(member, o) }
             neck.place = if (neck.first === member) member.placeOf(o, at) else o.placeOf(member, at.back())
-            val atOnce = member.stands || (had == null && (member.since == now || o.since == now))
+            val atOnce = clock.holds > 0 || (had == null && (member.since == now || o.since == now))
             val turned = neck.life.follow(neck.place.gap, k, now, atOnce, pace)
             if (at == member.near[o] && !turned) continue
             member.near[o] = at
@@ -165,7 +166,7 @@ internal class MorphGroup(
     private fun lifeOf(neck: Neck): Double {
         val clock = neck.first.clock
         // The pause ends what moves, as it does every transition (D7).
-        if (neck.first.instant || clock.paused) neck.life.land()
+        if (neck.first.instant || clock.paused || clock.frozen) neck.life.land()
         if (neck.life.runs(clock.nowMs, pace)) clock.frame
         return neck.life.at(clock.nowMs, pace)
     }
@@ -189,9 +190,9 @@ internal class MorphGroup(
             }
             if (neck.away) {
                 neck.away = false
-                neck.life.again(member.clock.nowMs, member.stands)
+                neck.life.again(member.clock.nowMs, member.clock.holds > 0)
             }
-            if (o.built() == null || (lifeOf(neck) == 0.0 && !member.reaches(o, at))) continue
+            if (o.built() == null) continue
             all += o
             places += at
         }
@@ -227,20 +228,17 @@ internal class MorphGroup(
         }
 
     /**
-     * [member] and the bodies it may join at the next tick, [at], if they stay where they are; null if one of them, or a neck,
-     * is not at rest.
+     * [member] and the bodies it may join at the next tick, [at], if they stay where they are; null if one of them is not at
+     * rest.
      */
     fun besideAt(
         member: MorphMember,
         at: Double,
-    ): List<BesideNext>? {
-        val now = member.clock.nowMs
-        if (member.necks.values.any { it.life.runs(now, pace) }) return null
-        return standing(member).map { s ->
+    ): List<BesideNext>? =
+        standing(member).map { s ->
             val g = s.of.built()?.first ?: return null
             BesideNext(g, s.of.next(at) ?: return null) { s.part(it, member.density) }
         }
-    }
 
     /** How far past its slot, dp, a body can be felt by another: what [FieldJoin] looks over. */
     val reach: Double get() = 1.25 * k + 10
@@ -359,9 +357,6 @@ internal class MorphMember(
     /** The theme's reduce motion. */
     var instant = false
 
-    /** Whether nothing moves in time now: what changes is changed at once. */
-    val stands: Boolean get() = instant || clock.frozen || clock.paused || clock.holds > 0
-
     /** The clock when the body was first laid out. */
     var since = Double.NaN
 
@@ -461,7 +456,7 @@ internal class MorphMember(
     }
 
     /** Whether [o], at [at] from this body, is near enough to be felt. */
-    fun reaches(
+    private fun reaches(
         o: MorphMember,
         at: BesideAt,
     ): Boolean {
