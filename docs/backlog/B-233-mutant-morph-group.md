@@ -1,7 +1,7 @@
 ---
 id: B-233
 title: "MutantMorphGroup: the bodies inside flow into each other"
-status: open
+status: wip
 priority: P1
 size: L
 stage: stage-8-morph
