@@ -99,7 +99,7 @@ internal class Eye(
                 largest { i ->
                     a[i] != b[i] && off(a[i], b[i]) > SEEN &&
                         turned.none { off(a[i], it.first) <= SEEN && off(b[i], it.second) <= SEEN } &&
-                        ways.none { moved(a, b, i, it) } &&
+                        ways.none { came(a, b, i, it) } &&
                         fallen.none { it.contains(IntOffset(i % WIDE, i / WIDE)) }
                 }
             if (l.side <= reach || l.side < 3) return l
@@ -118,45 +118,43 @@ internal class Eye(
         }
     }
 
-    /**
-     * Whether [i] is of what moved by [way]: what [b] has there came by it, and what [a] had there went by it. The first alone
-     * holds along the edges of a body that is gone at once, where the page lies near.
-     */
-    private fun moved(
+    /** Whether what [b] has at [i] came there by [way]. */
+    private fun came(
         a: IntArray,
         b: IntArray,
         i: Int,
         way: Pair<Int, Int>,
     ): Boolean {
-        val x = i % WIDE
-        val y = i / WIDE
-        val (dx, dy) = way
-        if (x - dx !in 0 until WIDE || x + dx !in 0 until WIDE || y - dy !in 0 until tall ||
-            y + dy !in 0 until tall
-        ) {
-            return false
-        }
-        val by = dy * WIDE + dx
-        return off(a[i - by], b[i]) <= SEEN && off(a[i], b[i + by]) <= SEEN
+        val x = i % WIDE - way.first
+        val y = i / WIDE - way.second
+        return x in 0 until WIDE && y in 0 until tall && off(a[y * WIDE + x], b[i]) <= SEEN
     }
 
-    /** The way within [reach] by which most of [l] came whole, or null: what moved further, or turned, has none. */
+    /**
+     * The way within [reach] by which most of [l] came whole, or null: what moved further, or turned, has none. Nor has a flat
+     * colour, the page where a body is gone at once: it lies on every side, and tells no way.
+     */
     private fun wayOf(
         a: IntArray,
         b: IntArray,
         l: Leap,
         reach: Int,
     ): Pair<Int, Int>? {
-        val least = (l.side * l.side * WHOLE).toInt()
-        var best = least - 1
+        val area = l.side * l.side
+        val count = HashMap<Int, Int>()
+        for (y in l.y - l.side + 1..l.y) {
+            for (x in l.x - l.side + 1..l.x) count.merge(b[y * WIDE + x], 1, Int::plus)
+        }
+        if (count.values.max() > area * FLAT) return null
+        var best = (area * WHOLE).toInt() - 1
         var way: Pair<Int, Int>? = null
         for (dy in -reach..reach) {
             for (dx in -reach..reach) {
                 val by = dx to dy
                 var same = 0
-                var left = l.side * l.side
+                var left = area
                 for (y in l.y - l.side + 1..l.y) {
-                    for (x in l.x - l.side + 1..l.x) if (moved(a, b, y * WIDE + x, by)) same++
+                    for (x in l.x - l.side + 1..l.x) if (came(a, b, y * WIDE + x, by)) same++
                     left -= l.side
                     if (same + left <= best) break
                 }
@@ -287,6 +285,9 @@ internal class Eye(
 
         /** The share of a square that moves by one way: the rest is words over it and blocks' edges between two pixels. */
         const val WHOLE = .5
+
+        /** The most of a pattern that is of one colour. */
+        const val FLAT = .8
 
         /** At most this many patterns move their own way in one frame, and this many drops fall. */
         const val WAYS = 4

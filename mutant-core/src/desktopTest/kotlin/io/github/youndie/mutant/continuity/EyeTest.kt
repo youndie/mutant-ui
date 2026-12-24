@@ -45,6 +45,9 @@ class EyeTest {
         assertTrue(leap(mosaic(60), mosaic(60 + REACH)) <= REACH)
         assertTrue(leap(mosaic(60), mosaic(60 - REACH)) <= REACH)
         assertTrue(leap(mosaic(60), mosaic(60 + 3 * REACH)) > REACH)
+        // Going under the side of a list, too.
+        val clipped = { left: Int -> mosaic(left).mapIndexed { i, c -> if (i % WIDE < 90) c else PAGE }.toIntArray() }
+        assertTrue(leap(clipped(60), clipped(60 + REACH)) <= REACH)
     }
 
     @Test

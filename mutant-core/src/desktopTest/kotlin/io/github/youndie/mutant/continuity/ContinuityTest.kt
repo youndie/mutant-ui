@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
  * each frame to the rules. What may change in one frame is a [Cut], with the answer, decision or item it comes from.
  *
  * The movements are dealt out to classes, which Gradle runs side by side. Every body's shape is its key's and the cassette's;
- * `-Pcontinuity.cassettes=1,2,3` films with other cassettes, other shapes, instead of the default one: about 30 minutes for 24
+ * `-Pcontinuity.cassettes=1,2,3` films with other cassettes, other shapes, instead of the default one: about 25 minutes for 24
  * (B-253).
  */
 abstract class Continuity(
