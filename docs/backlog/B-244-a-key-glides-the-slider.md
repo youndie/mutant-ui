@@ -1,7 +1,7 @@
 ---
 id: B-244
 title: "A key moves the slider on the slide curve"
-status: open
+status: wip
 priority: P1
 size: S
 stage: stage-7-smooth
