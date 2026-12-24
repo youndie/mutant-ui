@@ -1,5 +1,7 @@
 package io.github.youndie.mutant.continuity
 
+import androidx.compose.runtime.key
+import io.github.youndie.mutant.theme.DEFAULT_CASSETTE
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -10,7 +12,9 @@ import kotlin.test.assertTrue
  * ways bodies are drawn, at 60 and 120 Hz, through a long frame, and turned back at frames along its way; [watch] holds
  * each frame to the rules. What may change in one frame is a [Cut], with the answer, decision or item it comes from.
  *
- * The movements are dealt out to classes, which Gradle runs side by side.
+ * The movements are dealt out to classes, which Gradle runs side by side. Every body's shape is its key's and the cassette's;
+ * `-Pcontinuity.cassettes=1,2,3` films with other cassettes, other shapes, instead of the default one: about 30 minutes for 24
+ * (B-253).
  */
 abstract class Continuity(
     private val part: Int,
@@ -20,7 +24,7 @@ abstract class Continuity(
         val wrong = ArrayList<String>()
         for ((i, m) in movements.withIndex()) {
             if (i % 4 != part) continue
-            for (take in takesOf(m)) {
+            for (take in cassettes.flatMap { c -> takesOf(m).map { it.copy(cassette = c) } }) {
                 val seen = watch(m, take)
                 if (seen.wrong.isNotEmpty()) wrong += "${m.name}, $take:\n    " + seen.wrong.joinToString("\n    ")
             }
@@ -28,6 +32,8 @@ abstract class Continuity(
         assertTrue(wrong.isEmpty(), wrong.joinToString("\n", prefix = "\n"))
     }
 }
+
+private val cassettes = System.getProperty("continuity.cassettes")?.split(",") ?: listOf(DEFAULT_CASSETTE)
 
 /**
  * At both rates, through a long frame, and turned at every fourth frame. The browser's way is a shader, which costs a
@@ -49,6 +55,30 @@ class Continuity2Test : Continuity(1)
 class Continuity3Test : Continuity(2)
 
 class Continuity4Test : Continuity(3)
+
+/**
+ * No body of a movement takes its shape from its place in the composition: put somewhere else, each gives the same frames. One
+ * that did would pass or fail by a change that moves nothing (B-253).
+ */
+class ContinuityPlaceTest {
+    @Test
+    fun everyBodyHasAKeyOfItsOwn() {
+        val moved = ArrayList<String>()
+        for (m in movements) {
+            val here = ArrayList<IntArray>()
+            film(m, PLACED) { here += it.px }
+            var i = 0
+            val there = m.at { on -> key("elsewhere") { m.content(on) } }
+            film(there, PLACED) { if (!it.px.contentEquals(here[i++])) moved += "${m.name} at ${it.ms.toInt()} ms" }
+        }
+        assertTrue(moved.isEmpty(), moved.joinToString("\n", prefix = "\n"))
+    }
+
+    private companion object {
+        /** By paths, long enough for the tooltip to come and for the last of the hands to press. */
+        val PLACED = Take(30, false, turnAt = 17)
+    }
+}
 
 /** The list of movements is whole: every component and every gesture is in it. */
 class ContinuityCoverageTest {

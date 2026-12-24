@@ -138,6 +138,8 @@ val desktopContinuityTest =
         classpath = files(desktopTests.output.allOutputs, desktopTests.runtimeDependencyFiles)
         useJUnitPlatform()
         filter.includeTestsMatching(continuityTests)
+        // B-253: other shapes of every body than the default ones.
+        providers.gradleProperty("continuity.cassettes").orNull?.let { systemProperty("continuity.cassettes", it) }
         maxParallelForks = 4
     }
 tasks.named("check") { dependsOn(desktopContinuityTest) }
