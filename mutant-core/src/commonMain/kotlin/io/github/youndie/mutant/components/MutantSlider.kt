@@ -100,10 +100,12 @@ import kotlin.math.roundToInt
  * and End go to the ends. Disabled, the handle loses its signal and the fill and the words grey. Right to left the
  * slider mirrors: its start, the range's first value, at the right.
  *
- * What the handle does by itself glides (B-182, the designer's answer 4): a press away from it, the settle at release
- * and a [value] the app sets take it 330 ms on the slide curve, boiling as when it is dragged, on every frame or in the
- * kit's four steps under `steppedMotion`; a drag moves with the pointer 1:1 while the way to it closes. A key lands in
- * one frame and kicks the handle's heat to 0.8. Under reduce motion every move lands at once.
+ * What the handle does by itself glides (B-182, the designer's answer 4): a press away from it, the settle at release,
+ * a key (B-244) and a [value] the app sets take it 330 ms on the slide curve, boiling as when it is dragged, on every
+ * frame or in the kit's four steps under `steppedMotion`; a drag moves with the pointer 1:1 while the way to it closes.
+ * A key held down leaves the handle a little behind its value, and it closes up once the key is let go. A key at the end
+ * of the range moves nothing and kicks the handle's heat to 0.8; under `steppedMotion` every key does, and lands in one
+ * frame. Under reduce motion every move lands at once.
  *
  * Its width is the one given; with none (a scrolling row), the page's 300 dp. A range of one value or a reversed one
  * draws the handle at the start and takes no input.
@@ -197,7 +199,8 @@ internal fun SliderBody(
     var held by remember { mutableStateOf<Float?>(null) }
     val holding by remember { derivedStateOf { held != null } }
     val fractionNow by rememberUpdatedState(fraction)
-    // B-182: it glides to where it is going, unless a key sent it there (one frame) or the clock stands.
+    // B-182: it glides to where it is going, unless a key sent it there under `steppedMotion` (one frame) or the clock
+    // stands.
     var keyed by remember { mutableStateOf(false) }
     val glide = remember { SliderGlide() }
     val still = reduce || clock.frozen || clock.paused || clock.holds > 0
@@ -299,9 +302,17 @@ internal fun SliderBody(
                         Key.MoveHome, Key.MoveEnd -> 0
                         else -> return@onKeyEvent false
                     }
-                // A key's move lands in its frame, and the handle takes a heat impulse (B-182).
-                keyed = true
-                heat.impulse(clock.nowMs, SLIDER_KEY_IMPULSE)
+                val end =
+                    when (it.key) {
+                        Key.MoveHome -> 0f
+                        Key.MoveEnd -> 1f
+                        else -> if (by > 0) 1f else 0f
+                    }
+                // A key glides the handle as its other moves do (B-244). At rest at the end it was sent to there is nothing
+                // to glide, and the handle takes a heat impulse for an answer; under `steppedMotion` every key gives one
+                // and lands in its frame (answer 4).
+                if (steps) keyed = true
+                if (steps || (fraction == end && !runs())) heat.impulse(clock.nowMs, SLIDER_KEY_IMPULSE)
                 when (it.key) {
                     Key.MoveHome -> onMove(0f)
                     Key.MoveEnd -> onMove(1f)
@@ -491,8 +502,9 @@ private fun sliderPlace(
  * a way back to it that closes in 330 ms on the slide curve, `(1 − p)²` of it left, as the switch's thumb slides home
  * (`slid`), on every frame or in the hot tick's steps under `steppedMotion` (D22). The pointer's moves while held do not
  * start one: the handle moves with the pointer 1:1, the way left closing over it. A handle taken by itself ([grab])
- * stops where the pointer took it, and a press away from it glides to the pointer. A key's move, and any move while the
- * clock stands (reduce motion, a fixture, a dialog's hold), lands at once (D24).
+ * stops where the pointer took it, and a press away from it glides to the pointer. A key held down starts one at each of its
+ * repeats, from where the last has brought the handle (B-244). A key's move under `steppedMotion` lands at once, and so
+ * does any move while the clock stands (reduce motion, a fixture, a dialog's hold; D24).
  */
 @Stable
 private class SliderGlide {
@@ -573,7 +585,7 @@ private class SliderGlide {
 /** A way shorter than this, of the travel, is no glide: a handle taken where it stands (B-182). */
 private const val SLIDER_GLIDE_LEAST = 1e-4f
 
-/** The heat a key's step gives the handle (the designer's answer 4, B-182). */
+/** The heat a key gives the handle where it does not glide (the designer's answer 4, B-182, B-244). */
 private const val SLIDER_KEY_IMPULSE = .8
 
 /** Where a line stands in the box a layout gave it: centred in it, or against its end. */
