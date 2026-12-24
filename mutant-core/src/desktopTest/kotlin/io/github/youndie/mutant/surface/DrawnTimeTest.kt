@@ -55,7 +55,7 @@ class DrawnTimeTest {
         val drawn: List<Drawn>,
     ) {
         lateinit var scope: CoroutineScope
-        var focused by mutableStateOf(false)
+        var wide by mutableStateOf(false)
 
         /** [ms] of clock in whole frames, real time between them for the builds ahead. */
         fun run(ms: Int) =
@@ -96,8 +96,7 @@ class DrawnTimeTest {
                                     "card/b220",
                                     Modifier.padding(30.dp).size(160.dp, 60.dp),
                                     interactionSource = stage.source,
-                                    focused = stage.focused,
-                                ) {}
+                                ) { Box(Modifier.mutantCleanZone().size(if (stage.wide) 90.dp else 40.dp, 20.dp)) }
                                 Spacer(Modifier.height(2_000.dp))
                             }
                         }
@@ -174,9 +173,9 @@ class DrawnTimeTest {
     }
 
     @Test
-    fun `a body that has just cooled is given focus and never steps back`() {
+    fun `a body that has just cooled is built anew and never steps back`() {
         // Cooled, it goes on with its last hot frame, which may be of a later time than the resting tick: so does the
-        // instance the focus brings (B-251). The focus comes at every frame about the end of the heat.
+        // instance its wider words bring (B-251). They come at every frame about the end of the heat.
         for (browser in listOf(true, false)) {
             val all =
                 drawn(browser) {
@@ -186,11 +185,11 @@ class DrawnTimeTest {
                         run(32)
                         emit(PressInteraction.Release(p))
                         run(MutantMotion.BOIL_OVER_OUT_MS.toInt() - 48 + 16 * (n % 8))
-                        focused = !focused
+                        wide = !wide
                         run(400 + 16 * n)
                     }
                 }
-            assertOnlyForward(all, "focus as it cools, browser $browser")
+            assertOnlyForward(all, "wider words as it cools, browser $browser")
         }
     }
 

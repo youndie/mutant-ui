@@ -77,6 +77,8 @@ internal class Shot(
     val back: List<String>,
     /** The bodies drawn from a frame that was built in this one. */
     val built: List<String> = emptyList(),
+    /** How far behind the clock the frame of the body furthest behind is, ms. */
+    val behind: Double = 0.0,
 )
 
 /** Films [m] and hands each frame to [see], the one before the movement starts first. */
@@ -161,7 +163,7 @@ internal fun film(
             val px = frame(dt)
             val moved = minOf(dt, MOST_MS)
             kit += moved
-            see(Shot(px, kit, moved, back.toList(), built.toList()))
+            see(Shot(px, kit, moved, back.toList(), built.toList(), clock.nowMs - (drawnAt.values.minOrNull() ?: 0.0)))
         }
         check(m.hand == null || hand.used) { "${m.name}: the hand pressed nothing" }
     } finally {

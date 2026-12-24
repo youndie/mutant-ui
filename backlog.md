@@ -85,7 +85,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
 | [B-238](docs/backlog/B-238-components-that-morph.md) `[ ]` | The kit's own components take the morph | P2 | L | B-235, B-236, B-237 |
-| [B-251](docs/backlog/B-251-a-new-instance-does-not-step-back.md) `[~]` | In the browser a body's next instance does not step back a tick | P2 | S | B-228 |
 | [B-253](docs/backlog/B-253-the-gate-passes-by-its-seeds.md) `[ ]` | The continuity gate does not pass or fail by a body's seed | P2 | S | B-228 |
 | [B-257](docs/backlog/B-257-a-moving-size-under-the-pause.md) `[ ]` | Under reduce motion a moving size does not redraw the body anew | P2 | S | B-225 |
 | [B-260](docs/backlog/B-260-the-desktop-suite-fits-its-heap.md) `[ ]` | The desktop suite keeps nothing from one test to the next | P2 | M | - |
@@ -93,10 +92,11 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-263](docs/backlog/B-263-a-neighbour-the-layout-moves.md) `[ ]` | A neighbour the layout moves goes to its place in one frame | P2 | M | B-256 |
 | [B-264](docs/backlog/B-264-a-scene-closed-in-the-gate-threw.md) `[ ]` | Closing a filmed scene threw once from inside Compose | P2 | S | - |
 | [B-265](docs/backlog/B-265-the-tongues-word-comes-in.md) `[ ]` | The tongue's word comes in over frames when refreshing starts | P2 | S | B-248 |
+| [B-266](docs/backlog/B-266-the-browser-keeps-no-earlier-instance.md) `[ ]` | In the browser a body takes back an instance it had before | P2 | S | B-251 |
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 | [B-262](docs/backlog/B-262-a-small-root-moved-in-its-window.md) `[ ]` | A window's only body, moved by its offset, draws nothing | P3 | S | B-255 |
 
-## Closed (244)
+## Closed (245)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -352,6 +352,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-248](docs/backlog/B-248-refreshing-again-under-the-pill.md) `[x]` - Refreshing again while the pill stands grows the tongue out of it
 - [B-249](docs/backlog/B-249-a-body-drawn-at-the-size-it-was-built-at.md) `[x]` - In the browser a changing body is never drawn at another tick's size
 - [B-250](docs/backlog/B-250-the-keyframe-loss-heals-without-a-gap.md) `[x]` - The keyframe loss heals without a frame of empty rows
+- [B-251](docs/backlog/B-251-a-new-instance-does-not-step-back.md) `[x]` - In the browser a body's next instance does not step back a tick
 - [B-252](docs/backlog/B-252-safari-on-an-iphone-draws-eighteen-frames-a-second.md) `[x]` - Safari on an iPhone holds the display's pace
 - [B-255](docs/backlog/B-255-moved-by-offset-a-body-stands-still.md) `[x]` - A body moved far by an offset goes on living
 - [B-258](docs/backlog/B-258-a-test-too-slow-for-the-runner.md) `[x]` - The outline tests finish well inside the runner's limit

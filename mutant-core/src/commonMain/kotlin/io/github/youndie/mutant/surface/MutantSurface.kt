@@ -1064,9 +1064,9 @@ internal fun MutantSurface(
                             keep.ahead.gives = true
                             val later = maxOf(clock.restTimeMs(), drawnAt)
                             val (g, cache, dead) = built
-                            its =
-                                scope.async(aheadOn) { buildAheadInSteps(g, cache, dead, later, null, grow = true) }.await() to
-                                later
+                            val next =
+                                scope.async(aheadOn) { buildAheadInSteps(g, cache, dead, later, null, grow = true) }
+                            its = next.await() to later
                         }
                         return its
                     } finally {
