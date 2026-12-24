@@ -1,0 +1,15 @@
+host: MacBook Air M1, macOS 27.0.1; JVM openjdk version "25.0.4.1" 2026-08-18; B-231, on 39f67a02; desktop test runtime, 2026-12-24
+source: logs/b-231/ScratchSurveyTest.kt.txt (a scratch test, not kept in the suite; it reads commonTest's JoinScene)
+
+k = 16.0, 16 pairs from 8 sides, 40 to -10 dp by 0.25: 25728 steps
+  a line moved by more than 1 dp in 249 of them, more than 1.75 in 8, at most 2.0
+  from the shape's edge to its ink: median 0.00, p99 0.39, most 0.88 dp of 4288
+  the neck stands at a gap of 14.0 dp at the median, 2.75 wide, at most 4.75
+k = 24.0, 16 pairs from 8 sides, 40 to -10 dp by 0.25: 25728 steps
+  a line moved by more than 1 dp in 446 of them, more than 1.75 in 17, at most 2.5
+  from the shape's edge to its ink: median 0.00, p99 0.40, most 0.93 dp of 4288
+  the neck stands at a gap of 18.0 dp at the median, 4.0 wide, at most 8.25
+2 in a row, moving, k = 16: 0.33 ms a frame, best 0.33, 128 bytes
+5 in a row, moving, k = 16: 1.13 ms a frame, best 1.07, 272 bytes
+a 120 x 48 body's own frame, joinRadius 0.0: best 0.28 ms
+a 120 x 48 body's own frame, joinRadius 16.0: best 0.44 ms

@@ -706,11 +706,13 @@ The owner, 2026-12-23: animations are to be smooth everywhere, with nothing jump
 
 ### D26. Joined bodies keep their own grids
 
-Decided by [B-230](../backlog/B-230-two-bodies-as-one-field.md)'s spike, 2026-12-23, for the surfaces that grow together and part ([B-231](../backlog/B-231-the-joined-field.md) onwards). Not built yet.
+Decided by [B-230](../backlog/B-230-two-bodies-as-one-field.md)'s spike, 2026-12-23, for the surfaces that grow together and part. The generator's part is built ([B-231](../backlog/B-231-the-joined-field.md), 2026-12-24); no surface uses it yet.
 
 - **The join is a smooth minimum at the nodes of each body's own grid.** The other body's field is read between its nodes. Out of reach a body is its own to the bit; each draws its side of the line where the two distances are equal. Rejected: one shared grid for the pair, which moves both outlines (226 levels) the moment a group forms.
+- **The neck joins the bodies without their drips**, and each body's drips run over it with their own 4 dp blend, so a drip that reaches the body below pulls no neck. A mosaic melts under the neck; the edge noise stays in it. Rejected: joining the whole fields, which welds a column of bodies at every drip.
+- **A smooth minimum is steep just before it touches**: its tip crosses the last δ of a gap in √(k·δ/2), 1.4 dp for a quarter dp at k = 16. The geometry alone cannot hold a line to 1 dp a step there; [B-232](../backlog/B-232-the-life-of-a-neck.md) spreads it over time.
 - **A body that can have a neighbour has a grid wider by 1.25 k − 5 dp**, built ahead. Rejected: carrying the field on past its edge by the rounded box, off by up to 22.9 dp.
-- **Desktop, Android and iOS join by paths.** On the M1 a moving pair takes 0.38 ms a frame and five in a row 1.21, with no allocation. On phones it is not measured; [B-240](../backlog/B-240-the-morph-on-every-platform.md) reads it, and a red host goes to the shader or to the hot tick.
+- **Desktop, Android and iOS join by paths.** On the M1 a moving pair takes 0.33 ms a frame and five in a row 1.13, with no array made. On phones it is not measured; [B-240](../backlog/B-240-the-morph-on-every-platform.md) reads it, and a red host goes to the shader or to the hot tick.
 - **The browser joins in the body's shader** ([B-234](../backlog/B-234-the-joined-body-by-the-shader.md)), where a move is uniforms only: the picture is within 0.1 % of the paths'. Its GPU cost is not measured. Paths come first ([B-233](../backlog/B-233-mutant-morph-group.md)) and stay if the shader misses the bar.
 
 ### D27. What smooth means: two bars, a matrix and a list of gestures

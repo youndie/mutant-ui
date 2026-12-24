@@ -30,5 +30,7 @@ ends spring back.
     further than its curve allows (B-228's third rule)
   - held at any gap from 0.8 to 1.8 of the spacing for 10 s, a pair changes state at most once
   - the finger reversing at every 16 ms of a tear shows no jump
+- From [B-231](B-231-the-joined-field.md): before the neck stands, and as a gap in it shuts, the joined line itself moves by
+  up to 2.5 dp for a quarter dp of the gap. The catch and the tear are to cover that too, or the first criterion fails.
 - Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/gen/Transitions.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/BodyMoves.kt`

@@ -70,7 +70,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (31)
+## Open (30)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -79,7 +79,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-223](docs/backlog/B-223-a-hot-and-a-pouring-body-by-the-shader.md) `[ ]` | A pressed, pouring, sliding or hovered body stays on the shader | P1 | L | B-219 |
 | [B-225](docs/backlog/B-225-a-body-whose-size-moves.md) `[ ]` | A body whose size changes on every frame keeps its shape | P1 | M | B-236 |
 | [B-226](docs/backlog/B-226-a-screens-first-visit.md) `[ ]` | A screen composed for the first time holds the bar | P1 | M | B-219 |
-| [B-231](docs/backlog/B-231-the-joined-field.md) `[ ]` | The generator joins fields | P1 | M | B-230 |
 | [B-232](docs/backlog/B-232-the-life-of-a-neck.md) `[ ]` | A neck catches, holds, tears and draws back | P1 | M | B-233 |
 | [B-233](docs/backlog/B-233-mutant-morph-group.md) `[ ]` | MutantMorphGroup: the bodies inside flow into each other | P1 | L | B-231 |
 | [B-234](docs/backlog/B-234-the-joined-body-by-the-shader.md) `[ ]` | A joined body drawn by the shader | P1 | M | B-233 |
@@ -106,7 +105,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-253](docs/backlog/B-253-the-gate-passes-by-its-seeds.md) `[ ]` | The continuity gate does not pass or fail by a body's seed | P2 | S | B-228 |
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 
-## Closed (223)
+## Closed (224)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -357,5 +356,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 **Bodies in a group join, part, bud and become one another on every host within the same bar**
 
 - [B-230](docs/backlog/B-230-two-bodies-as-one-field.md) `[x]` - Two bodies as one field: how surfaces join and part, a spike
+- [B-231](docs/backlog/B-231-the-joined-field.md) `[x]` - The generator joins fields
 
 <!-- END INDEX -->

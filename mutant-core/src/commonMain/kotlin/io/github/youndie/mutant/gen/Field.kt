@@ -24,6 +24,8 @@ internal class DistanceField(
      * engine's cells keep their positions to the bit.
      */
     val pad: Int = 0,
+    /** B-231: what the field is made of, for a body that joins its neighbours ([FieldCache.joinRadius]). */
+    val layers: FieldLayers? = null,
 ) {
     /**
      * Whether the body reaches the grid's edge (a value inside it on the border): its contour is then cut there, and a
@@ -36,6 +38,22 @@ internal class DistanceField(
         hit
     }
 }
+
+/**
+ * B-231: a field taken apart, on its own grid: the body without its drips and the edge noise laid over both. `drips over
+ * (body), + noise` is the field again, so the drips can run over a body a neighbour has moved. None of it has the mosaic:
+ * a neighbour's pull is worked out without it, or a neck would grow round its blocks.
+ */
+internal class FieldLayers(
+    /** The field itself before its mosaic. */
+    val whole: FloatArray,
+    /** The body's distance with the edge noise and the tremble, no drip in it. */
+    val body: FloatArray,
+    /** The edge noise and the tremble alone, as they are added to a drip's distance. */
+    val noise: FloatArray,
+    /** How much of a neighbour's pull a node takes: 1 on the body, 0 in the middle of a web between two drips. */
+    val give: FloatArray,
+)
 
 /**
  * The static layers of one instance's field on one grid — edge noise, the lower body, the warped
@@ -64,12 +82,22 @@ internal class FieldCache {
     var pad: Int = 0
 
     /**
+     * B-231: the blend radius, in dp, this body joins its neighbours with; 0, the default, for one that never does. Its
+     * grid then reaches as far as a neighbour can be felt and its field keeps its [FieldLayers]. Set before the frame is
+     * built, on the frame's thread: another radius is another grid, with static layers of its own to build.
+     */
+    var joinRadius: Double = 0.0
+
+    /** The cells [g]'s grid is padded by: [pad], and at least what [joinRadius] needs (research D26). */
+    fun padFor(g: Instance): Int = max(pad, ceil(max(0.0, 1.25 * joinRadius - 5) / gridStep(g)).toInt())
+
+    /**
      * Whether a resting frame of [g] would only read this cache: its static layers built and, where the body boils
      * at rest, all four boil phases. A frame may then be built on another thread while the frame's own thread reads
      * the cache too (B-75); before that, the first frames fill it, on the frame's thread alone.
      */
     fun settledFor(g: Instance): Boolean {
-        val st = static[gridKey(g, pad)] ?: return false
+        val st = static[gridKey(g, padFor(g))] ?: return false
         return REST_BOIL * g.slot.calm == 0.0 || st.boil.size == BOIL_PHASES
     }
 }
@@ -142,7 +170,7 @@ internal class FieldSteps(
     private val steadyWebs: Boolean,
     private val grow: Boolean,
 ) {
-    private var on = FieldOn(g, cache, prims, t, rough, boilPhase, boil, heat, boil0, steadyWebs, cache.pad)
+    private var on = FieldOn(g, cache, prims, t, rough, boilPhase, boil, heat, boil0, steadyWebs, cache.padFor(g))
     private var done: DistanceField? = null
 
     /** Computes up to [count] more columns; true once the field is whole. */
@@ -199,6 +227,12 @@ private class FieldOn(
     private var boilRow = -1
     private var boilNoise: FloatArray? = null
     private val f = FloatArray(n)
+    private val bodyLayer = if (cache.joinRadius > 0) FloatArray(n) else null
+    private val noiseLayer = if (cache.joinRadius > 0) FloatArray(n) else null
+    private val giveLayer = if (cache.joinRadius > 0) FloatArray(n) { 1f } else null
+
+    // Past this the body's distance is taken with no noise and its top still. A neighbour feels it further out (B-231).
+    private val far = if (cache.joinRadius > 0) 14 + pad * s else 14.0
     private val hh2 = el.h * .5
     private val cols =
         Array(nx) { ArrayList<Primitive>() }.also { cols ->
@@ -268,8 +302,9 @@ private class FieldOn(
             val idx = j * nx + i
             val bc = st.lowerBody[idx].toDouble()
             val b0 = st.body0[idx].toDouble()
-            if (b0 < -12.5 || (b0 > 14 && y > cm)) {
+            if (b0 < -12.5 || (b0 > far && y > cm)) {
                 f[idx] = b0.toFloat()
+                bodyLayer?.set(idx, b0.toFloat())
                 continue
             }
             var d =
@@ -282,6 +317,7 @@ private class FieldOn(
                         st.warpY[idx].toDouble() - tyx * clamp01(1 - (y - el.oy) / hh2),
                     )
                 }
+            val bare = d
             // B-84: where two shapes merge (a drip into the body, a web between two drips), the blend weight of the
             // merge, 0 outside it and 1 where both are equally near.
             var web = 0.0
@@ -289,7 +325,7 @@ private class FieldOn(
                 val rr = max(p[4], p[5]) + p[6] + 1
                 if (y < min(p[1], p[3]) - rr || y > max(p[1], p[3]) + rr) continue
                 val cap = unequalCapsule(x, y, p[0], p[1], p[2], p[3], p[4], p[5])
-                if (steadyWebs) web = max(web, max(p[6] - abs(d - cap), 0.0) / p[6])
+                if (steadyWebs || giveLayer != null) web = max(web, max(p[6] - abs(d - cap), 0.0) / p[6])
                 d = smoothMin(d, cap, p[6])
             }
             val tremble =
@@ -301,18 +337,32 @@ private class FieldOn(
                 }
             // A web's saddle is flat, so the boil's tremble opened and shut it at every phase; damped there, it
             // follows its drips (B-84).
-            val kept = if (web > 0) (1 - web).pow(STEADY_POWER) else 1.0
+            val still = if (web > 0) (1 - web).pow(STEADY_POWER) else 1.0
+            val kept = if (steadyWebs) still else 1.0
             f[idx] = (d + rough * st.noise[idx].toDouble() + tremble * kept).toFloat()
+            if (bodyLayer != null && noiseLayer != null && giveLayer != null) {
+                val noise = rough * st.noise[idx].toDouble() + tremble * kept
+                bodyLayer[idx] = (bare + noise).toFloat()
+                noiseLayer[idx] = noise.toFloat()
+                giveLayer[idx] = still.toFloat()
+            }
         }
     }
 
     fun field(): DistanceField {
-        val q = checkNotNull(st).quantPairs
+        val st = checkNotNull(this.st)
+        val layers =
+            if (bodyLayer != null && noiseLayer != null && giveLayer != null) {
+                FieldLayers(f.copyOf(), bodyLayer, noiseLayer, giveLayer)
+            } else {
+                null
+            }
+        val q = st.quantPairs
         if (q != null) {
             val tmp = FloatArray(q.size / 2) { f[q[2 * it + 1]] }
             for (k in tmp.indices) f[q[2 * k]] = tmp[k]
         }
-        return DistanceField(f, nx, ny, x0, y0, s, pad)
+        return DistanceField(f, nx, ny, x0, y0, s, pad, layers)
     }
 }
 
@@ -535,7 +585,85 @@ internal class IsoLines(
     val iso: Double,
 ) {
     val count: Int get() = starts.size - 1
+
+    /** The narrower side of loop [l]'s box where it is a hole (its centre outside the body), else more than any hole's. */
+    fun holeWidth(l: Int): Double {
+        val a = starts[l]
+        val b = starts[l + 1]
+        var sx = 0.0
+        var sy = 0.0
+        var xa = 1e9
+        var xb = -1e9
+        var ya = 1e9
+        var yb = -1e9
+        for (i in a until b) {
+            val x = xs[i].toDouble()
+            val y = ys[i].toDouble()
+            sx += x
+            sy += y
+            if (x < xa) xa = x
+            if (x > xb) xb = x
+            if (y < ya) ya = y
+            if (y > yb) yb = y
+        }
+        val fd = field
+        val ci = clamp(jsRound((sx / (b - a) - fd.x0) / fd.step) + fd.pad, 0.0, (fd.nx - 1).toDouble()).toInt()
+        val cj = clamp(jsRound((sy / (b - a) - fd.y0) / fd.step) + fd.pad, 0.0, (fd.ny - 1).toDouble()).toInt()
+        return if (fd.values[cj * fd.nx + ci].toDouble() > iso) f32(min(xb - xa, yb - ya)) else 1e9
+    }
+
+    /**
+     * B-231: shuts the holes narrower than [minHole] in the field itself, which [smoothPath] only leaves undrawn: a
+     * neighbour that comes near such a hole then has none to open, and one it makes itself can be drawn at any width.
+     */
+    fun shutHoles(minHole: Double) {
+        val fd = field
+        for (l in 0 until count) {
+            if (holeWidth(l) >= minHole) continue
+            val a = starts[l]
+            val b = starts[l + 1]
+            var ja = fd.ny
+            var jb = 0
+            for (i in a until b) {
+                val y = (ys[i] - fd.y0) / fd.step + fd.pad
+                ja = min(ja, floor(y).toInt())
+                jb = max(jb, ceil(y).toInt())
+            }
+            for (j in max(ja, 0)..min(jb, fd.ny - 1)) {
+                val y = fd.y0 + (j - fd.pad) * fd.step
+                for (i in 0 until fd.nx) {
+                    if (fd.values[j * fd.nx + i] >= iso && within(a, b, fd.x0 + (i - fd.pad) * fd.step, y)) {
+                        fd.values[j * fd.nx + i] = (iso - SHUT).toFloat()
+                        fd.layers?.whole?.set(j * fd.nx + i, (iso - SHUT).toFloat())
+                    }
+                }
+            }
+        }
+    }
+
+    /** Whether (x, y) is inside the loop of the points [a] until [b]. */
+    private fun within(
+        a: Int,
+        b: Int,
+        x: Double,
+        y: Double,
+    ): Boolean {
+        var inside = false
+        var q = b - 1
+        for (i in a until b) {
+            if ((ys[i] > y) != (ys[q] > y) &&
+                x < xs[i] + (y - ys[i]) * (xs[q] - xs[i]) / (ys[q] - ys[i])
+            ) {
+                inside = !inside
+            }
+            q = i
+        }
+        return inside
+    }
 }
+
+/** How far inside the body a shut hole lies, dp. */
+private const val SHUT = .01
 
 /**
  * `march`: marching squares over the field at level [iso]. Rows `skipFrom until skipTo` are skipped: the
@@ -548,66 +676,124 @@ internal fun march(
     skipFrom: Int = 0,
     skipTo: Int = 0,
 ): IsoLines {
-    val f = fd.values
-    val nx = fd.nx
-    val ny = fd.ny
-    val n = nx * ny
-    val edge = IntArray(n * 2)
-    val px = FloatArray(n * 2)
-    val py = FloatArray(n * 2)
-    val nb = IntArray(n * 4)
-    var np = 0
+    val m = March()
+    m.lines(fd, fd.values, iso, skipFrom, skipTo)
+    return IsoLines(m.xs, m.ys, m.starts.copyOf(m.count + 1), fd, iso)
+}
 
-    fun ep(
-        k: Int,
-        a: Double,
-        b: Double,
-        ax: Int,
-        ay: Int,
-        bx: Int,
-        by: Int,
-    ): Int {
-        val id0 = edge[k]
-        if (id0 != 0) return id0 - 1
-        val t = (a - iso) / (a - b)
-        val id = np++
-        px[id] = (fd.x0 + ((ax - fd.pad) + (bx - ax) * t) * fd.step).toFloat()
-        py[id] = (fd.y0 + ((ay - fd.pad) + (by - ay) * t) * fd.step).toFloat()
-        nb[2 * id] = -1
-        nb[2 * id + 1] = -1
-        edge[k] = id + 1
-        return id
-    }
+/** [march] into arrays it keeps (B-231): after the first frames of a body, or of a group, no array is made. */
+internal class March {
+    private var edge = IntArray(0)
+    private var px = FloatArray(0)
+    private var py = FloatArray(0)
+    private var nb = IntArray(0)
+    private var seen = BooleanArray(0)
 
-    fun link(
-        p: Int,
-        q: Int,
+    // The edges the last points stand on, to clear before the next: far fewer than there are.
+    private var edgeOf = IntArray(0)
+    private var points = 0
+
+    /** The points of every loop, one after the other; [starts] says where each begins, and [count] is how many. */
+    var xs = FloatArray(0)
+        private set
+    var ys = FloatArray(0)
+        private set
+    var starts = IntArray(64)
+        private set
+    var count = 0
+        private set
+
+    /** The loops of [values] on [fd]'s grid at level [iso], as [march] returns them. */
+    fun lines(
+        fd: DistanceField,
+        values: FloatArray,
+        iso: Double,
+        skipFrom: Int = 0,
+        skipTo: Int = 0,
     ) {
-        if (nb[2 * p] < 0) nb[2 * p] = q else nb[2 * p + 1] = q
-        if (nb[2 * q] < 0) nb[2 * q] = p else nb[2 * q + 1] = p
+        val n = fd.nx * fd.ny
+        if (edge.size < n * 2) {
+            edge = IntArray(n * 2)
+            px = FloatArray(n * 2)
+            py = FloatArray(n * 2)
+            nb = IntArray(n * 4)
+            edgeOf = IntArray(n * 2)
+        } else {
+            for (p in 0 until points) edge[edgeOf[p]] = 0
+        }
+        points = points(fd, values, iso, skipFrom, skipTo)
+        trace(points)
     }
-    for (j in 0 until ny - 1) {
-        if (j >= skipFrom && j < skipTo) continue
-        var o = j * nx
-        for (i in 0 until nx - 1) {
-            val a = f[o].toDouble()
-            val b = f[o + 1].toDouble()
-            val c = f[o + nx + 1].toDouble()
-            val d = f[o + nx].toDouble()
-            val sa = a < iso
-            val sb = b < iso
-            val sc = c < iso
-            val sd = d < iso
-            if (!(sa == sb && sb == sc && sc == sd)) {
-                val oo = o
 
-                fun top() = ep(oo * 2, a, b, i, j, i + 1, j)
+    /** Marches the cells: makes the points and links each to its neighbours. Returns how many there are. */
+    private fun points(
+        fd: DistanceField,
+        f: FloatArray,
+        iso: Double,
+        skipFrom: Int,
+        skipTo: Int,
+    ): Int {
+        val nx = fd.nx
+        val ny = fd.ny
+        val edge = edge
+        val px = px
+        val py = py
+        val nb = nb
+        val edgeOf = edgeOf
+        var np = 0
 
-                fun right() = ep((oo + 1) * 2 + 1, b, c, i + 1, j, i + 1, j + 1)
+        fun ep(
+            k: Int,
+            a: Double,
+            b: Double,
+            ax: Int,
+            ay: Int,
+            bx: Int,
+            by: Int,
+        ): Int {
+            val id0 = edge[k]
+            if (id0 != 0) return id0 - 1
+            val t = (a - iso) / (a - b)
+            val id = np++
+            px[id] = (fd.x0 + ((ax - fd.pad) + (bx - ax) * t) * fd.step).toFloat()
+            py[id] = (fd.y0 + ((ay - fd.pad) + (by - ay) * t) * fd.step).toFloat()
+            nb[2 * id] = -1
+            nb[2 * id + 1] = -1
+            edge[k] = id + 1
+            edgeOf[id] = k
+            return id
+        }
 
-                fun bottom() = ep((oo + nx) * 2, d, c, i, j + 1, i + 1, j + 1)
+        fun link(
+            p: Int,
+            q: Int,
+        ) {
+            if (nb[2 * p] < 0) nb[2 * p] = q else nb[2 * p + 1] = q
+            if (nb[2 * q] < 0) nb[2 * q] = p else nb[2 * q + 1] = p
+        }
+        for (j in 0 until ny - 1) {
+            if (j >= skipFrom && j < skipTo) continue
+            val row = j * nx
+            var next = crossed(f, row, row + nx - 1, nx, iso)
+            while (next < row + nx - 1) {
+                val o = next
+                val i = o - row
+                val a = f[o].toDouble()
+                val b = f[o + 1].toDouble()
+                val c = f[o + nx + 1].toDouble()
+                val d = f[o + nx].toDouble()
+                val sa = a < iso
+                val sb = b < iso
+                val sc = c < iso
+                val sd = d < iso
 
-                fun left() = ep(oo * 2 + 1, a, d, i, j, i, j + 1)
+                fun top() = ep(o * 2, a, b, i, j, i + 1, j)
+
+                fun right() = ep((o + 1) * 2 + 1, b, c, i + 1, j, i + 1, j + 1)
+
+                fun bottom() = ep((o + nx) * 2, d, c, i, j + 1, i + 1, j + 1)
+
+                fun left() = ep(o * 2 + 1, a, d, i, j, i, j + 1)
                 val cs = (if (sa) 8 else 0) or (if (sb) 4 else 0) or (if (sc) 2 else 0) or (if (sd) 1 else 0)
                 when (cs) {
                     1, 14 -> {
@@ -654,37 +840,75 @@ internal fun march(
                         }
                     }
                 }
+                next = crossed(f, o + 1, row + nx - 1, nx, iso)
             }
+        }
+        return np
+    }
+
+    /** The first cell from [from] until [end] of a row the line crosses, or [end]: most of a grid is on one side of it. */
+    private fun crossed(
+        f: FloatArray,
+        from: Int,
+        end: Int,
+        nx: Int,
+        iso: Double,
+    ): Int {
+        var o = from
+        if (o >= end) return end
+        val side = f[o] < iso
+        if (f[o + nx] < iso != side) return o
+        while (o < end) {
+            if (f[o + 1] < iso != side || f[o + nx + 1] < iso != side) return o
             o++
         }
+        return end
     }
-    val seen = BooleanArray(np)
-    val ox = FloatArray(np)
-    val oy = FloatArray(np)
-    val starts = ArrayList<Int>()
-    var no = 0
-    for (pass in 0 until 2) {
-        for (k in 0 until np) {
-            if (seen[k] || (pass == 0 && nb[2 * k + 1] >= 0)) continue
-            val st = no
-            var prev = -1
-            var cur = k
-            while (cur >= 0 && !seen[cur]) {
-                seen[cur] = true
-                ox[no] = px[cur]
-                oy[no] = py[cur]
-                no++
-                val n0 = nb[2 * cur]
-                val n1 = nb[2 * cur + 1]
-                val nxt = if (n0 != prev) n0 else n1
-                prev = cur
-                cur = nxt
-            }
-            if (no - st > 2 && starts.size < MAX_LOOPS) starts += st else no = st
+
+    /** Walks the linked points into loops. */
+    private fun trace(np: Int) {
+        val px = px
+        val py = py
+        val nb = nb
+        if (xs.size < np) {
+            xs = FloatArray(np)
+            ys = FloatArray(np)
+            seen = BooleanArray(np)
+        } else {
+            seen.fill(false, 0, np)
         }
+        val seen = seen
+        val ox = xs
+        val oy = ys
+        count = 0
+        var no = 0
+        for (pass in 0 until 2) {
+            for (k in 0 until np) {
+                if (seen[k] || (pass == 0 && nb[2 * k + 1] >= 0)) continue
+                val st = no
+                var prev = -1
+                var cur = k
+                while (cur >= 0 && !seen[cur]) {
+                    seen[cur] = true
+                    ox[no] = px[cur]
+                    oy[no] = py[cur]
+                    no++
+                    val n0 = nb[2 * cur]
+                    val n1 = nb[2 * cur + 1]
+                    val nxt = if (n0 != prev) n0 else n1
+                    prev = cur
+                    cur = nxt
+                }
+                if (no - st > 2 && count < MAX_LOOPS) begin(st) else no = st
+            }
+        }
+        starts[count] = no
     }
-    starts += no
-    return IsoLines(ox, oy, starts.toIntArray(), fd, iso)
+
+    private fun begin(at: Int) {
+        if (count + 2 > starts.size) starts = starts.copyOf(starts.size * 2)
+        starts[count++] = at
+    }
 }
 
 /** The JS keeps at most `LS.length - 1` = 4095 loops. */
@@ -704,28 +928,7 @@ internal fun smoothPath(
     for (l in 0 until lines.count) {
         val a = lines.starts[l]
         val b = lines.starts[l + 1]
-        if (minHole != 0.0) {
-            var sx = 0.0
-            var sy = 0.0
-            var xa = 1e9
-            var xb = -1e9
-            var ya = 1e9
-            var yb = -1e9
-            for (i in a until b) {
-                val x = lines.xs[i].toDouble()
-                val y = lines.ys[i].toDouble()
-                sx += x
-                sy += y
-                if (x < xa) xa = x
-                if (x > xb) xb = x
-                if (y < ya) ya = y
-                if (y > yb) yb = y
-            }
-            val ci = clamp(jsRound((sx / (b - a) - fd.x0) / fd.step) + fd.pad, 0.0, (fd.nx - 1).toDouble()).toInt()
-            val cj = clamp(jsRound((sy / (b - a) - fd.y0) / fd.step) + fd.pad, 0.0, (fd.ny - 1).toDouble()).toInt()
-            val width = if (fd.values[cj * fd.nx + ci].toDouble() > lines.iso) f32(min(xb - xa, yb - ya)) else 1e9
-            if (width < minHole) continue
-        }
+        if (minHole != 0.0 && lines.holeWidth(l) < minHole) continue
         val xs = DoubleArray(b - a) { lines.xs[a + it].toDouble() }
         val ys = DoubleArray(b - a) { lines.ys[a + it].toDouble() }
         builder.addLoop(xs, ys, b - a, minStep)
