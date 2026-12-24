@@ -5,6 +5,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -87,9 +88,8 @@ class MorphKeyTest {
                 var last = s.frames(20).box()
                 on = true
                 val first = s.frame().box()
-                if (!browser) {
-                    assertTrue(first.zip(last).all { (a, b) -> kotlin.math.abs(a - b) <= 6 }, "from $last to $first")
-                }
+                // In the browser the second is not built yet: the first stands as it was, and no stand-in shows.
+                assertTrue(first.zip(last).all { (a, b) -> kotlin.math.abs(a - b) <= 6 }, "from $last to $first")
                 var moving = 0
                 repeat(30) {
                     if (browser) Thread.sleep(20)
@@ -203,6 +203,46 @@ class MorphKeyTest {
     }
 
     @Test
+    fun `nor of one in a group of its own inside`() {
+        on = false
+        stage {
+            MutantMorphKey("k") {
+                MutantSurface(MutantBody.Card, "outer", Modifier.absoluteOffset(10.dp, 10.dp).size(280.dp, 150.dp)) {
+                    MutantMorphGroup { Box { Lime("in", Modifier.absoluteOffset(30.dp, 40.dp), if (on) 200 else 90) } }
+                }
+            }
+        }.use { s ->
+            val was = s.frames(8)
+            assertTrue(was[220, 70] shr 8 and 255 < 90)
+            on = true
+            assertTrue(s.frame()[220, 70] shr 8 and 255 > 200, "it has its size at once")
+        }
+    }
+
+    @Test
+    fun `its dead pixels come at the middle and whole`() {
+        on = false
+        stage {
+            if (on) {
+                MutantMorphKey("k") {
+                    MutantSurface(MutantBody.Card, "sq", Modifier.absoluteOffset(20.dp, 20.dp).size(280.dp, 180.dp)) {}
+                }
+            } else {
+                MutantMorphKey("k") { Small() }
+            }
+        }.use { s ->
+            fun Shown.blue() = px.count { (it and 255) > 120 && (it shr 16 and 255) < 90 && (it shr 8 and 255) < 110 }
+            s.frames(8)
+            on = true
+            val seen = List(40) { s.frame().blue() }
+            assertTrue(seen.last() > 20, "$seen")
+            // 165 ms is the tenth frame, and a tick at rest is a twelfth of a second.
+            assertTrue(seen.take(9).all { it <= 4 }, "$seen")
+            assertTrue(seen[16] > seen.last() / 2, "$seen")
+        }
+    }
+
+    @Test
     fun `under reduce motion, a standing clock or without slime it stands at once`() {
         fun first(
             look: MorphLook = MorphLook(),
@@ -290,6 +330,33 @@ class MorphKeyTest {
             s.frames(16)
             assertEquals(2, s.frame().pieces())
             assertEquals(1, s.frames(40).pieces())
+        }
+    }
+
+    @Test
+    fun `a neighbour does not reach for one that is not there yet`() {
+        fun beside(
+            keyed: Boolean,
+            from: Double,
+        ): List<Shown> {
+            on = false
+            return stage(clock = MutantClock(startMs = from)) {
+                // Not by an offset, under which it would stand still (B-255).
+                Lime("beside", Modifier.absolutePadding(264.dp, 80.dp), 50, 48)
+                if (keyed) Keyed()
+            }.use { s ->
+                s.frames(8)
+                on = true
+                List(12) { s.frame() }
+            }
+        }
+        for (from in listOf(5_000, 5_300)) {
+            val (a, b) = listOf(true, false).map { beside(it, from.toDouble()) }
+            for (i in a.indices) {
+                for (y in 60 until 150) {
+                    for (x in 248 until 320) assertEquals(b[i][x, y], a[i][x, y], "from $from, frame $i at $x, $y")
+                }
+            }
         }
     }
 

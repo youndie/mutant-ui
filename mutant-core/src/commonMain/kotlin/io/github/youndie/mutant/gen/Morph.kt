@@ -310,13 +310,10 @@ internal class FieldMorph {
                     noise[o] = 0f
                     continue
                 }
-                var d = read(a.of.body, a.of.nx, across, i, down, j) / a.small + max(across.past[i], down.past[j])
+                var d = read(a.of.body, a.of.nx, across, i, down, j) / a.small
                 var s = read(a.of.noise, a.of.nx, across, i, down, j)
                 if (b != null) {
-                    val db =
-                        read(b.of.body, b.of.nx, acrossTo, i, downTo, j) / b.small +
-                            max(acrossTo.past[i], downTo.past[j])
-                    d += (db - d) * e
+                    d += (read(b.of.body, b.of.nx, acrossTo, i, downTo, j) / b.small - d) * e
                     s += (read(b.of.noise, b.of.nx, acrossTo, i, downTo, j) - s) * e
                 }
                 body[o] = d.toFloat()
@@ -491,11 +488,10 @@ internal class FieldMorph {
         return a + (b - a) * v
     }
 
-    /** Where the nodes of one axis read a body's own grid: between [at] and the next, and how far [past] its end, dp. */
+    /** Where the nodes of one axis read a body's own grid: between [at] and the next; past its end, the end, out of any line's reach. */
     private class Reads {
         var at = IntArray(0)
         var share = DoubleArray(0)
-        var past = DoubleArray(0)
 
         fun of(
             n: Int,
@@ -509,7 +505,6 @@ internal class FieldMorph {
             if (at.size < n) {
                 at = IntArray(n)
                 share = DoubleArray(n)
-                past = DoubleArray(n)
             }
             for (i in 0 until n) {
                 val own = (side.back((i - pad) * step - before) + before) / of.step + of.pad
@@ -517,7 +512,6 @@ internal class FieldMorph {
                 val low = min(floor(on).toInt(), count - 2)
                 at[i] = low
                 share[i] = on - low
-                past[i] = abs(own - on) * of.step
             }
         }
     }

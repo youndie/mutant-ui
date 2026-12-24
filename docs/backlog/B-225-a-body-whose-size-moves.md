@@ -20,6 +20,9 @@ pulled tongue avoids it by building once a hot tick and stretching between.
   corners kept, as [B-236](B-236-one-body-becomes-another.md) draws a body on its way to another; when the size has stood
   for a tick it goes over to its own instance by the same move. A single change stays D17's: the instance is new, and the
   way to it is B-236's instead of a cut.
+- Since [B-236](B-236-one-body-becomes-another.md) a single change goes over only for a body under a `MutantMorphKey`, in a group: the
+  layers it needs are kept only there. This item takes it to every body. Under a key a size that moves every frame
+  starts the way anew each frame, and the body lags behind its slot.
 - Rejected: generating on a coarse grid of sizes, which D17 rejected and which still jumps at each step.
 
 - AC:

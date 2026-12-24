@@ -237,8 +237,8 @@ class FieldMorphTest {
         /** The most a drop or a hole between two drips is across, dp: 15.5 was seen. */
         const val DROP = 16.0
 
-        /** Past the curve, dp: the wobble and the squares of a mosaic, on their own way, and what is told of a move. */
-        const val LOOSE = 2.0
+        /** Past the curve, dp: the wobble and the squares of a mosaic, on their own way: .8 was seen. */
+        const val LOOSE = 1.0
 
         /** How far under its slot a body with no drip bulges, dp. */
         const val BULGE = 5.0
