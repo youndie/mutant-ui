@@ -21,8 +21,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.youndie.mutant.components.MutantChip
@@ -42,6 +44,7 @@ class SampleSettings(
     cleanSignal: Boolean = false,
     steppedMotion: Boolean = false,
     mosaicPastContour: Boolean = false,
+    rightToLeft: Boolean = false,
     language: SampleLanguage = SampleLanguage.English,
     page: SamplePage = SamplePage.Components,
     group: SpecGroup = SpecGroup.Foundations,
@@ -52,6 +55,7 @@ class SampleSettings(
     var cleanSignal by mutableStateOf(cleanSignal)
     var steppedMotion by mutableStateOf(steppedMotion)
     var mosaicPastContour by mutableStateOf(mosaicPastContour)
+    var rightToLeft by mutableStateOf(rightToLeft)
     var language by mutableStateOf(language)
     var page by mutableStateOf(page)
     var group by mutableStateOf(group)
@@ -86,7 +90,11 @@ fun MutantUiSample(
                 .then(if (settings.page == SamplePage.Demo) Modifier else Modifier.mutantTape())
                 .testTag("sample-root"),
         ) {
-            CompositionLocalProvider(LocalSampleSettings provides settings) {
+            CompositionLocalProvider(
+                LocalSampleSettings provides settings,
+                LocalLayoutDirection provides
+                    if (settings.rightToLeft) LayoutDirection.Rtl else LocalLayoutDirection.current,
+            ) {
                 Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(24.dp)) {
                     Header(settings, strings)
                     when (settings.page) {
@@ -141,6 +149,13 @@ private fun Header(
                 { settings.cleanSignal = it },
                 label = strings.cleanSignal,
                 key = "clean",
+            )
+            // B-239: the pages mirrored, whatever the language.
+            MutantSwitch(
+                settings.rightToLeft,
+                { settings.rightToLeft = it },
+                label = strings.rightToLeft,
+                key = "rtl",
             )
             // B-106: what the switch does, on hover, keyboard focus or a long press.
             MutantTooltipBox(strings.steppedMotionTitle, supportingText = strings.steppedMotionHint) {

@@ -6,7 +6,7 @@
 #   scripts/device-bench.sh screens <out dir> [rounds] [s]  the screen scenes alone, likewise
 #   scripts/device-bench.sh instance <out dir>           the instance arms alone, likewise
 #   scripts/device-bench.sh motion <frames.csv> [visits]    the motion bench (B-216); read it with scripts/motion-summary.py
-#   scripts/device-bench.sh show <scene>                 one scene on screen, for a look
+#   scripts/device-bench.sh show <scene>                 one scene on screen, for a look; Morph: B-239's stage
 #   scripts/device-bench.sh stop                         takes the activity down
 set -euo pipefail
 

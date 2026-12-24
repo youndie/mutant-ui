@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.ComposeUIViewController
+import io.github.youndie.mutant.sample.morph.MorphScene
 import io.github.youndie.mutant.sample.motion.MotionScene
 import io.github.youndie.mutant.sample.motion.VISITS
 import io.github.youndie.mutant.tokens.MutantPalettes
@@ -40,7 +41,7 @@ import platform.UIKit.UIWindowSceneDelegateProtocolMeta
 /**
  * B-138, B-217: the sample on iOS, a host with no Xcode project, as `scripts/sim-bench.sh` bundles it for the simulator
  * and `scripts/iphone-bench.sh` for a phone. The same `MutantUiSample` as the desktop window and the browser, on the page
- * `-page Demo` names if it is given, the frame bench when launched with `-bench YES` ([IosBench]), or the
+ * `-page Demo` names if it is given, the morph's stage with `-page Morph` ([MorphScene], B-239), the frame bench when launched with `-bench YES` ([IosBench]), or the
  * motion bench with `-motion YES` ([MotionScene], B-216).
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
@@ -98,7 +99,8 @@ private class SampleSceneDelegate
             val defaults = NSUserDefaults.standardUserDefaults
             val motion = defaults.boolForKey("motion")
             val bench = defaults.boolForKey("bench") || motion
-            val page = SamplePage.entries.firstOrNull { it.name == defaults.stringForKey("page") }
+            val asked = defaults.stringForKey("page")
+            val page = SamplePage.entries.firstOrNull { it.name == asked }
             // A bench left alone for minutes is not to be measured on a phone that has dimmed and locked itself.
             UIApplication.sharedApplication.idleTimerDisabled = bench
             shown =
@@ -114,6 +116,8 @@ private class SampleSceneDelegate
                                     sceneMs = defaults.integerForKey("sceneMs").takeIf { it > 0 } ?: 10_000L,
                                     only = defaults.stringForKey("scenes")?.split(','),
                                 )
+                            } else if (asked == "Morph") {
+                                MorphScene()
                             } else {
                                 SampleInSafeArea(page ?: SamplePage.Components)
                             }

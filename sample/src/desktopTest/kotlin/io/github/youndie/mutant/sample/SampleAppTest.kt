@@ -62,12 +62,14 @@ class SampleAppTest {
         val words =
             SampleLanguage.entries.flatMap { language ->
                 val s = SampleStrings(language)
-                SampleStrings::class.java.declaredFields
-                    .filter { it.type == String::class.java }
-                    .map { f ->
-                        f.isAccessible = true
-                        f.get(s) as String
-                    }
+                listOf(s, s.morph).flatMap { of ->
+                    of.javaClass.declaredFields
+                        .filter { it.type == String::class.java }
+                        .map { f ->
+                            f.isAccessible = true
+                            f.get(of) as String
+                        }
+                }
             } + SpecId.entries.flatMap { listOf(it.en, it.ru, it.enLine, it.ruLine) + it.api }
         assertTrue(words.size > 100, "both languages' words: ${words.size}")
         val missing = ArrayList<String>()

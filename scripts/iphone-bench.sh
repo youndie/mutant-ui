@@ -4,7 +4,7 @@
 #
 #   scripts/iphone-bench.sh profile                      ask Apple for the development profile, once (see below)
 #   scripts/iphone-bench.sh bundle                       build and sign the app, touching no phone
-#   scripts/iphone-bench.sh show [Demo]                  build, install and open the sample as a user sees it, on that page
+#   scripts/iphone-bench.sh show [Demo|Morph]            build, install and open the sample as a user sees it, on that page
 #   scripts/iphone-bench.sh run <log> [rounds] [scene-ms] [Scene,Scene]
 #                                                        build, install, run the frame bench: its stdout into <log>,
 #                                                        frames.csv beside

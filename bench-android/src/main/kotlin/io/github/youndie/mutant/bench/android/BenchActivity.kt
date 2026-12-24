@@ -54,6 +54,7 @@ import io.github.youndie.mutant.gen.frame
 import io.github.youndie.mutant.gen.goldens.GoldenInstance
 import io.github.youndie.mutant.gen.goldens.genGoldens
 import io.github.youndie.mutant.icons.MutantIcons
+import io.github.youndie.mutant.sample.morph.MorphScene
 import io.github.youndie.mutant.sample.motion.MotionScene
 import io.github.youndie.mutant.sample.motion.VISITS
 import io.github.youndie.mutant.surface.LocalMutantFrameProbe
@@ -118,10 +119,22 @@ class BenchActivity : ComponentActivity() {
         val dir = getExternalFilesDir(null)!!
         val commit = intent.getStringExtra("commit") ?: "unknown"
         when (intent.getStringExtra("mode") ?: "bench") {
-            "bench" -> bench(dir, commit)
-            "show" -> setContent { SceneOf(Scene.valueOf(intent.getStringExtra("scene") ?: "TenCards12")) {} }
-            "instance" -> instanceOnly(dir, commit)
-            "motion" -> motion(dir, commit)
+            "bench" -> {
+                bench(dir, commit)
+            }
+
+            "show" -> {
+                val shown = intent.getStringExtra("scene") ?: "TenCards12"
+                setContent { if (shown == "Morph") MorphScene() else SceneOf(Scene.valueOf(shown)) {} }
+            }
+
+            "instance" -> {
+                instanceOnly(dir, commit)
+            }
+
+            "motion" -> {
+                motion(dir, commit)
+            }
         }
     }
 
