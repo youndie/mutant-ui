@@ -40,6 +40,7 @@ Designed here, as the answer does not say (D15):
 - **Closing hands over at once.** From the frame it closes in, the popup holds neither the keys nor the presses beside it, so the anchor has
   its focus back and a press on the screen lands, as before. A press on the leaving menu itself is swallowed for its 160 ms.
 - **It leaves with the rows it had.** A consumer may close it because its rows are gone; the picture that leaves is still the menu's.
+- **The caller's `modifier` is on what holds the menu**, as `MutantAppear`'s is: what it draws does not tune.
 - **Opened again half-way**, it goes on from the picture it shows, and its chosen row has the keys again.
 
 Under reduce motion and on a standing clock it comes and goes at once, which is also how its parity cells and goldens see it: none moved.
