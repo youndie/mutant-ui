@@ -174,14 +174,10 @@ class MorphSceneTest {
         }
 
     @Test
-    fun `the sliders set the spacing and the tear of the pair on the stage`() =
+    fun `the slider sets the spacing of the pair on the stage`() =
         scene {
-            slide("morph-tear", 24)
-            bring(10)
-            bring(36)
-            assertTrue(joined(), "at 2.4 of 16 it holds at 36")
-            bring(40)
-            assertTrue(!joined(), "and not at 40")
+            bring(26)
+            assertTrue(!joined(), "at 16 it is apart at 26")
             slide("morph-spacing", 30)
             bring(26)
             assertTrue(joined(), "at 30 it catches at 26")

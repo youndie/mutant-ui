@@ -27,7 +27,6 @@ class MorphWords(
 
     val drag = t("Drag one body to the other and away", "Подведите одно тело к другому и отведите")
     val spacing = t("SPACING, DP", "ЗАЗОР ГРУППЫ, DP")
-    val tear = t("TEARS AT, TENTHS OF IT", "РАЗРЫВ, ДЕСЯТЫЕ ЗАЗОРА")
     val rowGap = t("GAP OF THE ROW, DP", "ПРОМЕЖУТОК РЯДА, DP")
 
     val same = t("Two alike", "Одинаковые")

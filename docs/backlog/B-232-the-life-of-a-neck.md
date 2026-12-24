@@ -48,7 +48,7 @@ its last event, which starts from the life on the screen, so a finger may turn i
 - the strand, two halves of `unequalCapsule`, each its own body's, along the middle of what faces, or from corner to corner. To
   life .5 they reach for each other, from there they thicken. It is laid over the join as a drip is, with no noise.
 
-**The numbers, all designed here (D15)**, in `gen/Neck.kt`, for the owner to judge in [B-239](B-239-the-morph-in-the-sample.md)'s scene:
+**The numbers, all designed here (D15)**, in `gen/Neck.kt`, kept as they are by the owner on 2026-12-24 ([B-239](B-239-the-morph-in-the-sample.md)):
 
 | What | Number |
 |---|---|

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -48,11 +47,9 @@ import io.github.youndie.mutant.components.MutantOutlinedButton
 import io.github.youndie.mutant.components.MutantSlider
 import io.github.youndie.mutant.components.MutantTextField
 import io.github.youndie.mutant.icons.MutantIcons
-import io.github.youndie.mutant.surface.LocalMutantMorphTear
 import io.github.youndie.mutant.surface.MutantAppear
 import io.github.youndie.mutant.surface.MutantMorphGroup
 import io.github.youndie.mutant.surface.MutantMorphKey
-import io.github.youndie.mutant.surface.MutantMorphTuning
 import io.github.youndie.mutant.theme.MutantTheme
 
 /** What stands beside the first button on the stage: another fill, or another state. */
@@ -70,11 +67,10 @@ private fun MorphPair.title(words: MorphWords) =
     }
 
 /**
- * B-239: the morph under a finger, for numbers chosen by looking. Two bodies to drag into each other, of the pair the chips
- * choose; the spacing of every group here and the ratio it tears at, by sliders; a row whose gap is one more; a button that
+ * B-239: the morph under a finger. Two bodies to drag into each other, of the pair the chips
+ * choose; the spacing of every group here, by a slider; a row whose gap is one more; a button that
  * becomes a card; and one that splits into four.
  */
-@OptIn(MutantMorphTuning::class)
 @Composable
 fun MorphStage(
     words: MorphWords,
@@ -82,49 +78,45 @@ fun MorphStage(
 ) {
     var pair by remember { mutableStateOf(MorphPair.Same) }
     var spacing by remember { mutableIntStateOf(SPACING) }
-    var tear by remember { mutableIntStateOf(TEAR_TENTHS) }
     var gap by remember { mutableIntStateOf(ROW_GAP) }
-    CompositionLocalProvider(LocalMutantMorphTear provides tear / 10.0) {
-        Column(modifier.testTag("morph-stage"), verticalArrangement = Arrangement.spacedBy(PART_GAP)) {
-            BasicText(
-                words.drag,
-                style = MutantTheme.textStyles.text(12.sp).copy(color = MutantTheme.colors.textSecondary),
-            )
-            MutantMorphGroup(Modifier.fillMaxWidth(), spacing.dp) { key(pair) { TwoBodies(pair, words) } }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                for (each in MorphPair.entries) {
-                    MutantChip(each.title(words), each == pair, { pair = each }, key = "morph/pair/${each.name}")
-                }
+    Column(modifier.testTag("morph-stage"), verticalArrangement = Arrangement.spacedBy(PART_GAP)) {
+        BasicText(
+            words.drag,
+            style = MutantTheme.textStyles.text(12.sp).copy(color = MutantTheme.colors.textSecondary),
+        )
+        MutantMorphGroup(Modifier.fillMaxWidth(), spacing.dp) { key(pair) { TwoBodies(pair, words) } }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            for (each in MorphPair.entries) {
+                MutantChip(each.title(words), each == pair, { pair = each }, key = "morph/pair/${each.name}")
             }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(PART_GAP),
-                verticalArrangement = Arrangement.spacedBy(PART_GAP),
-            ) {
-                val wide = Modifier.widthIn(max = SLIDER).fillMaxWidth()
-                MutantSlider(
-                    spacing,
-                    { spacing = it },
-                    wide.testTag("morph-spacing"),
-                    words.spacing,
-                    SPACINGS,
-                    key = "morph/k",
-                )
-                MutantSlider(tear, { tear = it }, wide.testTag("morph-tear"), words.tear, TEARS, key = "morph/tear")
-                MutantSlider(gap, { gap = it }, wide.testTag("morph-gap"), words.rowGap, ROW_GAPS, key = "morph/gap")
-            }
-            MutantMorphGroup(spacing = spacing.dp) {
-                Row(Modifier.testTag("morph-row"), horizontalArrangement = Arrangement.spacedBy(gap.dp)) {
-                    MutantIconButton(MutantIcons.Play, words.play, {}, key = "morph/row/play")
-                    MutantButton(words.record, {}, key = "morph/row/record")
-                    MutantFab(MutantIcons.Add, words.newRecording, {}, key = "morph/row/add")
-                }
-            }
-            BecomesACard(words, spacing)
-            SplitsIntoFour(words, spacing)
         }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(PART_GAP),
+            verticalArrangement = Arrangement.spacedBy(PART_GAP),
+        ) {
+            val wide = Modifier.widthIn(max = SLIDER).fillMaxWidth()
+            MutantSlider(
+                spacing,
+                { spacing = it },
+                wide.testTag("morph-spacing"),
+                words.spacing,
+                SPACINGS,
+                key = "morph/k",
+            )
+            MutantSlider(gap, { gap = it }, wide.testTag("morph-gap"), words.rowGap, ROW_GAPS, key = "morph/gap")
+        }
+        MutantMorphGroup(spacing = spacing.dp) {
+            Row(Modifier.testTag("morph-row"), horizontalArrangement = Arrangement.spacedBy(gap.dp)) {
+                MutantIconButton(MutantIcons.Play, words.play, {}, key = "morph/row/play")
+                MutantButton(words.record, {}, key = "morph/row/record")
+                MutantFab(MutantIcons.Add, words.newRecording, {}, key = "morph/row/add")
+            }
+        }
+        BecomesACard(words, spacing)
+        SplitsIntoFour(words, spacing)
     }
 }
 
@@ -311,10 +303,8 @@ private fun Modifier.dragged(hand: Dragged) =
 
 /** What a group has by default, and the tear at 1.6 of it (B-232). */
 private const val SPACING = 16
-private const val TEAR_TENTHS = 16
 private const val ROW_GAP = 4
 private val SPACINGS = 4..32
-private val TEARS = 11..24
 private val ROW_GAPS = 0..40
 
 /** Clear of the drips a body hangs under itself, 24 dp at most. */

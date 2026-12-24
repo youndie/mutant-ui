@@ -1,7 +1,7 @@
 ---
 id: B-239
 title: "The morph in the sample, under a finger"
-status: question
+status: done
 priority: P1
 size: S
 stage: stage-8-morph
@@ -39,7 +39,7 @@ The look of a join is the owner's to judge and no test can: it needs a page wher
 
 ## Result (2026-12-24)
 
-Built; the numbers are not chosen, so the item waits for the owner.
+Built, and the numbers stay as they are: the owner's answer is at the end.
 
 - **The stage** is the Morph section's "Try it", and alone the site's
   [`?scene=Morph`](https://youndie.github.io/mutant-ui/?scene=Morph). For a look without the browser: `./gradlew :sample:run --args=Morph`,
@@ -67,7 +67,18 @@ Looked at: every pair at 9 dp in both palettes, one pair from 6 to 42 dp apart a
 a mouse drew the two together. No phone has shown it. Tests: `MorphSceneTest`, one in `MorphGroupTest`, a line in `NeckTest`.
 Fifteen mutants by hand, all killed; two lived at first, reduce motion and the end of the row's slider, and their tests are sharper.
 
-## Question
+## Answer, 2026-12-24
+
+The owner: the numbers stay as they are, and are mended later if something turns out wrong. All four groups of the question below stand, and
+are written into [B-232](B-232-the-life-of-a-neck.md) and [B-233](B-233-mutant-morph-group.md).
+
+- **`LocalMutantMorphTear` and `MutantMorphTuning` are gone**, and the stage's slider for the tear with them: the ratio is `NeckPlace.TEAR`. The
+  sliders for the spacing, which is the group's own parameter, and for the row's gap stay.
+- A number mended later is changed in `gen/Neck.kt` and looked at on the same page.
+- The owner did not say on which devices they looked. The morph's pace on each is
+  [B-240](B-240-the-morph-on-every-platform.md)'s.
+
+## The question it answers
 
 Which of these stay? The owner, on the Mac, the iPhone and the Pixel, with the stage open:
 
