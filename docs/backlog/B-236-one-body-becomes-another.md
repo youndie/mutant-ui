@@ -78,6 +78,8 @@ What it leaves:
 
 Fixed on the way, for without it a chip could not be tried: a chip in a `MutantMorphGroup` threw, asked for its intrinsic size.
 
+In the sample, the Components page's Morph section has a button that becomes a card and goes back at a press.
+
 Tests: `FieldMorphTest`, `MorphKeyTest`, and "a button becomes a card" and "a keyed button takes a longer word" in the continuity
 gate, with no cut. Looked at frame by frame: FAB to card, turned back at the ninth frame, and the browser's way; chip to card;
 a round 48 dp to a square card of 360, lime to dark, and back; a button with a longer word.
