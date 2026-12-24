@@ -61,6 +61,9 @@ one process, 60 picks each: 24.33 ms before, 24.68 after, 24.18 for the old host
 The next frame went from 0.71 to 0.99 ms. An 8 dp mosaic has four times the blocks of a 16 dp one; the old screen's own cost is
 the reading of its slots.
 
+**The owner has seen it**, 2026-12-24, the bar and the tabs beside the old way at full speed and at a quarter, and with the cost above
+said to merge it at 400 ms.
+
 Looked at: every step of the bar, the tabs, a chip and a recording opening, in both palettes, and three picks in 176 ms. No phone and
 no browser has shown it.
 
