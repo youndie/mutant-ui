@@ -1,7 +1,7 @@
 ---
 id: B-247
 title: "The menu tunes in and out as every other body does"
-status: open
+status: wip
 priority: P1
 size: S
 stage: stage-7-smooth
