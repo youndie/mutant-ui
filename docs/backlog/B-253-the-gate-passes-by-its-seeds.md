@@ -1,7 +1,7 @@
 ---
 id: B-253
 title: "The continuity gate does not pass or fail by a body's seed"
-status: open
+status: wip
 priority: P2
 size: S
 stage: stage-7-smooth
