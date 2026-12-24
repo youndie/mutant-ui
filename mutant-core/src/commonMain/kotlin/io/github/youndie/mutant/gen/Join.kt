@@ -387,7 +387,7 @@ internal class FieldJoin {
             val n = thin(l, OUTLINE_STEP)
             if (n < 3) continue
             val from = sides(f, n)
-            if (from == THEIR_LOOP && !isHole(f, n)) continue
+            if (from == THEIR_LOOP && !isHole(f, l)) continue
             closed(out.fill, n)
             if (from != THEIR_LOOP) ownSide(out.outline, n, from)
         }
@@ -470,20 +470,19 @@ internal class FieldJoin {
         return if (ours) from else THEIR_LOOP
     }
 
-    /** Whether the loop of the [n] points in [kx] and [ky] is a hole: its middle is outside the shape. */
+    /**
+     * Whether loop [l] is a hole: the node just left of its leftmost point is in the shape. Its middle does not tell: a
+     * piece of two lobes has it outside.
+     */
     private fun isHole(
         f: DistanceField,
-        n: Int,
+        l: Int,
     ): Boolean {
-        var x = 0.0
-        var y = 0.0
-        for (i in 0 until n) {
-            x += kx[i]
-            y += ky[i]
-        }
-        val i = clamp(jsRound((x / n - f.x0) / f.step) + f.pad, 0.0, f.nx - 1.0).toInt()
-        val j = clamp(jsRound((y / n - f.y0) / f.step) + f.pad, 0.0, f.ny - 1.0).toInt()
-        return values[j * f.nx + i] > 0
+        var p = march.starts[l]
+        for (q in p until march.starts[l + 1]) if (march.xs[q] < march.xs[p]) p = q
+        val i = ceil((march.xs[p] - f.x0) / f.step - ON_NODE).toInt() - 1 + f.pad
+        val j = jsRound((march.ys[p] - f.y0) / f.step).toInt() + f.pad
+        return i >= 0 && values[j * f.nx + i] < 0
     }
 
     /** The loop in [kx] and [ky] where it is this body's: whole, or its runs, each ending on the line between the bodies. */
@@ -557,6 +556,9 @@ internal class FieldJoin {
 
         /** The way from a clean zone's edge over which the join comes back, in dp. */
         const val ZONE_FADE = 4.0
+
+        /** A point this near a node, in cells, is on it. */
+        const val ON_NODE = 1e-3
 
         const val OUR_LOOP = -1
         const val THEIR_LOOP = -2

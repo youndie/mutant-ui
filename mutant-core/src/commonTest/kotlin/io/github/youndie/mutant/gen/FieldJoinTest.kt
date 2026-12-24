@@ -179,6 +179,19 @@ class FieldJoinTest {
     }
 
     @Test
+    fun `a fill leaves the holes on its neighbour's side open`() {
+        // The fill goes on under the neighbour's, and there are holes there that only the neighbour outlines.
+        val k = 24.0
+        val (a, b) = pair(3, k)
+        JoinScene.place(a, b, 0 to 1, 7.5)
+        val o = JoinScene(listOf(a, b), k).draw().outline()
+        assertTrue(
+            o.fills.none { o.inside(it, 44.8, 38.1) },
+            "a fill covers the hole between the two bodies",
+        )
+    }
+
+    @Test
     fun `a drip runs into the body below without pulling a neck`() {
         val k = 16.0
         val long = JoinScene.slot(120.0, 48.0, 14.0, 30.0)
