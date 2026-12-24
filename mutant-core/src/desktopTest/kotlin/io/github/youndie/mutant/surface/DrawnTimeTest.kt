@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
@@ -52,6 +55,7 @@ class DrawnTimeTest {
         val drawn: List<Drawn>,
     ) {
         lateinit var scope: CoroutineScope
+        var focused by mutableStateOf(false)
 
         /** [ms] of clock in whole frames, real time between them for the builds ahead. */
         fun run(ms: Int) =
@@ -92,6 +96,7 @@ class DrawnTimeTest {
                                     "card/b220",
                                     Modifier.padding(30.dp).size(160.dp, 60.dp),
                                     interactionSource = stage.source,
+                                    focused = stage.focused,
                                 ) {}
                                 Spacer(Modifier.height(2_000.dp))
                             }
@@ -165,6 +170,27 @@ class DrawnTimeTest {
                     assertEquals(0, cooled.count { it.builtNow }, "resting frames built in the frame at phase $phase")
                 }
             }
+        }
+    }
+
+    @Test
+    fun `a body that has just cooled is given focus and never steps back`() {
+        // Cooled, it goes on with its last hot frame, which may be of a later time than the resting tick: so does the
+        // instance the focus brings (B-251). The focus comes at every frame about the end of the heat.
+        for (browser in listOf(true, false)) {
+            val all =
+                drawn(browser) {
+                    repeat(16) { n ->
+                        val p = PressInteraction.Press(Offset(80f, 30f))
+                        emit(p)
+                        run(32)
+                        emit(PressInteraction.Release(p))
+                        run(MutantMotion.BOIL_OVER_OUT_MS.toInt() - 48 + 16 * (n % 8))
+                        focused = !focused
+                        run(400 + 16 * n)
+                    }
+                }
+            assertOnlyForward(all, "focus as it cools, browser $browser")
         }
     }
 

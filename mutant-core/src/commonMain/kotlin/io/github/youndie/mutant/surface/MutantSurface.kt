@@ -435,11 +435,17 @@ internal fun MutantSurface(
         fun now(): BodyPick {
             // B-220: the two ticks do not fall together, so a body going from one to the other could step back by up to 42
             // ms; it never draws a time before the one it last drew.
-            val drawnAt = if (clock.frozen) Double.NEGATIVE_INFINITY else inFrame.drawnAt(g, clock.nowMs)
+            val runs = !clock.frozen && !clock.paused && clock.holds == 0
+            val drawnAt = if (clock.frozen) Double.NEGATIVE_INFINITY else inFrame.drawnAt(clock.nowMs)
             val tickAt =
                 when {
                     clock.frozen -> clock.nowMs
+
                     hot -> maxOf(clock.hotTimeMs(), drawnAt)
+
+                    // B-251: nor does another instance of it, which has no frame of that time to go on with.
+                    runs -> maxOf(clock.restTimeMs(), drawnAt)
+
                     else -> clock.restTimeMs()
                 }
             // The press's heat, for the fill, the bubbles, the held drops and the running mosaic.
@@ -460,9 +466,10 @@ internal fun MutantSurface(
             // B-220: a body that has just cooled goes on drawing its last hot frame until a resting one of a later time is
             // there: the next tick's, or in the browser the one still being built. A clock that stands has no next
             // tick, so there the finished resting frame is built at once.
-            val runs = !clock.frozen && !clock.paused && clock.holds == 0
             val kept =
-                if (early == null && runs && !hot && !boil.on && kt == 0.0 && (drawnAt > tickAt || !waits)) {
+                if (early == null && runs && !hot && !boil.on && kt == 0.0 &&
+                    (drawnAt > clock.restTimeMs() || !waits)
+                ) {
                     inFrame.builtAt(g, drawnAt)
                 } else {
                     null
@@ -1040,6 +1047,33 @@ internal fun MutantSurface(
                     return aheadOf(g, dead, next, band, steps.frame())
                 }
 
+                // B-251: a new instance that comes after the body has boiled past the tick of its [first] frame, that of [at], is
+                // given a later one before it is taken, the one it replaces standing for it. That one, building nothing more of
+                // its own the while, has at most one frame under way: a second round is later than any it draws. A hot body
+                // is built in the frame whatever is here.
+                suspend fun inTime(
+                    built: Triple<Instance, FieldCache, io.github.youndie.mutant.gen.DeadPixels?>,
+                    first: Ahead,
+                    at: Double,
+                ): Pair<Ahead, Double> {
+                    var its = first to at
+                    try {
+                        repeat(LATER_FRAMES) {
+                            val drawnAt = if (clock.frozen) Double.NEGATIVE_INFINITY else inFrame.drawnAt(clock.nowMs)
+                            if (its.second >= drawnAt) return its
+                            keep.ahead.gives = true
+                            val later = maxOf(clock.restTimeMs(), drawnAt)
+                            val (g, cache, dead) = built
+                            its =
+                                scope.async(aheadOn) { buildAheadInSteps(g, cache, dead, later, null, grow = true) }.await() to
+                                later
+                        }
+                        return its
+                    } finally {
+                        keep.ahead.gives = false
+                    }
+                }
+
                 // B-236: the body on its way from another, or, while what it comes to is not built, as that one left it.
                 fun drawTurn(
                     slot: Slot,
@@ -1225,11 +1259,12 @@ internal fun MutantSurface(
                                 signature,
                                 scope,
                                 on = aheadOn,
-                                taken = { built, first: Ahead -> keep.ahead.preset(built.first, at, first) },
+                                taken = { built, (first, its) -> keep.ahead.preset(built.first, its, first) },
+                                renew = { built, (first, its) -> inTime(built, first, its) },
                             ) {
                                 val built = build()
-                                built to
-                                    buildAheadInSteps(built.first, built.second, built.third, at, null, grow = true)
+                                val (bg, bcache, bdead) = built
+                                built to (buildAheadInSteps(bg, bcache, bdead, at, null, grow = true) to at)
                             }
                             true
                         }
@@ -1243,11 +1278,12 @@ internal fun MutantSurface(
                         scope,
                         on = aheadOn,
                         inTurn = fitted,
-                        taken = { built, first: Ahead? -> first?.let { keep.ahead.preset(built.first, at, it) } },
+                        taken = { built, first -> first?.let { (f, its) -> keep.ahead.preset(built.first, its, f) } },
+                        renew = { built, first -> first?.let { (f, its) -> inTime(built, f, its) } },
                     ) {
                         val built = build()
                         val (bg, bcache, bdead) = built
-                        built to if (still) null else buildAheadInSteps(bg, bcache, bdead, at, null, grow = true)
+                        built to if (still) null else buildAheadInSteps(bg, bcache, bdead, at, null, grow = true) to at
                     }
                 }
                 if (later && turn.waits && turn.runs(clock)) return@drawWithCache drawTurn(slot, null)
@@ -1335,7 +1371,7 @@ internal fun MutantSurface(
                 val shown = registry.surface?.takeIf { it.isAttached }?.let { windowIn(it) }
                 // B-155: in the browser the next tick is built ahead from the first, its cache filled there: the one thread
                 // is the frame's, so nothing reads the cache while the build writes it.
-                if (resting && (cache.settledFor(g) || !waits)) {
+                if (resting && !keep.ahead.gives && (cache.settledFor(g) || !waits)) {
                     // B-89: the next tick's time as the clock will read it, so the frame built for it is found.
                     val next = clock.nextRestTimeMs()
                     // B-233: a body in a group shares the frame with those that join it, and is joined there too.
@@ -1395,7 +1431,7 @@ internal fun MutantSurface(
                 val byPathsNow = onGpu && (pour != null || slideP < 1 || hotPaths || losing)
                 // B-233: a joined body has its paths from the join, whatever its frame was built with.
                 val drawnNow = if (early != null && (joined != null || !byPathsNow)) keep.ahead.takenAt else t
-                inFrame.drawn(g, drawnNow)
+                inFrame.drawn(drawnNow)
                 drawnTimeProbe?.invoke(key, drawnNow, byPathsNow || (early == null && !now0.kept))
 
                 // B-225: the frame with its layers: a body alone keeps them only while it is on its way.

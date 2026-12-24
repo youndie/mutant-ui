@@ -54,12 +54,17 @@ internal data class Take(
     val longAt: Int = -1,
     /** How many frames late a build done between frames is there, in the browser's way. */
     val late: Int = 0,
+    /** How many frames late the first build asked for after a change is there, the new body's own, the others on time (B-251). */
+    val slow: Int = 0,
+    /** How many frames after the change that build is asked for at the soonest: a size builds its body once it has stood. */
+    val slowAfter: Int = 0,
 ) {
     override fun toString() =
         "$hz Hz, ${if (browser) "the browser's way" else "paths"}" +
             (if (turnAt >= 0) ", turned at frame $turnAt" else "") +
             (if (longAt >= 0) ", frame $longAt long" else "") +
-            if (late > 0) ", builds $late frames late" else ""
+            (if (late > 0) ", builds $late frames late" else "") +
+            if (slow > 0) ", the new body $slow frames late" else ""
 }
 
 /** One frame: its pixels and the kit's ms since the movement started. */
@@ -70,6 +75,8 @@ internal class Shot(
     val moved: Double,
     /** The bodies that drew a frame of an earlier time than their last in it. */
     val back: List<String>,
+    /** The bodies drawn from a frame that was built in this one. */
+    val built: List<String> = emptyList(),
 )
 
 /** Films [m] and hands each frame to [see], the one before the movement starts first. */
@@ -83,8 +90,9 @@ internal fun film(
     val clock = MutantClock(startMs = m.clockAt)
     val drawnAt = HashMap<String, Double>()
     val back = ArrayList<String>()
+    val built = ArrayList<String>()
     var root: Job? = null
-    val held = if (take.late > 0) LateBuilds(take.late) else null
+    val held = if (take.late > 0 || take.slow > 0) LateBuilds(take.late) else null
     val scene =
         ImageComposeScene(WIDE, m.tall, Density(1f)) {
             root = rememberCoroutineScope().coroutineContext.job.top()
@@ -96,7 +104,8 @@ internal fun film(
                 LocalMutantTickWaits provides !take.browser,
                 LocalMutantAheadOn provides (held ?: aheadDispatcher),
                 LocalMutantBodyAsImage provides false,
-                LocalMutantDrawnTimeProbe provides { key, t, _ ->
+                LocalMutantDrawnTimeProbe provides { key, t, builtNow ->
+                    if (builtNow) built += key
                     val last = drawnAt[key]
                     if (last != null && t < last) back += "$key draws its frame of $t after that of $last"
                     drawnAt[key] = t
@@ -144,13 +153,15 @@ internal fun film(
         val ms = if (take.turnAt >= 0) take.turnAt * step + TURN_MS else m.ms.toDouble()
         for (i in 0 until (ms / step).toInt()) {
             if (i == take.turnAt) on = false
+            if (i == take.slowAfter || i - take.turnAt == take.slowAfter) held?.slow = take.slow
             m.hand?.invoke(hand, (now - start).toInt(), i)
             val dt = if (i == take.longAt) LONG_MS else step
             back.clear()
+            built.clear()
             val px = frame(dt)
             val moved = minOf(dt, MOST_MS)
             kit += moved
-            see(Shot(px, kit, moved, back.toList()))
+            see(Shot(px, kit, moved, back.toList(), built.toList()))
         }
         check(m.hand == null || hand.used) { "${m.name}: the hand pressed nothing" }
     } finally {
@@ -166,19 +177,28 @@ private class LateBuilds(
     private var frame = 0
     private var running = false
 
+    /** What the next build asked for is late by besides, once. */
+    var slow = 0
+
     override fun dispatch(
         context: CoroutineContext,
         block: Runnable,
     ) {
         // One under way lets the thread go every few ms: it goes on in the same frame, however fast the machine.
-        if (running) due.addFirst(frame to block) else due.addLast(frame + 1 + late to block)
+        if (running) due.addFirst(frame to block) else due.addLast(frame + 1 + late + slow to block)
+        if (!running) slow = 0
     }
 
     /** Before a frame: what is due by it. */
     fun frame() {
         frame++
         running = true
-        while (due.isNotEmpty() && due.first().first <= frame) due.removeFirst().second.run()
+        while (true) {
+            // One held up holds up none asked for after it.
+            val next = due.firstOrNull { it.first <= frame } ?: break
+            due.remove(next)
+            next.second.run()
+        }
         running = false
     }
 }
