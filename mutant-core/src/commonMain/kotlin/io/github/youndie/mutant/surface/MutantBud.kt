@@ -45,6 +45,10 @@ internal class MutantBud {
 
     private var asked = Double.NaN
 
+    /** Those that came with it, and its place among them. */
+    private var cascade: BudCascade? = null
+    private var turn = 0
+
     /** The content is composed anew at [now]. */
     fun ask(now: Double) {
         pending = true
@@ -59,6 +63,7 @@ internal class MutantBud {
     fun come(
         of: MorphMember?,
         source: MorphMember?,
+        now: Double,
     ) {
         pending = false
         if (of == null || source == null) return
@@ -67,12 +72,14 @@ internal class MutantBud {
         from = 0.0
         since = Double.NaN
         between(of, source)
+        cascade = source.cascade?.takeIf { it.asked == now } ?: BudCascade(now).also { source.cascade = it }
+        turn = cascade?.next() ?: 0
         of.group.sets(of, new = true)
     }
 
     /** The body can be drawn. */
     fun ready(now: Double) {
-        if (leads && since.isNaN()) since = inTurn(now)
+        if (leads && since.isNaN()) since = inTurn(now, cascade)
     }
 
     /** Turns back out half-way. */
@@ -99,7 +106,7 @@ internal class MutantBud {
         from = 1.0
         out = false
         between(of, to)
-        since = inTurn(now)
+        since = inTurn(now, null)
         of.group.sets(of, new = false)
     }
 
@@ -111,11 +118,20 @@ internal class MutantBud {
         member?.let { it.group.sets(it, new = false) }
     }
 
-    /** The bodies of one neighbour go one after another, the brief's cascade, and all are home by its 500 ms. */
-    private fun inTurn(now: Double): Double {
+    /**
+     * The bodies of one neighbour go one after another, the brief's cascade, and all are home by its 500 ms. Those that
+     * come together ([with]) go in the order they are laid out, whichever the browser has built first (B-259); one built
+     * after its time goes at once.
+     */
+    private fun inTurn(
+        now: Double,
+        with: BudCascade?,
+    ): Double {
         val source = checkNotNull(source)
-        val at = min(max(now, source.budAt + CASCADE_MS), now + LAST_MS)
-        source.budAt = at
+        val free = max(now, source.budAt + CASCADE_MS)
+        val due = if (with == null) free else max(now, with.from(free) + turn * CASCADE_MS)
+        val at = min(due, now + LAST_MS)
+        source.budAt = max(source.budAt, at)
         return at
     }
 
@@ -204,5 +220,21 @@ internal class MutantBud {
 
         /** The latest a body of a cascade sets out, ms: the brief has a screen whole by 500. */
         const val LAST_MS = 500 - MutantMotion.SLIDE_MS
+    }
+}
+
+/** The bodies that come out of one neighbour together, [asked] for at one moment. */
+internal class BudCascade(
+    val asked: Double,
+) {
+    private var turns = 0
+    private var first = Double.NaN
+
+    fun next(): Int = turns++
+
+    /** When its first is due: as the first body of it, whichever that is, can be drawn at [free]. */
+    fun from(free: Double): Double {
+        if (first.isNaN()) first = free
+        return first
     }
 }

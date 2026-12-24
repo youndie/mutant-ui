@@ -102,7 +102,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-257](docs/backlog/B-257-a-moving-size-under-the-pause.md) `[ ]` | Under reduce motion a moving size does not redraw the body anew | P2 | S | B-225 |
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 
-## Closed (231)
+## Closed (232)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -351,6 +351,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-245](docs/backlog/B-245-the-bar-for-smooth-motion.md) `[x]` - The bar for smooth motion, and the matrix it is held on
 - [B-252](docs/backlog/B-252-safari-on-an-iphone-draws-eighteen-frames-a-second.md) `[x]` - Safari on an iPhone holds the display's pace
 - [B-258](docs/backlog/B-258-a-test-too-slow-for-the-runner.md) `[x]` - The outline tests finish well inside the runner's limit
+- [B-259](docs/backlog/B-259-buds-go-in-their-order.md) `[x]` - Buds set out in the order they are laid out
 
 **Bodies in a group join, part, bud and become one another on every host within the same bar**
 

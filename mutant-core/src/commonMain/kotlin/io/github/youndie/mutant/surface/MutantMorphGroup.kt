@@ -562,6 +562,9 @@ internal class MorphMember(
     var bud: MutantBud? = null
     var budAt = Double.NEGATIVE_INFINITY
 
+    /** The last that came out of this body together (B-259). */
+    var cascade: BudCascade? = null
+
     fun travels(): Boolean = bud?.travels(clock.nowMs) == true
 
     /** How far it is on its way, 1 at home. */

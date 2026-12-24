@@ -136,6 +136,23 @@ class MorphBudTest {
         }
     }
 
+    /** B-259: the browser builds the four in any order, and the first built was the first to go. */
+    @Test
+    fun `in the browser too they set out in the order they are laid out`() {
+        repeat(4) { visit ->
+            // As on a first visit: nothing of them is kept, each is to be built.
+            BodyPool.clear()
+            stage(FOUR, MorphLook(browser = true)).use { s ->
+                repeat(8) { s.settled() }
+                on = true
+                val film = List(40) { s.settled() }
+                val home = FOUR.map { p -> film.indexOfFirst { it.words(p) } * 16 }
+                assertTrue(home.first() > 0, "visit $visit: the first comes home: $home")
+                for ((a, b) in home.zipWithNext()) assertTrue(b - a in 32..48, "visit $visit, 40 ms apart: $home")
+            }
+        }
+    }
+
     @Test
     fun `turned back at any moment it goes on from where it is`() {
         val p = Place(250, 96)
