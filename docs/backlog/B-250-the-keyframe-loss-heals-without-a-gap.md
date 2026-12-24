@@ -1,7 +1,7 @@
 ---
 id: B-250
 title: "The keyframe loss heals without a frame of empty rows"
-status: question
+status: done
 priority: P1
 size: S
 stage: stage-7-smooth
@@ -49,3 +49,5 @@ the 70 was measured to that strip.
   (a departure, D20).
 
 The owner decides: the gate's allowance is not widened by the loop.
+
+**Answered by the owner, 2026-12-24: 84, at the end of the loss alone.** Its start keeps 70, and the picture stays the design's.

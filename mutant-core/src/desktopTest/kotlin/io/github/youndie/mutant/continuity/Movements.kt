@@ -624,7 +624,9 @@ internal val movements: List<Movement> =
             cuts =
                 listOf(
                     Cut("B-48", 48),
-                    Cut("B-48", 70, on = listOf(410, 1_540)),
+                    Cut("B-48", 70, on = listOf(410)),
+                    // The last third of the band goes at once, its blocks dragged out over the empty page: the owner's answer in B-250.
+                    Cut("B-48", 84, on = listOf(1_540)),
                 ),
             clockAt = 3_000.0,
             hand = { ms, frame ->
