@@ -718,6 +718,7 @@ Decided by [B-230](../backlog/B-230-two-bodies-as-one-field.md)'s spike, 2026-12
 
 - **The bodies draw, not the group** (B-233). A joined body keeps its image of a tick, its layer, its scroll without a redraw, the pool and the keyframe loss, and the group only tells it who is near. Rejected: the group drawing a pair behind its members' content, which would need each of those a second time.
 - **Joining is asked for**, by a group with a spacing. Rejected: every body of a screen by default, which welds a list's cards.
+- **One body becomes another between two fields** ([B-236](../backlog/B-236-one-body-becomes-another.md), 2026-12-24), under a `MutantMorphKey` in a group. Each field is stretched to the slot of the moment, its corners kept, and the distance goes from the one to the other in 330 ms, so there is one outline at every moment. Drips, flow lines and mosaic are not in that field: the first's go in the first half and the second's come in the second. A turn starts from the picture shown. Drawn by paths on every host. Rejected: stretching a picture of the first; Compose's shared element transition.
 
 ### D27. What smooth means: two bars, a matrix and a list of gestures
 

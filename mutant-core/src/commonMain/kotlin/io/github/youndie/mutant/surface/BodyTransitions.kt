@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -18,6 +19,7 @@ import androidx.compose.ui.layout.findRootCoordinates
 import io.github.youndie.mutant.clock.readMutantClock
 import io.github.youndie.mutant.gen.Instance
 import io.github.youndie.mutant.gen.PourFront
+import io.github.youndie.mutant.gen.Slot
 import io.github.youndie.mutant.gen.jsRound
 import io.github.youndie.mutant.gen.jsToFixed
 import io.github.youndie.mutant.tokens.MutantMotion
@@ -91,6 +93,22 @@ internal fun PourFront.toPath(): Path =
         lineTo(left.toFloat(), bottom.toFloat())
         close()
     }
+
+/** This path of the scene of the slot [from] in the one of [to], as wide and as tall as that is; itself where they are alike. */
+internal fun Path.fitted(
+    from: Slot,
+    to: Slot,
+): Path {
+    if (from.w == to.w && from.h == to.h && from.ox == to.ox && from.oy == to.oy) return this
+    val m = Matrix()
+    m.translate(to.ox.toFloat(), to.oy.toFloat())
+    m.scale((to.w / from.w).toFloat(), (to.h / from.h).toFloat())
+    m.translate(-from.ox.toFloat(), -from.oy.toFloat())
+    return Path().also {
+        it.addPath(this)
+        it.transform(m)
+    }
+}
 
 /**
  * Draws [block] as a sliding body at progress [p] from [dx] dp away (the switch's thumb): eased home by

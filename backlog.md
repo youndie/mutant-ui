@@ -80,7 +80,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-225](docs/backlog/B-225-a-body-whose-size-moves.md) `[ ]` | A body whose size changes on every frame keeps its shape | P1 | M | B-236 |
 | [B-226](docs/backlog/B-226-a-screens-first-visit.md) `[ ]` | A screen composed for the first time holds the bar | P1 | M | B-219 |
 | [B-234](docs/backlog/B-234-the-joined-body-by-the-shader.md) `[ ]` | A joined body drawn by the shader | P1 | M | B-233 |
-| [B-236](docs/backlog/B-236-one-body-becomes-another.md) `[ ]` | One body becomes another | P1 | L | B-231 |
 | [B-237](docs/backlog/B-237-bodies-bud-and-return.md) `[ ]` | A new body buds from its neighbour and returns into it | P1 | M | B-232 |
 | [B-239](docs/backlog/B-239-the-morph-in-the-sample.md) `[ ]` | The morph in the sample, under a finger | P1 | S | B-233 |
 | [B-240](docs/backlog/B-240-the-morph-on-every-platform.md) `[ ]` | The morph holds the bar on every platform | P1 | M | B-216, B-234, B-236, B-237, B-239 |
@@ -93,6 +92,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-250](docs/backlog/B-250-the-keyframe-loss-heals-without-a-gap.md) `[ ]` | The keyframe loss heals without a frame of empty rows | P1 | S | B-228 |
 | [B-254](docs/backlog/B-254-the-warm-up-on-windows.md) `[ ]` | The warm-up of GPU programs, measured on Windows | P1 | S | B-227 |
 | [B-255](docs/backlog/B-255-moved-by-offset-a-body-stands-still.md) `[ ]` | A body moved far by an offset goes on living | P1 | S | B-87 |
+| [B-256](docs/backlog/B-256-a-body-keeps-its-necks-as-it-changes.md) `[ ]` | A body keeps its necks as it becomes another | P1 | M | B-236 |
 | [B-109](docs/backlog/B-109-bodies-as-vectors-in-the-browser.md) `[ ]` | Resting bodies as vectors in the browser | P2 | S | - |
 | [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P2 | M | - |
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
@@ -103,7 +103,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-253](docs/backlog/B-253-the-gate-passes-by-its-seeds.md) `[ ]` | The continuity gate does not pass or fail by a body's seed | P2 | S | B-228 |
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 
-## Closed (227)
+## Closed (228)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -358,5 +358,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-232](docs/backlog/B-232-the-life-of-a-neck.md) `[x]` - A neck catches, holds, tears and draws back
 - [B-233](docs/backlog/B-233-mutant-morph-group.md) `[x]` - MutantMorphGroup: the bodies inside flow into each other
 - [B-235](docs/backlog/B-235-two-looks-in-one-body.md) `[x]` - Two fills, two states, one body
+- [B-236](docs/backlog/B-236-one-body-becomes-another.md) `[x]` - One body becomes another
 
 <!-- END INDEX -->

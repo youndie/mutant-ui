@@ -23,6 +23,8 @@ one thing to come out of another.
   7. **pull to refresh**: B-105's two bodies replaced by one that changes.
 - **The menu's trap.** A popup is a window of its own (D10), so no neck can be drawn from the page into it. The popup draws
   the neck and a copy of its anchor's body over the anchor, in register, as it draws the page's Tape (B-197).
+- **A sheet or a dialog is a window too**: a key in the page's group is not seen in it. The sixth needs what the first body showed
+  handed over between roots, with its place on the window ([B-236](B-236-one-body-becomes-another.md)).
 - **What stays**: the venom of the segmented button, menu and drawer is the design's own and is not replaced.
 - Every one is behind the component's default only after the owner has seen it; the design draws none of these, so a
   component whose rest changes is a recorded departure (D20).

@@ -1,8 +1,10 @@
 package io.github.youndie.mutant.sample
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,6 +28,7 @@ import io.github.youndie.mutant.components.MutantTableCellStyle
 import io.github.youndie.mutant.components.MutantTableColumn
 import io.github.youndie.mutant.icons.MutantIcons
 import io.github.youndie.mutant.surface.MutantMorphGroup
+import io.github.youndie.mutant.surface.MutantMorphKey
 
 // The sections of Containment, in the catalogue's order (`SpecCatalogue.kt`); `ComponentsPage` lays them out.
 
@@ -125,7 +128,7 @@ internal fun Tables(s: SampleStrings) {
     }
 }
 
-/** B-233: one row at two gaps, joined and apart; dragging bodies into each other is B-239's. */
+/** B-233: one row at two gaps, joined and apart; B-236: a button that becomes a card. Dragging bodies together is B-239's. */
 @Composable
 internal fun Morphs(s: SampleStrings) {
     Variants(s) {
@@ -140,5 +143,25 @@ internal fun Morphs(s: SampleStrings) {
                 }
             }
         }
+        Cell("${s.record} → ${s.untitled}", BAR) {
+            var open by remember { mutableStateOf(false) }
+            // The card's room is there from the start, so nothing below it moves.
+            MutantMorphGroup(Modifier.fillMaxWidth().height(MORPH_ROOM)) {
+                Box {
+                    MutantMorphKey("record") {
+                        if (open) {
+                            MutantCard(Modifier.fillMaxWidth(), onClick = { open = false }, key = "morph/card") {
+                                MutantCardTitle(s.untitled)
+                                MutantCardSubtitle(s.sideA)
+                            }
+                        } else {
+                            MutantButton(s.record, { open = true }, key = "morph/button")
+                        }
+                    }
+                }
+            }
+        }
     }
 }
+
+private val MORPH_ROOM = 120.dp

@@ -156,6 +156,20 @@ internal class HeatMachine {
         impulses++
     }
 
+    /** Goes on cooling from where [o] stands at [now]: the body it heated has become this one (B-236). */
+    fun takeOver(
+        o: HeatMachine,
+        now: Double,
+    ) {
+        if (held) return
+        if (o.at(now) > at(now)) {
+            press.land(now, o.at(now))
+            letGo = if (o.on) now else o.letGo
+        }
+        if (o.hoverAt(now) > hoverAt(now)) hover.land(now, o.hoverAt(now))
+        impulses++
+    }
+
     fun hover(now: Double) {
         if (hovered) return
         hover.restart(now, hoverTarget)
