@@ -116,10 +116,10 @@ fun MorphStage(
                 MutantSlider(gap, { gap = it }, wide.testTag("morph-gap"), words.rowGap, ROW_GAPS, key = "morph/gap")
             }
             MutantMorphGroup(spacing = spacing.dp) {
-                Row(horizontalArrangement = Arrangement.spacedBy(gap.dp)) {
+                Row(Modifier.testTag("morph-row"), horizontalArrangement = Arrangement.spacedBy(gap.dp)) {
                     MutantIconButton(MutantIcons.Play, words.play, {}, key = "morph/row/play")
                     MutantButton(words.record, {}, key = "morph/row/record")
-                    MutantButton(words.reset, {}, key = "morph/row/reset")
+                    MutantFab(MutantIcons.Add, words.newRecording, {}, key = "morph/row/add")
                 }
             }
             BecomesACard(words, spacing)

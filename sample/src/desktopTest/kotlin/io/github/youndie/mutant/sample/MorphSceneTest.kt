@@ -13,6 +13,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
@@ -40,13 +41,16 @@ import kotlin.test.assertTrue
 class MorphSceneTest {
     private val words = MorphWords(russian = false)
 
-    private fun scene(block: ComposeUiTest.() -> Unit) =
-        runDesktopComposeUiTest(390, 1_400) {
-            mainClock.autoAdvance = false
-            setContent { CompositionLocalProvider(LocalDensity provides Density(1f)) { MorphScene(words) } }
-            mainClock.advanceTimeBy(600)
-            block()
-        }
+    /** A phone's window by default, so the page has something to scroll. */
+    private fun scene(
+        tall: Int = 844,
+        block: ComposeUiTest.() -> Unit,
+    ) = runDesktopComposeUiTest(390, tall) {
+        mainClock.autoAdvance = false
+        setContent { CompositionLocalProvider(LocalDensity provides Density(1f)) { MorphScene(words) } }
+        mainClock.advanceTimeBy(600)
+        block()
+    }
 
     private fun ComposeUiTest.box(tag: String): Rect =
         onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
@@ -156,6 +160,8 @@ class MorphSceneTest {
                     (at.top.toInt() until at.bottom.toInt() + 16).count { was[x, it] != now[x, it] }
                 }
             assertTrue(moved > 0, "it boils where it was left")
+            // Taken again from where it stands, not from where the hand had got to past the edge.
+            bring(40)
         }
 
     @Test
@@ -170,9 +176,28 @@ class MorphSceneTest {
             slide("morph-spacing", 30)
             bring(26)
             assertTrue(joined(), "at 30 it catches at 26")
+        }
+
+    @Test
+    fun `the row's gap is its slider's and its widest stays on the phone`() =
+        scene(1_400) {
+            fun of(name: String) =
+                onNode(hasContentDescription(name) and hasAnyAncestor(hasTestTag("morph-row")))
+                    .fetchSemanticsNode()
+                    .boundsInRoot
+
+            fun between() =
+                onNode(hasText(words.record) and hasAnyAncestor(hasTestTag("morph-row")))
+                    .fetchSemanticsNode()
+                    .boundsInRoot
+                    .let {
+                        listOf(it.left - of(words.play).right, of(words.newRecording).left - it.right)
+                    }
+            assertEquals(listOf(4f, 4f), between())
             slide("morph-gap", 40)
-            val stage = box("morph-stage")
-            assertTrue(stage.right <= 390f, "the row's widest gap stays on the phone")
+            assertEquals(listOf(40f, 40f), between())
+            assertEquals(56f, of(words.newRecording).width, "the last one is not squeezed")
+            assertTrue(of(words.newRecording).right <= 374f, "inside the page's edge")
         }
 
     @Test
@@ -203,7 +228,7 @@ class MorphSceneTest {
 
     @Test
     fun `every pair stands on the stage in both palettes`() =
-        scene {
+        scene(1_400) {
             File("build/morph").mkdirs()
             for (palette in listOf(words.themeEfir, words.themeKopiya)) {
                 press(palette)
