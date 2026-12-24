@@ -20,6 +20,11 @@ had passed: «a button loses its signal», a leap of 13 px at 66 ms where 7 are 
 [B-246](B-246-the-venom-takes-hold-over-frames.md)'s `Cut` allows 30. With the movement last, and nothing else changed, the gate is green. So a tick can move an edge
 by 13 px, and the allowance measured here is to say whether that is the boil or a fault.
 
+[B-239](B-239-the-morph-in-the-sample.md) a third time: a read under a condition in `MutantMorphGroup` gave the bodies in it new seeds, and two movements
+failed at 120 Hz, by paths and as the browser draws: «bodies joined and parted», a leap of 11 px at 66 ms where 9 are allowed, and
+«a joined button loses its signal», where only 21 of 73 frames changed. The second is no allowance but the least a gate asks to
+have moved, and with another seed it is not met: that is to be explained, not only measured.
+
 - **The decision.** Every body in `Movements.kt` has a key of its own, so a change of layout does not roll the gate's dice. The boil's
   allowance is measured, over many seeds of each body, as the most an edge moves in one tick of a body standing still, and
   written with that measurement.

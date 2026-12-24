@@ -73,7 +73,9 @@ public fun MutantMorphGroup(
 ) {
     val k = spacing.value.toDouble()
     val group = remember(k) { if (k > 0) MorphGroup(k) else null }
-    group?.tear = LocalMutantMorphTear.current
+    // Read outside of the condition: a group of the composition's own here would give every unkeyed body in it another seed.
+    val tear = LocalMutantMorphTear.current
+    group?.tear = tear
     Box(
         modifier
             .onGloballyPositioned { group?.coords = it }

@@ -53,6 +53,9 @@ Built; the numbers are not chosen, so the item waits for the owner.
 - **The tear reaches a group by `LocalMutantMorphTear`**, behind the opt-in `MutantMorphTuning`: the sample is another module and sees
   nothing internal. Rejected: a parameter of `MutantMorphGroup`, which would be API for good; a friend path, which every target of the
   sample would need its own of. Both names go when the ratio is chosen.
+- **The ratio is read outside of any condition.** Under `group?.` the read made a group of the composition's own, and every body
+  without a key in a `MutantMorphGroup` had another seed, so another shape. The continuity gate told of it, and of its own debt
+  ([B-253](B-253-the-gate-passes-by-its-seeds.md)).
 - A new ratio is asked as the bodies next move. A new spacing makes a new group, whose bodies are joined or apart at once: a pair held
   between 1 and 1.6 of it parts in that frame.
 - **Past about 1.7 a longer hold shows little slime.** The strand keeps its area, so at 28 dp of a spacing of 16 its fill is thinner than
