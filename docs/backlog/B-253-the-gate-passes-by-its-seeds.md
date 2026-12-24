@@ -15,6 +15,11 @@ turned at frame 9: leaps 22 px, 21 allowed". The button on the sheet had no key,
 (B-206), and the item had changed that place. Tried with 24 seeds given by key, the code before and after answers the same: 3 of
 them leap 22 px. A drip of theirs moves 8 px in a tick, where the gate allows 7 for the boil. The sheet's button keeps the seed it had.
 
+[B-232](B-232-the-life-of-a-neck.md) met it again: a movement put in the middle of the list gave every body after it a new seed, and two failed that
+had passed: «a button loses its signal», a leap of 13 px at 66 ms where 7 are allowed, and «drawer venom», 31 px where
+[B-246](B-246-the-venom-takes-hold-over-frames.md)'s `Cut` allows 30. With the movement last, and nothing else changed, the gate is green. So a tick can move an edge
+by 13 px, and the allowance measured here is to say whether that is the boil or a fault.
+
 - **The decision.** Every body in `Movements.kt` has a key of its own, so a change of layout does not roll the gate's dice. The boil's
   allowance is measured, over many seeds of each body, as the most an edge moves in one tick of a body standing still, and
   written with that measurement.

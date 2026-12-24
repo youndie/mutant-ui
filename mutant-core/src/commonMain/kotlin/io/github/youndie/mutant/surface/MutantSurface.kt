@@ -138,7 +138,7 @@ internal fun MutantSurface(
     val inFrame = remember { FrameMemo() }
     // B-233: in a [MutantMorphGroup] the body joins those near it. The bodies inside it are its content and join nothing.
     val group = LocalMutantMorphGroup.current
-    val member = remember(group != null) { group?.let { MorphMember(it) } }
+    val member = remember(group != null, clock) { group?.let { MorphMember(it, clock) } }
     if (member != null && group != null) {
         androidx.compose.runtime.DisposableEffect(member, group) {
             member.group = group
@@ -484,6 +484,9 @@ internal fun MutantSurface(
     if (member != null) {
         member.density = densityNow
         member.over = p.overhang
+        member.radius = p.radius
+        member.instant = instant
+        member.group.steps = steps
         member.joins = {
             state != BodyState.Disabled && state != BodyState.Success && tuneBodies?.hidden != true &&
                 tune?.hides(clock, tuneStill) != true && !enableTune.hides(clock, tuneStill) && !sliding()
@@ -856,7 +859,7 @@ internal fun MutantSurface(
                                     .markNow()
                             val pic = pictureOf(g, f, next, 0.0, joined)
                             val still = stillOf(g, dead, inFrame = false)
-                            val spare = if (joined != null) group?.spill ?: 0.0 else 0.0
+                            val spare = if (joined != null) group?.spill(parts[0]) ?: 0.0 else 0.0
                             rasterisedBody(g, slot.ox, slot.oy, d, layoutDirection, band, spare) {
                                 drawBody(
                                     g,
@@ -1090,13 +1093,13 @@ internal fun MutantSurface(
                 val hotPaths = now0.hotPaths
                 var frame = now0.frame
                 member?.stirred
-                val beside = member?.group?.beside(member).orEmpty()
-                val parts = beside.parts()
+                val beside = member?.group?.beside(member, g, frame).orEmpty()
+                val parts = beside.map { it.part }
                 val joined =
                     when {
                         member == null || parts.isEmpty() -> null
                         early != null && early.frame === frame && early.beside == parts -> early.joined
-                        else -> member.pathsWith(g, frame, beside, parts)
+                        else -> member.pathsWith(beside.map { it.g }, parts)
                     }
                 // B-86: what the window shows of the body now, in the surface's pixels; an image covering less is not drawn.
                 val shown = registry.surface?.takeIf { it.isAttached }?.let { windowIn(it) }
@@ -1116,9 +1119,8 @@ internal fun MutantSurface(
                             if (frames.isNullOrEmpty() || null in frames) {
                                 aheadOf(g, dead, next, band, f)
                             } else {
-                                val nextParts =
-                                    besideNext.mapIndexed { i, b -> JoinPart(checkNotNull(frames[i]), b.dx, b.dy) }
-                                val with = member.group.joinedAhead(g, f, besideNext.map { it.g }, nextParts)
+                                val nextParts = besideNext.mapIndexed { i, b -> b.part(checkNotNull(frames[i])) }
+                                val with = member.group.joinedAhead(besideNext.map { it.g }, nextParts)
                                 aheadOf(g, dead, next, band, f, nextParts, with)
                             }
                         } else if (waits) {

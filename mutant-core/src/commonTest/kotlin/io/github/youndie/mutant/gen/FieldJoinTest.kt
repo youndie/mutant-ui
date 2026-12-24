@@ -150,6 +150,43 @@ class FieldJoinTest {
     }
 
     @Test
+    fun `a strand runs whole through the mosaic at its root`() {
+        val k = 16.0
+        for (i in 0 until 24) {
+            val (a, b) = pair(i, k, "w")
+            val scene = JoinScene(listOf(a, b), k)
+            for (gap in listOf(12.0, 18.0, 24.0)) {
+                JoinScene.place(a, b, 1 to 0, gap)
+                scene.neck(1.0)
+                val thin = scene.draw().outline().narrowest(a.g.slot.w - 6, a.g.slot.w + gap + 6, -20.0, 110.0)
+                assertTrue(thin >= 2 * NeckPlace.THIN * k, "pair $i, $gap dp apart: the strand is $thin wide")
+            }
+        }
+    }
+
+    @Test
+    fun `an arm on its way out shows nothing until it leaves the body`() {
+        val k = 16.0
+        for (i in 0 until 6) {
+            val (a, b) = pair(i, k)
+            val scene = JoinScene(listOf(a, b), k)
+            // Side by side: a drip that hangs into the body below is joined to it by the first of the pull.
+            for (side in listOf(1 to 0, -1 to 0)) {
+                JoinScene.place(a, b, side, 15.0)
+                scene.neck(0.0)
+                val before = scene.draw().outline()
+                scene.neck(.01)
+                val after = scene.draw().outline()
+                assertEquals(
+                    0,
+                    before.awayFrom(after, .15).size + after.awayFrom(before, .15).size,
+                    "pair $i from $side",
+                )
+            }
+        }
+    }
+
+    @Test
     fun `a fill ends a little way under its neighbour's`() {
         val k = 16.0
         val (a, b) = pair(0, k)

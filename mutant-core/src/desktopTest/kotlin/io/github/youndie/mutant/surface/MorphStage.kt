@@ -113,7 +113,11 @@ internal class Shown(
         javax.imageio.ImageIO.write(image, "png", java.io.File(path))
     }
 
-    private fun lime(i: Int) = px[i] and 0xFFFFFF == LIME
+    /** Lime, or lime for the most part: a strand drawn out is 1.5 px of it between two lines (B-232). */
+    private fun lime(i: Int): Boolean {
+        val green = px[i] shr 8 and 255
+        return green >= MOSTLY && green > 3 * (px[i] and 255)
+    }
 
     /** How many separate pieces of lime there are, of [least] px and more: a drop or a sliver is none. */
     fun pieces(least: Int = 400): Int {
@@ -161,7 +165,8 @@ internal class Shown(
         }
 
     companion object {
-        const val LIME = 0xB6FF1A
+        /** Under half of the lime's green, which a strand between two rows of pixels gives to each. */
+        const val MOSTLY = 110
     }
 }
 

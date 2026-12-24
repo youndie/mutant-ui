@@ -21,6 +21,21 @@ internal class JoinScene(
         return this
     }
 
+    /** Gives the first two bodies the neck of [life] that where they stand makes, and returns the gap between them. */
+    fun neck(life: Double): Double {
+        val (a, b) = bodies
+        val p =
+            a.g.slot.let { v ->
+                b.g.slot.let { w -> NeckPlace.of(v.w, v.h, v.r, w.w, w.h, w.r, b.dx - a.dx, b.dy - a.dy) }
+            }
+        val arms = p.arms(life, k)
+        a.arms = listOfNotNull(arms?.first)
+        b.arms = listOfNotNull(arms?.second)
+        a.pulls = List(bodies.size) { life }
+        b.pulls = a.pulls
+        return p.gap
+    }
+
     /** The bodies where they stand with nothing joined. */
     fun alone(): Outline {
         joined.fill(false)
