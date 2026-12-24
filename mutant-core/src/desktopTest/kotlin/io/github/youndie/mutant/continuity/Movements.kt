@@ -325,6 +325,16 @@ internal val movements: List<Movement> =
             pace = 2 * MORPH_WAY / SLIDE,
             tall = 200,
         ) { on -> Joined(on) },
+        // B-232: from 14 dp apart, one over the other 14, past where they tear, and back past where they catch.
+        Movement(
+            "neck torn and caught",
+            null,
+            listOf("MutantMorphGroup"),
+            700,
+            // The fastest a strand's tip draws back, 40 dp a life over 168 ms and most of it by halfway, and the way itself.
+            pace = 2 * NECK_WAY / SLIDE + NECK_TIP,
+            tall = 200,
+        ) { on -> Joined(!on, 14, NECK_WAY) },
         Movement(
             "segmented venom",
             Gesture.Venom,
@@ -690,11 +700,19 @@ private fun Pressed(on: Boolean) {
 /** How far the bodies of [Joined] are brought together, dp: from out of each other's reach to touching. */
 private const val MORPH_WAY = 30
 
+/** From joined at 14 dp to torn at 32, and the most a strand's tip moves meanwhile, dp a ms. */
+private const val NECK_WAY = 18
+private const val NECK_TIP = .34
+
 /** Two pairs in a group each (B-233), side by side and one over the other, brought together on the slide's curve and back. */
 @Composable
-private fun Joined(on: Boolean) {
+private fun Joined(
+    on: Boolean,
+    least: Int = 0,
+    way0: Int = MORPH_WAY,
+) {
     val clock = readMutantClock()
-    var way by remember { mutableFloatStateOf(0f) }
+    var way by remember { mutableFloatStateOf(if (on) 1f else 0f) }
     LaunchedEffect(on) {
         val from = way
         val since = clock.nowMs
@@ -711,7 +729,7 @@ private fun Joined(on: Boolean) {
             MutantButton(
                 "Нет",
                 {},
-                Modifier.absoluteOffset { IntOffset(90 + ((1 - way) * MORPH_WAY).roundToInt(), 0) }.width(90.dp),
+                Modifier.absoluteOffset { IntOffset(90 + (least + (1 - way) * way0).roundToInt(), 0) }.width(90.dp),
             )
         }
         MutantMorphGroup(Modifier.absoluteOffset(200.dp)) {
@@ -720,7 +738,7 @@ private fun Joined(on: Boolean) {
                 MutantIcons.Search,
                 null,
                 {},
-                Modifier.absoluteOffset { IntOffset(0, 62 + ((1 - way) * MORPH_WAY).roundToInt()) },
+                Modifier.absoluteOffset { IntOffset(0, 62 + (least + (1 - way) * way0).roundToInt()) },
             )
         }
     }

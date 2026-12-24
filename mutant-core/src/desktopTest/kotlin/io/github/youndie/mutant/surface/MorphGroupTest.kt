@@ -85,10 +85,11 @@ class MorphGroupTest {
                     if (pieces == 1 && joinedFrom < 0) joinedFrom = g
                     if (joinedFrom >= 0) assertEquals(1, pieces, "$g dp apart, one since $joinedFrom")
                 }
-                assertTrue(joinedFrom in 8..15, "one body from $joinedFrom dp")
+                assertEquals(15, joinedFrom, "one body from the first gap under the spacing")
                 for (g in 1..40) {
                     gap = g
-                    assertEquals(if (g <= joinedFrom) 1 else 2, stage.frame().pieces(), "$g dp apart, on the way back")
+                    // They hold on to 1.6 of it (B-232).
+                    assertEquals(if (g < 26) 1 else 2, stage.frame().pieces(), "$g dp apart, on the way back")
                 }
                 assertEquals(0, stage.frame().differs(apart), "back where it was, the picture is what it was")
             }
@@ -584,6 +585,117 @@ class MorphGroupTest {
         // The slide takes 330 ms, twenty frames.
         for (i in 0 until 15) assertEquals(0, grouped[i].differs(alone[i], over = 24), "frame $i on its way")
         assertEquals(1, grouped.last().pieces(), "home")
+    }
+
+    /** B-232: a pair under a clock that runs, moved to [to] dp; each frame after that, and the last after half a second. */
+    private fun moved(
+        from: Int,
+        to: Int,
+        look: MorphLook = MorphLook(),
+        clock: MutantClock = MutantClock(),
+    ): List<Shown> {
+        var gap by mutableIntStateOf(from)
+        return MorphStage(clock, look) { Pair(move = Modifier.offset { IntOffset(gap, 0) }) }.use { stage ->
+            stage.frames(30)
+            gap = to
+            List(16) { stage.frame() } + stage.frames(30)
+        }
+    }
+
+    @Test
+    fun `under a running clock a pair catches and tears in time`() {
+        for (browser in listOf(false, true)) {
+            val caught = moved(20, 15, MorphLook(browser)).map { it.pieces() }
+            assertEquals(listOf(2, 2), caught.take(2), "a catch starts from nothing")
+            assertEquals(1, caught[12], "200 ms on")
+            assertEquals(1, caught.zipWithNext().count { (a, b) -> a != b }, "once: $caught")
+            val torn = moved(14, 26, MorphLook(browser)).map { it.pieces() }
+            assertEquals(1, torn[0], "a tear starts from the strand")
+            assertEquals(2, torn[8], "it has snapped")
+            assertEquals(1, torn.zipWithNext().count { (a, b) -> a != b }, "once: $torn")
+        }
+    }
+
+    @Test
+    fun `a pair torn out of each other's reach draws back all the same and then draws no more`() {
+        var gap by mutableIntStateOf(6)
+        MorphStage(MutantClock()) { Pair(move = Modifier.offset { IntOffset(gap, 0) }) }.use { stage ->
+            stage.frames(30)
+            gap = 90
+            val first = stage.frame()
+            // The strand's half still stands off the first body, whose slot ends at 120.
+            val tail = (124..132).count { x -> (40..96).any { y -> first[x, y] != first[2, 2] } }
+            assertTrue(tail >= 8, "$tail columns of the strand")
+            val done = stage.frames(20)
+            assertEquals(0, (127..200).count { x -> (40..96).any { y -> done[x, y] != done[2, 2] } }, "drawn back")
+            val draws = stage.draws
+            stage.frames(50)
+            assertTrue(
+                stage.draws - draws in 10..16,
+                "${stage.draws - draws} draws in 800 ms, a tick of two bodies each 125",
+            )
+        }
+    }
+
+    @Test
+    fun `bodies laid out near each other are joined from their first frame and do not catch`() {
+        var shown by mutableStateOf(false)
+        MorphStage(MutantClock()) { if (shown) Pair(move = Modifier.offset(10.dp)) }.use { stage ->
+            stage.frames(5)
+            shown = true
+            val first = (0 until 4).map { stage.frame() }.first { it.pieces() > 0 }
+            assertEquals(1, first.pieces())
+        }
+    }
+
+    @Test
+    fun `under reduce motion or a clock that stands a pair joins and parts at once`() {
+        val looks =
+            listOf(
+                MorphLook(reduceMotion = true) to MutantClock(),
+                MorphLook() to MutantClock(startMs = 2_000.0).apply { paused = true },
+                MorphLook() to MutantClock(startMs = 2_000.0).apply { holds = 1 },
+            )
+        for ((look, clock) in looks) {
+            assertEquals(1, moved(20, 15, look, clock)[0].pieces())
+            assertEquals(2, moved(14, 26, look, clock)[0].pieces())
+        }
+        // The pause lands a neck on its way.
+        val clock = MutantClock()
+        var gap by mutableIntStateOf(20)
+        MorphStage(clock) { Pair(move = Modifier.offset { IntOffset(gap, 0) }) }.use { stage ->
+            stage.frames(30)
+            gap = 15
+            stage.frames(2)
+            clock.paused = true
+            assertEquals(1, stage.frames(2).pieces())
+        }
+    }
+
+    @Test
+    fun `a body that gets its slime back catches from nothing`() {
+        var second by mutableStateOf(BodyState.Success)
+        MorphStage(MutantClock()) { Pair(second = second, move = Modifier.offset(12.dp)) }.use { stage ->
+            stage.frames(30)
+            second = BodyState.Rest
+            assertEquals(2, stage.frames(2).pieces())
+            assertEquals(1, stage.frames(20).pieces())
+        }
+    }
+
+    @Test
+    fun `a neck caught is drawn from images again`() {
+        var gap by mutableIntStateOf(30)
+        MorphStage(MutantClock()) { Pair(move = Modifier.offset { IntOffset(gap, 0) }) }.use { stage ->
+            stage.frames(30)
+            gap = 14
+            stage.frames(40)
+            val draws = stage.draws
+            val images = stage.images
+            assertEquals(1, stage.frames(60).pieces())
+            assertTrue(stage.draws - draws in 12..18, "${stage.draws - draws} draws")
+            assertEquals(stage.draws - draws, stage.images - images, "draws from an image")
+        }
     }
 
     /** A list of rows in a group: a scroll's frame finds every row's neighbours anew, and is to cost next to nothing. */
