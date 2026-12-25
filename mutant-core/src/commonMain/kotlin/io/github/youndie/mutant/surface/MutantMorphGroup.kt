@@ -117,6 +117,9 @@ internal class MorphGroup(
         parts: List<JoinPart>,
     ): BodyPaths? = aheadTurn.withLock { joinedPaths(aheadJoin, aheadOut, k, of, parts) }
 
+    /** The next [MutantBud.rank]. */
+    var ranks = 0
+
     /** Whether the theme steps its transitions; a member's surface tells it. */
     var steps = false
     private val pace = { elapsed: Double, duration: Double -> stepped(elapsed, duration, steps) }

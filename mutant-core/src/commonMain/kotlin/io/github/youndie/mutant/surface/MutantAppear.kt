@@ -79,7 +79,7 @@ public fun MutantAppear(
 internal fun MutantTune.budIn(
     group: MorphGroup?,
     now: Double,
-): MutantBud? = group?.let { MutantBud().apply { if (begins(now)) ask(now) } }
+): MutantBud? = group?.let { MutantBud(group).apply { if (begins(now)) ask(now) } }
 
 /** Whether a tune shows its end at once: under reduce motion, and on a clock that is frozen, paused or held. */
 @Composable

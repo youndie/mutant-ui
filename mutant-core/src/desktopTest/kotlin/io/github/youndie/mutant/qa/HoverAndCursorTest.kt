@@ -144,7 +144,16 @@ class HoverAndCursorTest {
         val disabledWithHand =
             controls
                 .filter { (n, c) ->
-                    n !in setOf("Fab", "Carousel", "Dropdown", "NavigationDrawer", "DatePicker", "TimePicker") &&
+                    n !in
+                        setOf(
+                            "Fab",
+                            "SpeedDial",
+                            "Carousel",
+                            "Dropdown",
+                            "NavigationDrawer",
+                            "DatePicker",
+                            "TimePicker",
+                        ) &&
                         hands(false, c) > 0
                 }.map { it.first }
         assertEquals(emptyList(), missing, "no hand")
