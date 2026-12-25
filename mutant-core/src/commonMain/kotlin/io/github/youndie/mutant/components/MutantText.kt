@@ -1,6 +1,7 @@
 package io.github.youndie.mutant.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -93,7 +94,9 @@ internal fun MutantText(
 ) {
     val direction = LocalLayoutDirection.current
     val measurer =
-        sharedMeasurer(LocalFontFamilyResolver.current, LocalLocaleList.current, LocalDensity.current, direction)
+        sharedMeasurer(
+            MeasurerKey(LocalFontFamilyResolver.current, LocalLocaleList.current, LocalDensity.current, direction),
+        )
     val held = remember { arrayOfNulls<TextLayoutResult>(1) }
     val measured = remember(style, direction) { style.withoutColour().inOwnDirection(direction) }
     val policy =
@@ -256,28 +259,66 @@ private class TextPolicy(
     ): Int = layout(Constraints(maxWidth = width)).size.height
 }
 
-/**
- * One measurer, and so one cache of layouts, per font resolver, locales, density and direction: every label of the
- * kit's shares it.
- */
-private val measurers = HashMap<MeasurerKey, TextMeasurer>()
-
-private data class MeasurerKey(
+/** What a measurer's layouts depend on besides the label: a window has a resolver of its own, a zoom a density. */
+internal data class MeasurerKey(
     val resolver: FontFamily.Resolver,
     val locales: LocaleList,
     val density: Density,
     val direction: LayoutDirection,
 )
 
-private fun sharedMeasurer(
-    resolver: FontFamily.Resolver,
-    locales: LocaleList,
-    density: Density,
-    direction: LayoutDirection,
-): TextMeasurer =
-    measurers.getOrPut(MeasurerKey(resolver, locales, density, direction)) {
-        TextMeasurer(resolver, locales, density, direction, cacheSize = MEASURED)
+/**
+ * One measurer, and so one cache of layouts, per [MeasurerKey]: every label of the kit's shares it.
+ *
+ * B-260: a measurer is kept while a label uses it, and of those that none does, the last one alone: a screen that gives way to
+ * another finds its layouts, and a closed window leaves no more than one window's. Read and written in composition.
+ */
+internal object SharedMeasurers {
+    private class Shared(
+        val measurer: TextMeasurer,
+    ) {
+        var labels = 0
     }
+
+    private val shared = HashMap<MeasurerKey, Shared>()
+    private var idle: MeasurerKey? = null
+
+    /** How many are kept. */
+    val size: Int get() = shared.size
+
+    private fun take(key: MeasurerKey): TextMeasurer {
+        if (idle == key) idle = null
+        val s =
+            shared.getOrPut(key) {
+                Shared(TextMeasurer(key.resolver, key.locales, key.density, key.direction, cacheSize = MEASURED))
+            }
+        s.labels++
+        return s.measurer
+    }
+
+    private fun leave(key: MeasurerKey) {
+        val s = shared[key] ?: return
+        if (--s.labels > 0) return
+        idle?.let { shared.remove(it) }
+        idle = key
+    }
+
+    /** One label's use of the measurer for [key], from its making to its label's leaving, or to its never having come. */
+    class Use(
+        private val key: MeasurerKey,
+    ) : RememberObserver {
+        val measurer: TextMeasurer = take(key)
+
+        override fun onRemembered() {}
+
+        override fun onForgotten() = leave(key)
+
+        override fun onAbandoned() = leave(key)
+    }
+}
+
+@Composable
+private fun sharedMeasurer(key: MeasurerKey): TextMeasurer = remember(key) { SharedMeasurers.Use(key) }.measurer
 
 /** B-164: the layouts kept, about two screens' labels several widths each. */
 private const val MEASURED = 512
