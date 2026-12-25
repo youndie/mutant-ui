@@ -85,7 +85,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
 | [B-238](docs/backlog/B-238-components-that-morph.md) `[ ]` | The kit's own components take the morph | P2 | L | B-235, B-236, B-237 |
-| [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
+| [B-215](docs/backlog/B-215-mutation-survivors.md) `[~]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 | [B-262](docs/backlog/B-262-a-small-root-moved-in-its-window.md) `[ ]` | A window's only body, moved by its offset, draws nothing | P3 | S | B-255 |
 | [B-269](docs/backlog/B-269-two-that-bud-from-both-sides.md) `[ ]` | Two that bud at once from both sides part the row until they meet | P3 | S | B-268 |
 

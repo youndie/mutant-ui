@@ -36,6 +36,7 @@ import kotlin.test.assertEquals
 class SnackbarFocusBackTest {
     private var visible by mutableStateOf(false)
     private var withButton by mutableStateOf(true)
+    private var actionLabel by mutableStateOf<String?>("ОТМЕНИТЬ")
     private var actions = 0
     private val button = FocusRequester()
     private val other = FocusRequester()
@@ -59,7 +60,7 @@ class SnackbarFocusBackTest {
                                 "Добавлено в очередь",
                                 Modifier.width(328.dp),
                                 visible = visible,
-                                actionLabel = "ОТМЕНИТЬ",
+                                actionLabel = actionLabel,
                                 onAction = {
                                     actions++
                                     visible = false
@@ -109,6 +110,43 @@ class SnackbarFocusBackTest {
             mainClock.advanceTimeBy(400)
             onNodeWithTag("other").assertIsFocused()
             assertEquals(1, focusedCount())
+        }
+
+    /** B-215: the way back is of what leaves; one that appears takes focus from nobody. */
+    @Test
+    fun `a snackbar that appears moves no focus`() =
+        runComposeUiTest {
+            screen()
+            other.requestFocus()
+            mainClock.advanceTimeByFrame()
+            for (round in 1..2) {
+                visible = true
+                // Every frame of its entrance, and at rest.
+                repeat(30) {
+                    mainClock.advanceTimeByFrame()
+                    onNodeWithTag("other").assertIsFocused()
+                }
+                visible = false
+                mainClock.advanceTimeBy(400)
+                onNodeWithTag("other").assertIsFocused()
+            }
+        }
+
+    /** B-215: without an action it never holds focus, so it has none to give back. */
+    @Test
+    fun `a snackbar without an action moves no focus as it leaves`() =
+        runComposeUiTest {
+            actionLabel = null
+            screen()
+            visible = true
+            mainClock.advanceTimeBy(400)
+            other.requestFocus()
+            mainClock.advanceTimeByFrame()
+            visible = false
+            mainClock.advanceTimeByFrame()
+            onNodeWithTag("other").assertIsFocused()
+            mainClock.advanceTimeBy(400)
+            onNodeWithTag("other").assertIsFocused()
         }
 
     @Test
