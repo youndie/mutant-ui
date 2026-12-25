@@ -40,6 +40,7 @@ import kotlin.test.assertTrue
 class SnackbarDockTest {
     private var shown by mutableStateOf(false)
     private var message by mutableStateOf("В очереди")
+    private var there by mutableStateOf(true)
     private var hidden = 0
     private var added = 0
 
@@ -61,14 +62,16 @@ class SnackbarDockTest {
                             Modifier.testTag("dock"),
                             WindowInsets(bottom = inset),
                         ) {
-                            MutantSnackbar(
-                                message,
-                                Modifier.testTag("snack"),
-                                shown,
-                                "ОТМЕНА",
-                                { shown = false },
-                                { hidden++ },
-                            )
+                            if (there) {
+                                MutantSnackbar(
+                                    message,
+                                    Modifier.testTag("snack"),
+                                    shown,
+                                    "ОТМЕНА",
+                                    { shown = false },
+                                    { hidden++ },
+                                )
+                            }
                         }
                     }
                 }
@@ -190,6 +193,12 @@ class SnackbarDockTest {
                 val film = List(40) { s.settled().also(::clean) }
                 assertTrue(film[2].parted(page), "apart as it comes")
                 assertTrue(!film.last().parted(page), "joined")
+                assertTrue(film[10].words() > 20, "it comes whole, its words with it: ${film[10].words()}")
+                // The middle of the FAB's upper half, over the dock's own top.
+                assertTrue(
+                    film.last()[250, FOOT - 18 - 48 - 8 - 40] and 0xffffff != page and 0xffffff,
+                    "nothing is cut over the dock",
+                )
                 message = "Снято с очереди"
                 repeat(10) { assertTrue(!s.settled().parted(page), "a new message, frame $it") }
                 shown = false
@@ -197,6 +206,20 @@ class SnackbarDockTest {
             }
         }
     }
+
+    /** The white pixels where the snackbar's message is. */
+    private fun Shown.words(): Int =
+        (FOOT - 66..FOOT).sumOf { y -> (32..110).count { x -> (0..16 step 8).all { this[x, y] shr it and 255 > 225 } } }
+
+    @Test
+    fun `a snackbar taken straight out of the composition lets the FAB down`() =
+        dock {
+            shown = true
+            mainClock.advanceTimeBy(600)
+            there = false
+            repeat(2) { mainClock.advanceTimeByFrame() }
+            assertEquals(226f, at("fab").top)
+        }
 
     private companion object {
         /** Where the dock's foot is on the stage. */
