@@ -1,7 +1,7 @@
 ---
 id: B-261
 title: "A pulled tongue keeps its outline and its drips between ticks"
-status: open
+status: wip
 priority: P2
 size: S
 stage: stage-7-smooth
