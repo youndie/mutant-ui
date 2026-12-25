@@ -210,7 +210,6 @@ internal fun DialogFrame(
             SideEffect { hand.settle(lift, reduce) }
             DisposableEffect(hand) { onDispose { hand.letGo() } }
         }
-        hand?.lost
         val handed = hand?.opener != null
         val progress = { if (reduce) 1.0 else stepped(clock.nowMs - since, SCRIM_MS, steps) }
         val fading = { progress() < 1 }
@@ -220,7 +219,10 @@ internal fun DialogFrame(
         }
         // The window tunes in opaque and steps out (B-179, the designer's answer 7), on the dialog's own clock.
         val still = tuneStands(clock)
-        val tune = remember { MutantTune(visible, clock.nowMs, play = playIn && !handed) }
+        // Lost on its way home, the window steps out from where it stands: by a tune of its own, which the scene hears of.
+        val lost = hand?.lost ?: 0
+        val tune =
+            remember(lost) { MutantTune(visible || lost > 0, clock.nowMs, play = playIn && !handed && lost == 0) }
         tune.follow(visible || handed, clock.nowMs, still || handed)
         val returning = { hand != null && handed && !reduce && hand.returns() }
         val gone =
@@ -295,7 +297,8 @@ internal class DialogHand(
     /** The body on its way home, drawn over the scrim. */
     private var home by mutableStateOf<MorphTurn?>(null)
 
-    private fun find(): MorphTurn? = screen.keyed[key]?.turnOf(key)?.takeIf { it.at != null }
+    /** The body with the key, where it has slime to run by. */
+    private fun find(): MorphTurn? = screen.keyed[key]?.turnOf(key)?.takeIf { it.at != null && it.slimy }
 
     /** Follows [visible] from composition, without writing state. */
     fun follow(
@@ -309,7 +312,7 @@ internal class DialogHand(
             closedAt = own.nowMs
         } else if (opener == null) {
             opener =
-                find()?.takeIf { it.slimy && (reduce || (!screen.frozen && it.shows(screen.nowMs) != null)) }
+                find()?.takeIf { reduce || (!screen.frozen && it.shows(screen.nowMs) != null) }
             comes = opener != null && !reduce
         }
     }
@@ -351,8 +354,10 @@ internal class DialogHand(
         val pane = window?.turnOf(key)
         if (shown) {
             // Open again before it was closed: laid out, the window is not asked what it goes on from.
-            if (pane != null && pane.lent && body != null) {
-                if (!reduce) given(body, group, screen, window, own)?.let { pane.comeFrom(it, own.nowMs) }
+            if (pane != null && pane.lent) {
+                if (!reduce && body != null) {
+                    given(body, group, screen, window, own)?.let { pane.comeFrom(it, own.nowMs) }
+                }
                 pane.lent = false
             }
             body?.lifted = null
@@ -361,7 +366,7 @@ internal class DialogHand(
         } else if (body == null || pane == null) {
             // The body has gone, or the window went at once, as under reduce motion.
             letGo()
-            lost++
+            if (pane != null) lost++
         } else {
             opener = body
             if (!reduce) {

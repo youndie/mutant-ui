@@ -90,6 +90,16 @@ class DialogFromBodyTest {
                 // The words come at the end of the way, on the window's own fill.
                 assertEquals(null, film[23].acid(), "the pour is over with the way")
                 assertEquals(null, film.last().acid(), "the button is not seen beside the dialog")
+                // Nor through the scrim: under the window the page has no green left.
+                val end = film.last()
+                val green =
+                    (215 until MorphStage.TALL).sumOf { y ->
+                        (0 until MorphStage.WIDE).count { x ->
+                            val p = end[x, y]
+                            (p shr 8 and 255) > (p and 255) + 30
+                        }
+                    }
+                assertEquals(0, green, "the button is seen through the scrim")
             }
         }
     }
@@ -168,17 +178,50 @@ class DialogFromBodyTest {
     }
 
     @Test
-    fun `where the body has gone meanwhile the window steps out by itself`() =
-        stage { s, _ ->
-            val page = s.settled()[2, 2]
-            open = true
-            s.frames(60)
-            there = false
-            open = false
-            s.frames(40)
-            val end = s.settled()
-            assertTrue((0 until MorphStage.TALL).all { y -> (0 until MorphStage.WIDE).all { end[it, y] == page } })
+    fun `where the body has gone meanwhile the window steps out by itself`() {
+        /** How far each picture of its way out is from the window as it stood, in its middle. */
+        fun exit(
+            from: Any?,
+            go: () -> Unit,
+        ): List<Int> {
+            var out = emptyList<Int>()
+            stage(from = from) { s, _ ->
+                open = true
+                s.frames(60)
+                val stood = s.settled()
+                go()
+                open = false
+                out = List(45) { s.settled() }.map { it.differs(stood, 60..250, 80..160) }
+            }
+            // It may hear of it a frame late, and stands whole till then.
+            return out.distinct() - 0
         }
+        for (go in listOf({ there = false }, { enabled = false })) {
+            val own = exit(null, go)
+            assertTrue(own.size == 2 && own[0] < own[1], "a mosaic, then nothing: $own")
+            assertEquals(own, exit("erase", go), "there $there, enabled $enabled")
+        }
+    }
+
+    @Test
+    fun `opened again while the body it goes back into is gone, the window shows`() {
+        for (go in listOf({ there = false }, { enabled = false })) {
+            stage { s, _ ->
+                open = true
+                s.frames(60)
+                val stood = s.settled()
+                open = false
+                s.frames(5)
+                go()
+                s.frames(3)
+                open = true
+                s.frames(60)
+                val top = (0 until MorphStage.TALL).first { stood[200, it] == stood[200, MorphStage.TALL / 2] }
+                val end = s.settled()
+                assertEquals(0, end.differs(stood, 60..250, top + 2..top + 8), "there $there, enabled $enabled")
+            }
+        }
+    }
 
     @Test
     fun `under reduce motion one stands for the other at once`() =

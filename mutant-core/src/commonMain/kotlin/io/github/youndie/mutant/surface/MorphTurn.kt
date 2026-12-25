@@ -453,7 +453,7 @@ internal class MorphTurn(
     val at: LayoutCoordinates? get() = coords?.takeIf { it.isAttached }
 
     /** What it shows at [now], for a body of another group to go on from (B-274); null where there is nothing to. */
-    fun shows(now: Double): MorphFrom? = shown?.takeIf { slimy && place != null }?.invoke(now)
+    fun shows(now: Double): MorphFrom? = shown?.takeIf { place != null }?.invoke(now)
 
     /** Whether it has slime, or a plain shape to run by; a body losing its signal still draws what it had, and has none. */
     var slimy = false
