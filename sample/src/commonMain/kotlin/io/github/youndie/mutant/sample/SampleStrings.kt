@@ -140,6 +140,7 @@ class SampleStrings(
     val brandNew = t("NEW", "НОВОЕ")
     val queued = t("Added to the queue", "Добавлено в очередь")
     val undo = t("UNDO", "ОТМЕНИТЬ")
+    val underFab = t("under a FAB", "под плавающей кнопкой")
     val showSnackbar = t("Show the snackbar", "Показать уведомление")
     val eraseQuestion = t("Erase the recording?", "Стереть запись?")
     val eraseText = t("The tape can be recorded again.", "Плёнку можно будет записать заново.")

@@ -84,6 +84,7 @@ import kotlin.math.roundToInt
  * As it rides in, its body tunes in: a 16 dp mosaic, an 8 dp mosaic, then the bar with its words, 320 ms in three steps;
  * as it leaves, the 8 dp mosaic, then nothing, by 160 ms (B-179). A new [message] while it stands tunes it in again, the
  * new words on the third step. A snackbar the consumer takes straight out of the composition cannot step out: hide it.
+ * In a [MutantSnackbarDock], where it shares the screen's foot with a FAB, it does neither, and rides whole (B-272).
  *
  * [key] seeds its body: by default its place in the composition and its body type (B-206), so two unkeyed ones are
  * two bodies and one keeps its body whatever its words or state; in a list, give it from the item's id.
@@ -135,6 +136,8 @@ internal fun SnackbarBody(
     val riding = { progress() < 1 }
     // B-179: its body tunes in as it rides in, its words on the third step, and steps out as it leaves; a new message
     // tunes in again (the designer's answer 1).
+    // B-272: in a dock it comes whole from under the screen's foot, so that it and the FAB grow together as they meet.
+    val dock = LocalSnackbarDock.current
     val tuneStill = tuneStands(clock)
     val tune = remember { MutantTune(visible, clock.nowMs, play = playIn) }
     tune.follow(visible, clock.nowMs, tuneStill)
@@ -155,20 +158,22 @@ internal fun SnackbarBody(
                 ride.out(progress())
             }
         }
+    dock?.out = out
     MutantSurface(
         MutantBody.Bar,
         key,
         modifier
             .fillMaxWidth()
             .heightIn(min = HEIGHT)
-            .graphicsLayer { translationY = (out() * (size.height + RIDE_BELOW.toPx())).toFloat() }
-            .semantics { liveRegion = LiveRegionMode.Polite },
+            .graphicsLayer {
+                translationY = (out() * (size.height + (dock?.below?.toFloat() ?: RIDE_BELOW.toPx()))).toFloat()
+            }.semantics { liveRegion = LiveRegionMode.Polite },
         fill = colors.noSignal,
         shadow = colors.shadowDeep,
         // The page's `data-r="6"` and `data-marks="0"`.
         profile = MutantBody.Bar.profile.with(radius = RADIUS, marks = false),
         probe = probe,
-        tune = tune,
+        tune = if (dock == null) tune else null,
     ) {
         Row(
             Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = HEIGHT).padding(

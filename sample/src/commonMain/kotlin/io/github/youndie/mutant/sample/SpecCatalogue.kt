@@ -286,7 +286,7 @@ internal enum class SpecId(
     ),
     Snackbar(
         SpecGroup.Communication,
-        listOf("MutantSnackbar"),
+        listOf("MutantSnackbar", "MutantSnackbarDock"),
         "Snackbar",
         "Строка-уведомление",
         "A short message with one action, at the screen's foot.",

@@ -68,6 +68,7 @@ import io.github.youndie.mutant.components.MutantSearchSuggestions
 import io.github.youndie.mutant.components.MutantSegmentedButton
 import io.github.youndie.mutant.components.MutantSlider
 import io.github.youndie.mutant.components.MutantSnackbar
+import io.github.youndie.mutant.components.MutantSnackbarDock
 import io.github.youndie.mutant.components.MutantSpeedDial
 import io.github.youndie.mutant.components.MutantSpeedDialAction
 import io.github.youndie.mutant.components.MutantSwitch
@@ -227,6 +228,11 @@ internal val subjects: List<Subject> =
         Subject("Divider") { m, _ -> MutantDivider(m) },
         Subject("Badge") { m, t -> MutantBadge(t, m) },
         Subject("Snackbar") { m, t -> MutantSnackbar(t, m, actionLabel = "ПОВТОР") },
+        Subject("SnackbarDock") { m, t ->
+            MutantSnackbarDock({ MutantExtendedFab(t, MutantIcons.Add, {}) }, m) {
+                MutantSnackbar(t, actionLabel = "ПОВТОР")
+            }
+        },
         Subject("Snackbar.LongAction") { m, t -> MutantSnackbar("Сохранено", m, actionLabel = t) },
         Subject("LinearProgress") { m, _ -> MutantLinearProgress(.42f, m) },
         Subject("LinearProgress.Indeterminate") { m, _ -> MutantLinearProgress(m) },

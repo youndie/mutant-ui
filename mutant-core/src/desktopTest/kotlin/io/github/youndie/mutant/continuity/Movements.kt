@@ -69,6 +69,7 @@ import io.github.youndie.mutant.components.MutantSearchResult
 import io.github.youndie.mutant.components.MutantSegmentedButton
 import io.github.youndie.mutant.components.MutantSlider
 import io.github.youndie.mutant.components.MutantSnackbar
+import io.github.youndie.mutant.components.MutantSnackbarDock
 import io.github.youndie.mutant.components.MutantSpeedDial
 import io.github.youndie.mutant.components.MutantSpeedDialAction
 import io.github.youndie.mutant.components.MutantSwitch
@@ -561,6 +562,22 @@ internal val movements: List<Movement> =
         ) { on ->
             Box(Modifier.fillMaxWidth().padding(top = 80.dp)) {
                 MutantSnackbar("Добавлено", visible = on, key = "snack")
+            }
+        },
+        // B-272: up from right under the foot by the cube's curve, the FAB lifted over it; no tune-in, so nothing is cut.
+        Movement(
+            "a snackbar comes under a fab",
+            Gesture.Snackbar,
+            listOf("MutantSnackbarDock"),
+            700,
+            pace = 3 * 90 / 200.0,
+            tall = 200,
+            goes = 480,
+        ) { on ->
+            Box(Modifier.height(180.dp), contentAlignment = Alignment.BottomStart) {
+                MutantSnackbarDock({ MutantFab(MutantIcons.Add, null, {}, key = "fab") }) {
+                    MutantSnackbar("Добавлено", visible = on, key = "snack")
+                }
             }
         },
         Movement(

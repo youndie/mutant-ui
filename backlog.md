@@ -70,7 +70,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (14)
+## Open (13)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -84,12 +84,11 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P2 | M | - |
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
-| [B-272](docs/backlog/B-272-snackbar-under-a-fab.md) `[ ]` | A snackbar lifts the FAB and joins it | P2 | M | - |
 | [B-273](docs/backlog/B-273-icon-button-becomes-a-search-bar.md) `[ ]` | An icon button becomes the search bar | P2 | S/M | - |
 | [B-274](docs/backlog/B-274-button-becomes-a-dialog.md) `[ ]` | A button becomes the dialog it opens | P2 | L | - |
 | [B-275](docs/backlog/B-275-menu-out-of-its-anchor.md) `[ ]` | A menu comes out of the button that opened it | P3 | L | B-240 |
 
-## Closed (261)
+## Closed (262)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -378,5 +377,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-268](docs/backlog/B-268-a-neighbour-pushed-by-one-that-comes.md) `[x]` - A neighbour pushed by one that comes or leaves goes to its place in one frame
 - [B-269](docs/backlog/B-269-two-that-bud-from-both-sides.md) `[x]` - Two that bud at once from both sides part the row until they meet
 - [B-271](docs/backlog/B-271-speed-dial.md) `[x]` - A FAB whose actions bud out of it
+- [B-272](docs/backlog/B-272-snackbar-under-a-fab.md) `[x]` - A snackbar lifts the FAB and joins it
 
 <!-- END INDEX -->

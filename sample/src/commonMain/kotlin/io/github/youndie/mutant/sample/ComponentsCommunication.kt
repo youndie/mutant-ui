@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,6 +38,7 @@ import io.github.youndie.mutant.components.MutantLinearProgress
 import io.github.youndie.mutant.components.MutantListItem
 import io.github.youndie.mutant.components.MutantPullToRefresh
 import io.github.youndie.mutant.components.MutantSnackbar
+import io.github.youndie.mutant.components.MutantSnackbarDock
 import io.github.youndie.mutant.components.MutantTextButton
 import io.github.youndie.mutant.components.MutantTooltipBox
 import io.github.youndie.mutant.icons.MutantIcons
@@ -117,6 +119,24 @@ internal fun Snackbars(s: SampleStrings) {
                     onAction = { shown = false },
                     returnFocusTo = opener,
                 )
+            }
+        }
+        // B-272: the FAB shows and hides it, and is lifted by it.
+        Cell(s.underFab, BAR) {
+            var under by remember { mutableStateOf(false) }
+            Box(Modifier.height(140.dp), contentAlignment = Alignment.BottomStart) {
+                MutantSnackbarDock(
+                    { MutantFab(MutantIcons.Add, s.record, { under = !under }, key = "dock-fab") },
+                    windowInsets = WindowInsets(0),
+                ) {
+                    MutantSnackbar(
+                        s.queued,
+                        visible = under,
+                        actionLabel = s.undo,
+                        onAction = { under = false },
+                        key = "dock-snack",
+                    )
+                }
             }
         }
     }
