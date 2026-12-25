@@ -1,5 +1,7 @@
 package io.github.youndie.mutant.surface
 
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -24,6 +26,9 @@ import io.github.youndie.mutant.gen.Slot
 import io.github.youndie.mutant.gen.Stretched
 import io.github.youndie.mutant.gen.dripsBetween
 import io.github.youndie.mutant.tokens.MutantMotion
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sign
@@ -289,6 +294,17 @@ internal class MorphTurn(
     private var stands = false
     private var steps = false
 
+    // B-257: under the pause a size on the move stretches the instance too, and how long it has stood is counted in frames.
+    private var unmoved = 0
+    private var count: Job? = null
+    private val settled = mutableIntStateOf(0)
+
+    /** Where the frames are asked for that a size under the pause has to stand; null where each size is drawn as its own. */
+    var scope: CoroutineScope? = null
+
+    /** Whether a new instance may be built in the frame that draws it. */
+    var buildsInFrame = true
+
     /** The body does not go out of a neighbour or into it: as [stands], but one in a host that still tunes may be about to. */
     private var stays = false
 
@@ -302,13 +318,19 @@ internal class MorphTurn(
         steps: Boolean,
         wear: Double,
     ) {
+        val stood = this.stands
         stays = stands || !slime
         this.stands = stays || hidden
         this.steps = steps
-        if (this.stands) drop()
-        if (!slime || hidden) shown = null
         // B-243: another wear is gone over to as another size is, without a tick's rest; stepped, it is one frame.
         val worn = !this.wear.isNaN() && this.wear != wear
+        if (this.stands) {
+            // B-257: a size on the move under the pause is not at rest for being composed again.
+            val kept = stretches && stood && slime && !hidden && !worn
+            drop()
+            stretches = kept
+        }
+        if (!slime || hidden) shown = null
         this.wear = wear
         if (worn && !this.stands && !steps && shown != null && follows()) {
             stretches = true
@@ -334,7 +356,7 @@ internal class MorphTurn(
     private fun leaps(now: Double) = across.runs(now, steps) || down.runs(now, steps)
 
     /** Whether it is on its way from another body or its own size; asked outside a draw, it asks for no frame. */
-    fun turns(now: Double): Boolean = !stands && (stretches || shapeRuns(now) || leaps(now))
+    fun turns(now: Double): Boolean = stretches || (!stands && (shapeRuns(now) || leaps(now)))
 
     /** The picture's box now, by the corner of a slot of [w] by [h] dp: left, top, width and height. */
     fun box(
@@ -371,9 +393,11 @@ internal class MorphTurn(
     /** Whether the body is on its way; its reader then hears of the next frame. */
     fun runs(clock: MutantClock): Boolean {
         val now = clock.nowMs
-        layered = buds() || turns(now)
-        if (layered) clock.frame
-        return layered
+        val runs = buds() || turns(now)
+        // B-257: under the pause what is built meanwhile is what it comes to rest as, for good.
+        layered = runs && !stands
+        if (runs) clock.frame
+        return runs
     }
 
     /** Whether it is on its way out of a neighbour or into it (B-237). */
@@ -461,8 +485,9 @@ internal class MorphTurn(
         now: Double,
         density: Float,
     ) {
-        if (stands || shown == null || !follows()) return drop()
+        if (shown == null || !follows()) return drop()
         changedAt = now
+        if (stands) return movedUnderPause()
         stretches = true
         val moved = at.positionInRoot() - root
 
@@ -476,11 +501,39 @@ internal class MorphTurn(
         of(down, had.height, at.size.height, moved.y)
     }
 
-    /** Whether the size has stood for a tick, and the body is to have an instance of it. */
-    fun stood(now: Double): Boolean = now - changedAt >= MutantMotion.TICK_MS
+    /**
+     * B-257: a size changed under the pause. The first change is drawn as its own at once; one that comes before the last has
+     * stood for [UNMOVED_FRAMES] is a size on the move, and stretches the instance until it has. The clock stands and tells no
+     * time, so frames are counted, and asked for only until then.
+     */
+    private fun movedUnderPause() {
+        val scope = scope ?: return drop()
+        stretches = unmoved > 0
+        unmoved = UNMOVED_FRAMES
+        if (count?.isActive == true) return
+        count =
+            scope.launch {
+                while (unmoved > 0) {
+                    withFrameNanos { }
+                    unmoved--
+                }
+                if (!stretches || !stands) return@launch
+                if (buildsInFrame) stretches = false
+                settled.intValue++
+                member?.let { it.group.changed(it) }
+            }
+    }
+
+    /** Whether the size has stood for a tick, or its frames under the pause, and the body is to have an instance of it. */
+    fun stood(now: Double): Boolean {
+        if (!stands) return now - changedAt >= MutantMotion.TICK_MS
+        settled.intValue
+        return unmoved <= 0
+    }
 
     /** The body has another instance than it showed, its own or one of a size it has left again: it goes on to that. */
     fun goOn(now: Double) {
+        if (stands) return
         from = shown?.invoke(now)
         // Words that were not to be seen yet come at the end of this run instead.
         if (!shapeRuns(now)) foreign = false
@@ -489,6 +542,8 @@ internal class MorphTurn(
 
     /** The instance is the size's own. */
     fun fits() {
+        // Nothing draws those beside it again by itself under the pause.
+        if (stands && stretches) member?.let { it.group.changed(it) }
         stretches = false
     }
 
@@ -711,6 +766,9 @@ internal class MorphTurn(
     private companion object {
         /** The most a turned run may start in the past, ms: a clock's longest step. */
         const val MOST_BACK_MS = 50.0
+
+        /** The frames a size under the pause stands before the body is made for it: a tick at 120 Hz, two at 60. */
+        const val UNMOVED_FRAMES = 15
 
         /** Past any body, dp. */
         const val FAR = 1e4f

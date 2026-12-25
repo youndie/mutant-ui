@@ -534,6 +534,8 @@ internal fun MutantSurface(
     // Asked by the body's draw or by a neighbour's before it (B-256).
     fun startTurn() = turn.start(clock, bodyFill, moves, boil.takeIf { heatMachine == null && heat == null })
     turn.follows = { engineSize == null && !fitted }
+    turn.scope = scope.takeIf { offFrame }
+    turn.buildsInFrame = waits
     if (member != null) {
         member.turn = turn
         member.density = densityNow
@@ -1235,7 +1237,7 @@ internal fun MutantSurface(
                 // on drawing the instance it has while the new one is built between frames, never in the frame.
                 val held = keep.held.current
                 // B-225: a body whose size is on the move is drawn from the instance it has. Once the size has stood for a
-                // tick its own is built, off the frame, and the body goes over to it.
+                // tick its own is built, off the frame, and the body goes over to it. Under the pause it has its own in one frame.
                 if (sliding()) turn.drop()
                 val stretched =
                     turn.stretches && held != null &&

@@ -102,6 +102,9 @@ internal class MorphStage(
         return frame()
     }
 
+    /** Whether something asks for another frame. */
+    fun asks(): Boolean = scene.hasInvalidations()
+
     /** A press and its release at ([x], [y]) with nothing between them. */
     fun click(
         x: Int,
