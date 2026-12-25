@@ -28,6 +28,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -45,8 +46,13 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -56,6 +62,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.dialog
@@ -78,7 +86,13 @@ import io.github.youndie.mutant.clock.heard
 import io.github.youndie.mutant.clock.readMutantClock
 import io.github.youndie.mutant.gen.Instance
 import io.github.youndie.mutant.surface.BodyState
+import io.github.youndie.mutant.surface.LocalMutantMorphGroup
 import io.github.youndie.mutant.surface.LocalMutantMoshScene
+import io.github.youndie.mutant.surface.MorphFrom
+import io.github.youndie.mutant.surface.MorphGroup
+import io.github.youndie.mutant.surface.MorphTurn
+import io.github.youndie.mutant.surface.MutantMorphGroup
+import io.github.youndie.mutant.surface.MutantMorphKey
 import io.github.youndie.mutant.surface.MutantSurface
 import io.github.youndie.mutant.surface.MutantTune
 import io.github.youndie.mutant.surface.MutantTuned
@@ -94,6 +108,7 @@ import io.github.youndie.mutant.theme.LocalMutantReduceMotion
 import io.github.youndie.mutant.theme.LocalMutantSteppedMotion
 import io.github.youndie.mutant.theme.MutantTheme
 import io.github.youndie.mutant.tokens.MutantBody
+import io.github.youndie.mutant.tokens.MutantMotion
 import io.github.youndie.mutant.type.LocalMutantTextRaster
 import io.github.youndie.mutant.type.MutantFaceMetrics
 import io.github.youndie.mutant.type.cssLine
@@ -120,6 +135,18 @@ import kotlin.math.roundToInt
  * Shift+Tab the other way. Once the dialog has gone it goes to [returnFocusTo], a requester on whatever opened it, or
  * with none is left to the window; through the close the keys, like the pointer, reach nothing behind it.
  *
+ * [from] is the [MutantMorphKey] of the body on the screen the dialog comes out of (B-274), usually the button that opens it: in a
+ * [MutantMorphGroup][io.github.youndie.mutant.surface.MutantMorphGroup] and on the same screen, at any depth. Instead of tuning in,
+ * the window runs out of that body's place and shape into its own over 330 ms, its words with it whole; set false, it runs back,
+ * over the scrim as that lightens, and the screen goes on as it begins to. The body stays where it is laid out, unseen while the
+ * dialog stands for it. Where there is none with that key, or it shows no slime, the dialog tunes in and out as without one.
+ *
+ * ```
+ * MutantMorphGroup { MutantMorphKey("erase") { MutantButton("Erase", { open = true }, Modifier.focusRequester(opener)) } }
+ * …
+ * MutantDialog(open, "Erase it?", { open = false }, returnFocusTo = opener, from = "erase") { … }
+ * ```
+ *
  * [key] seeds the window's body: by default its place in the composition (B-206), so two dialogs of one screen are two
  * windows, and a dialog keeps its window whatever its title says. A dialog opened for an item of a list takes the item's
  * id.
@@ -133,9 +160,10 @@ public fun MutantDialog(
     text: String? = null,
     returnFocusTo: FocusRequester? = null,
     key: String = mutantPlaceKey("dialog"),
+    from: Any? = null,
     actions: @Composable RowScope.() -> Unit,
 ) {
-    DialogFrame(visible, title, onDismissRequest, modifier, text, returnFocusTo, actions, key = key)
+    DialogFrame(visible, title, onDismissRequest, modifier, text, returnFocusTo, actions, key = key, from = from)
 }
 
 /**
@@ -157,6 +185,7 @@ internal fun DialogFrame(
     hidden: Boolean = false,
     probe: ((Instance) -> Unit)? = null,
     key: String = WINDOW_KEY,
+    from: Any? = null,
 ) {
     val reduce = LocalMutantReduceMotion.current
     val screen = readMutantClock()
@@ -173,6 +202,15 @@ internal fun DialogFrame(
         // The scrim and the band fade over 200 ms each way (the designer's answer 7: the one fade the kit keeps).
         // How much of them shows is read by their layer: composed at the fade's ends alone (B-222).
         val since = follow.since
+        // B-274: out of a body of the screen and back into it.
+        val hand = if (from == null) null else remember(from, screen, own) { DialogHand(from, screen, own) }
+        hand?.follow(visible, reduce)
+        if (hand != null) {
+            val lift = rememberGraphicsLayer()
+            SideEffect { hand.settle(lift, reduce) }
+            DisposableEffect(hand) { onDispose { hand.letGo() } }
+        }
+        val handed = hand?.opener != null
         val progress = { if (reduce) 1.0 else stepped(clock.nowMs - since, SCRIM_MS, steps) }
         val fading = { progress() < 1 }
         val shown = {
@@ -181,14 +219,24 @@ internal fun DialogFrame(
         }
         // The window tunes in opaque and steps out (B-179, the designer's answer 7), on the dialog's own clock.
         val still = tuneStands(clock)
-        val tune = remember { MutantTune(visible, clock.nowMs, play = playIn) }
-        tune.follow(visible, clock.nowMs, still)
-        val gone = !visible && !clock.heard(since, fading, fading) && !tune.composed(clock, still)
+        // Lost on its way home, the window steps out from where it stands: by a tune of its own, which the scene hears of.
+        val lost = hand?.lost ?: 0
+        val tune =
+            remember(lost) { MutantTune(visible || lost > 0, clock.nowMs, play = playIn && !handed && lost == 0) }
+        tune.follow(visible || handed, clock.nowMs, still || handed)
+        val returning = { hand != null && handed && !reduce && hand.returns() }
+        val gone =
+            !visible && !clock.heard(since, fading, fading) &&
+                !(if (handed) clock.heard(hand.closedAt, returning, returning) else tune.composed(clock, still))
+        if (gone && handed) tune.follow(false, clock.nowMs, still = true)
         // Held while anything of it shows: the screen behind stands still.
-        DisposableEffect(screen, gone) {
-            if (!gone) screen.holds++
-            onDispose { if (!gone) screen.holds-- }
+        // What it goes back into is of that screen, which goes on with it (B-274).
+        val holds = !gone && (visible || !handed)
+        DisposableEffect(screen, holds) {
+            if (holds) screen.holds++
+            onDispose { if (holds) screen.holds-- }
         }
+        if (gone && hand != null) SideEffect { hand.letGo() }
         // Focus goes back once the dialog is gone, not as it starts to close: through the exit the scrim still covers
         // the screen, and an Enter pressed then would reach the opener under it and open the dialog again (B-168).
         ReturnFocus(!gone, returnFocusTo)
@@ -209,8 +257,148 @@ internal fun DialogFrame(
                 hidden,
                 probe,
                 key,
+                hand,
             )
         }
+    }
+}
+
+/**
+ * A dialog's window and the body of the screen it comes out of (B-274). Both are laid out all the while, and one of them shows:
+ * it goes on from what the other showed, over the two clocks and from place to place.
+ */
+internal class DialogHand(
+    val key: Any,
+    private val screen: MutantClock,
+    private val own: MutantClock,
+) {
+    private var shown = false
+    private var changed = false
+    private var comes = false
+
+    /** The body it came out of; null where it tunes in and out by itself. */
+    var opener: MorphTurn? = null
+        private set
+
+    /** When it began to close, on its own clock. */
+    var closedAt = Double.NEGATIVE_INFINITY
+        private set
+
+    /** Counts the bodies that went from under it: with none to go back into it steps out by itself. */
+    var lost by mutableIntStateOf(0)
+        private set
+
+    /** The group the window alone is in. */
+    var window: MorphGroup? = null
+
+    /** Where the dialog is. */
+    var scene: LayoutCoordinates? = null
+
+    /** The body on its way home, drawn over the scrim. */
+    private var home by mutableStateOf<MorphTurn?>(null)
+
+    /** The body with the key, where it has slime to run by. */
+    private fun find(): MorphTurn? = screen.keyed[key]?.turnOf(key)?.takeIf { it.at != null && it.slimy }
+
+    /** Follows [visible] from composition, without writing state. */
+    fun follow(
+        visible: Boolean,
+        reduce: Boolean,
+    ) {
+        if (visible == shown) return
+        shown = visible
+        changed = true
+        if (!visible) {
+            closedAt = own.nowMs
+        } else if (opener == null) {
+            opener =
+                find()?.takeIf { reduce || (!screen.frozen && it.shows(screen.nowMs) != null) }
+            comes = opener != null && !reduce
+        }
+    }
+
+    /** Whether the body is still on its way home. */
+    fun returns(): Boolean = own.nowMs - closedAt < MutantMotion.SLIDE_MS
+
+    /** What the window, laid out for the first time, goes on from. */
+    fun lend(): MorphFrom? {
+        if (!comes) return null
+        comes = false
+        return opener?.let { given(it, screen.keyed[key], screen, window, own) }
+    }
+
+    /** What [turn] of the group [of] shows, for a body of [to]. */
+    private fun given(
+        turn: MorphTurn,
+        of: MorphGroup?,
+        its: MutantClock,
+        to: MorphGroup?,
+        clock: MutantClock,
+    ): MorphFrom? {
+        val a = of?.coords?.takeIf { it.isAttached } ?: return null
+        val b = to?.coords?.takeIf { it.isAttached } ?: return null
+        val f = turn.shows(its.nowMs) ?: return null
+        return f.handed(b.localPositionOf(a, f.place), its.nowMs - clock.nowMs)
+    }
+
+    /** After the composition that heard of a change: what showed the one shows the other. */
+    fun settle(
+        lift: GraphicsLayer,
+        reduce: Boolean,
+    ) {
+        if (!changed) return
+        changed = false
+        if (opener == null) return
+        val group = screen.keyed[key]
+        val body = find()
+        val pane = window?.turnOf(key)
+        if (shown) {
+            // Open again before it was closed: laid out, the window is not asked what it goes on from.
+            if (pane != null && pane.lent) {
+                if (!reduce && body != null) {
+                    given(body, group, screen, window, own)?.let { pane.comeFrom(it, own.nowMs) }
+                }
+                pane.lent = false
+            }
+            body?.lifted = null
+            body?.lent = true
+            home = null
+        } else if (body == null || pane == null) {
+            // The body has gone, or the window went at once, as under reduce motion.
+            letGo()
+            if (pane != null) lost++
+        } else {
+            opener = body
+            if (!reduce) {
+                given(pane, window, own, group, screen)?.let {
+                    body.comeFrom(it, screen.nowMs)
+                    body.lifted = lift
+                    home = body
+                }
+            }
+            pane.lent = true
+            body.lent = false
+        }
+        group?.keyChanged(key)
+    }
+
+    /** The dialog has gone: the body is the screen's own again. */
+    fun letGo() {
+        opener?.lifted = null
+        opener?.lent = false
+        opener = null
+        home = null
+    }
+
+    /** Draws the body on its way home. */
+    fun DrawScope.drawHome() {
+        val body = home ?: return
+        val layer = body.lifted ?: return
+        screen.frame
+        val from = body.at ?: return
+        val here = scene?.takeIf { it.isAttached } ?: return
+        val at = here.localPositionOf(from, Offset.Zero)
+        translate(at.x, at.y) { drawLayer(layer) }
     }
 }
 
@@ -228,6 +416,7 @@ private fun DialogScene(
     hidden: Boolean,
     probe: ((Instance) -> Unit)?,
     windowKey: String,
+    hand: DialogHand?,
 ) {
     val colors = MutantTheme.colors
     val fonts = LocalMutantFonts.current
@@ -291,6 +480,14 @@ private fun DialogScene(
             )
             PauseBand(Modifier.align(Alignment.BottomStart).offset(BAND_SHIFT, -BAND_FROM_FOOT))
         }
+        if (hand != null) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .onGloballyPositioned { hand.scene = it }
+                    .drawBehind { with(hand) { drawHome() } },
+            )
+        }
         Box(
             Modifier
                 .fillMaxSize()
@@ -301,83 +498,86 @@ private fun DialogScene(
         ) {
             // The window and its action's body show the tune's mosaics while it tunes in or steps out, its words with the
             // finished window on the third step.
-            MutantTuned(
-                tune,
-                (if (windowTop == null) Modifier else Modifier.offset(y = windowTop))
-                    .widthIn(max = WINDOW)
-                    .fillMaxWidth(),
-                // Its actions go disabled and its keys stay with it as it closes, as before (B-168): the host only draws.
-                leaving = !visible,
-                deafLeaving = false,
-            ) {
-                MutantSurface(
-                    MutantBody.Bar,
-                    windowKey,
-                    Modifier
-                        .fillMaxWidth()
-                        // Its own clicks: none reaches the scrim under it. A pointer target only, not a `clickable`: a
-                        // press on a clickable asks for focus, which a target that cannot take it hands to its first
-                        // action, unseen, for the next Enter to fire (B-168). Not a Tab stop either (B-57), but a group:
-                        // Tab from the dialog itself goes into it, to the first action.
-                        .focusGroup()
-                        .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } }
-                        .semantics {
-                            dialog()
-                            paneTitle = title
-                            dismiss {
-                                dismiss()
-                                true
-                            }
-                        },
-                    // The engine's `data-state="clean"`: the clean frame, drawn with no print slip.
-                    state = BodyState.Success,
-                    profile = MutantBody.Bar.profile.with(radius = WINDOW_RADIUS),
-                    probe = probe,
+            HandedWindow(hand) {
+                MutantTuned(
+                    tune,
+                    (if (windowTop == null) Modifier else Modifier.offset(y = windowTop))
+                        .widthIn(max = WINDOW)
+                        .fillMaxWidth(),
+                    // Its actions go disabled and its keys stay with it as it closes, as before (B-168): the host only draws.
+                    leaving = !visible,
+                    deafLeaving = false,
                 ) {
-                    Column(
-                        Modifier.padding(start = PAD, top = PAD, end = PAD, bottom = PAD_FOOT),
-                        verticalArrangement = Arrangement.spacedBy(GAP),
+                    MutantSurface(
+                        MutantBody.Bar,
+                        windowKey,
+                        Modifier
+                            .fillMaxWidth()
+                            // Its own clicks: none reaches the scrim under it. A pointer target only, not a `clickable`: a
+                            // press on a clickable asks for focus, which a target that cannot take it hands to its first
+                            // action, unseen, for the next Enter to fire (B-168). Not a Tab stop either (B-57), but a group:
+                            // Tab from the dialog itself goes into it, to the first action.
+                            .focusGroup()
+                            .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } }
+                            .semantics {
+                                dialog()
+                                paneTitle = title
+                                dismiss {
+                                    dismiss()
+                                    true
+                                }
+                            },
+                        // The engine's `data-state="clean"`: the clean frame, drawn with no print slip.
+                        state = BodyState.Success,
+                        profile = MutantBody.Bar.profile.with(radius = WINDOW_RADIUS),
+                        probe = probe,
                     ) {
-                        MutantText(
-                            title,
-                            Modifier.semantics { heading() }.mutantCleanZone(),
-                            style =
-                                TextStyle(
-                                    fontFamily = fonts?.display,
-                                    fontSize = TITLE_SIZE.sp,
-                                    color = if (hidden) Color.Transparent else colors.text,
-                                    platformStyle = raster,
-                                ).cssLine(MutantFaceMetrics.Handjet),
-                        )
-                        if (text != null) {
-                            // Measured after the title and the actions, which keep their size: a text taller than the room
-                            // left scrolls inside the window (B-59). A text that fits draws exactly as without the scroll.
-                            CssParagraph(
-                                text,
-                                TextStyle(
-                                    fontFamily = fonts?.text,
-                                    fontSize = TEXT_SIZE.sp,
-                                    color = if (hidden) Color.Transparent else colors.textSecondary,
-                                    platformStyle = raster,
-                                ).cssLine(MutantFaceMetrics.Rubik, TEXT_LINE),
-                                TEXT_SIZE * TEXT_LINE,
-                                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-                            )
-                        }
-                        androidx.compose.runtime.CompositionLocalProvider(
-                            LocalDialogHidden provides hidden,
-                            LocalDialogOpen provides visible,
-                            LocalDialogActionFocus provides actionFocus,
+                        Column(
+                            Modifier.padding(start = PAD, top = PAD, end = PAD, bottom = PAD_FOOT),
+                            verticalArrangement = Arrangement.spacedBy(GAP),
                         ) {
-                            Row(
-                                Modifier.fillMaxWidth().padding(top = ACTIONS_TOP),
-                                horizontalArrangement = Arrangement.spacedBy(ACTIONS_GAP, Alignment.End),
-                                verticalAlignment = Alignment.CenterVertically,
+                            MutantText(
+                                title,
+                                Modifier.semantics { heading() }.mutantCleanZone(),
+                                style =
+                                    TextStyle(
+                                        fontFamily = fonts?.display,
+                                        fontSize = TITLE_SIZE.sp,
+                                        color = if (hidden) Color.Transparent else colors.text,
+                                        platformStyle = raster,
+                                    ).cssLine(MutantFaceMetrics.Handjet),
+                            )
+                            if (text != null) {
+                                // Measured after the title and the actions, which keep their size: a text taller than the room
+                                // left scrolls inside the window (B-59). A text that fits draws exactly as without the scroll.
+                                CssParagraph(
+                                    text,
+                                    TextStyle(
+                                        fontFamily = fonts?.text,
+                                        fontSize = TEXT_SIZE.sp,
+                                        color = if (hidden) Color.Transparent else colors.textSecondary,
+                                        platformStyle = raster,
+                                    ).cssLine(MutantFaceMetrics.Rubik, TEXT_LINE),
+                                    TEXT_SIZE * TEXT_LINE,
+                                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                                )
+                            }
+                            androidx.compose.runtime.CompositionLocalProvider(
+                                LocalDialogHidden provides hidden,
+                                LocalDialogOpen provides visible,
+                                LocalDialogActionFocus provides actionFocus,
                             ) {
-                                // Each action takes at most an even share of the row and its own width under it, so a
-                                // long label ellipsizes in its share and never squeezes the next one out (B-59).
-                                androidx.compose.runtime.CompositionLocalProvider(LocalDialogActionRow provides this) {
-                                    actions()
+                                Row(
+                                    Modifier.fillMaxWidth().padding(top = ACTIONS_TOP),
+                                    horizontalArrangement = Arrangement.spacedBy(ACTIONS_GAP, Alignment.End),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    // Each action takes at most an even share of the row and its own width under it, so a
+                                    // long label ellipsizes in its share and never squeezes the next one out (B-59).
+                                    androidx.compose.runtime
+                                        .CompositionLocalProvider(LocalDialogActionRow provides this) {
+                                            actions()
+                                        }
                                 }
                             }
                         }
@@ -385,6 +585,21 @@ private fun DialogScene(
                 }
             }
         }
+    }
+}
+
+/** The dialog's window; one that comes out of a body of the screen is in a group of its own, by that body's key (B-274). */
+@Composable
+private fun HandedWindow(
+    hand: DialogHand?,
+    window: @Composable () -> Unit,
+) {
+    if (hand == null) return window()
+    MutantMorphGroup {
+        val group = LocalMutantMorphGroup.current
+        hand.window = group
+        group?.lends = hand::lend
+        MutantMorphKey(hand.key, window)
     }
 }
 

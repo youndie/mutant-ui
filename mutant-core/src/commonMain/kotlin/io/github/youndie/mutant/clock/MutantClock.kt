@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
+import io.github.youndie.mutant.surface.MorphGroup
 import kotlin.math.floor
 import kotlin.math.min
 
@@ -74,6 +75,12 @@ internal class MutantClock(
      * drawn (B-250). For what two draws of one frame must both know.
      */
     internal val onRestTick = ArrayList<() -> Unit>()
+
+    /**
+     * The groups with a keyed body on this clock, by the key (B-274): where a dialog finds the body it comes out of. Of two with
+     * one key, the last composed.
+     */
+    internal val keyed = HashMap<Any, MorphGroup>()
 
     private var tapeTime: Double = startMs
     private val tapeFrames = mutableLongStateOf(0L)

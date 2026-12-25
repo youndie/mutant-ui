@@ -103,6 +103,10 @@ class MoveCompositionsTest {
     fun `a dialog fades without composing`() = check("MutantDialog.kt", named("dialog"))
 
     @Test
+    fun `a button becomes a dialog without composing`() =
+        check("MutantDialog.kt", named("a button becomes a dialog"), rebuild = setOf("MutantDialogAction"))
+
+    @Test
     fun `a snackbar rides without composing`() = check("MutantSnackbar.kt", named("snackbar"))
 
     @Test

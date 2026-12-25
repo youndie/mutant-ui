@@ -1,12 +1,16 @@
 package io.github.youndie.mutant.surface
 
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.IntSize
@@ -117,6 +121,30 @@ internal class MorphFrom(
     val speckle: Speckle,
     val drips: MorphDrips?,
 ) {
+    /** This in another group, whose clock this one's is [ahead] of, ms, and where it stands at [place] (B-274). */
+    fun handed(
+        place: Offset,
+        ahead: Double,
+    ): MorphFrom =
+        MorphFrom(
+            shape,
+            still,
+            look,
+            fill,
+            under,
+            pouring,
+            boil,
+            place,
+            left - ahead,
+            ran?.minus(ahead),
+            speckle,
+            drips,
+        ).also { it.ahead = this.ahead + ahead }
+
+    /** How far the clock of [boil] is ahead of the one this is told by, ms. */
+    var ahead = 0.0
+        private set
+
     /** The body of the group that showed it, and what held it to its neighbours: a neck is of the key (B-256). */
     var of: MorphMember? = null
     var necks: Map<MorphMember, Neck> = emptyMap()
@@ -412,6 +440,65 @@ internal class MorphTurn(
     /** The body does not go out of a neighbour or into it: as [stands], but one in a host that still tunes may be about to. */
     private var stays = false
 
+    /** B-274: the body is a clean frame that its [MorphGroup.lends] runs all the same: by its plain shape. */
+    var clean = false
+
+    /** B-274: another body in another group shows in this one's stead. Nothing of this one is drawn, and it joins nothing. */
+    var lent by mutableStateOf(false)
+
+    /** B-274: what draws this body, over what covers its own place; null where it is drawn there. */
+    var lifted by mutableStateOf<GraphicsLayer?>(null)
+
+    /** The body's surface. */
+    val at: LayoutCoordinates? get() = coords?.takeIf { it.isAttached }
+
+    /** What it shows at [now], for a body of another group to go on from (B-274); null where there is nothing to. */
+    fun shows(now: Double): MorphFrom? = shown?.takeIf { place != null }?.invoke(now)
+
+    /** Whether it has slime, or a plain shape to run by; a body losing its signal still draws what it had, and has none. */
+    var slimy = false
+        private set
+
+    /** It has stood in its place all along, unseen, and goes on from [f] there (B-274). */
+    fun comeFrom(
+        f: MorphFrom,
+        now: Double,
+    ) {
+        val m = member ?: return
+        val here = place ?: return
+        val size = size ?: return
+        drop()
+        // Its clock runs again from this frame on, and it is told so only by its next composition.
+        stands = false
+        stays = false
+        from = f
+        foreign = true
+        since = Double.NaN
+        waited = false
+        stand(f, here, size, Offset.Zero, now, m.density)
+        m.group.turns(m)
+    }
+
+    /** The picture stands where [f] left it, by a slot at [here] of [size]. */
+    private fun stand(
+        f: MorphFrom,
+        here: Offset,
+        size: IntSize,
+        by: Offset,
+        now: Double,
+        density: Float,
+    ) {
+        fun of(
+            axis: LeapAxis,
+            was: Float,
+            now0: Float,
+            long: Double,
+            by: Float,
+        ) = axis.stand(((was - now0) / density).toDouble(), long, (by / density).toDouble(), now, steps)
+        of(across, f.place.x, here.x, f.shape.w - size.width / density, by.x)
+        of(down, f.place.y, here.y, f.shape.h - size.height / density, by.y)
+    }
+
     /** Whether a change of the body's own size is run. */
     var follows: () -> Boolean = { true }
 
@@ -423,6 +510,7 @@ internal class MorphTurn(
         wear: Double,
     ) {
         val stood = this.stands
+        slimy = slime
         stays = stands || !slime
         this.stands = stays || hidden
         this.steps = steps
@@ -678,7 +766,7 @@ internal class MorphTurn(
         val had = size
         size = at.size
         if (had == null && key != null && here != null) {
-            from = member.group.take(key, now)?.takeIf { !stands }
+            from = (member.group.take(key, now) ?: member.group.lends?.invoke())?.takeIf { !stands }
             foreign = from != null
             from?.let { member.group.inherit(member, it) }
         }
@@ -686,21 +774,7 @@ internal class MorphTurn(
         place = here
         val f = from
         if (f != null && since.isNaN() && here != null) {
-            val by = member.group.movedIn(now)
-            across.stand(
-                ((f.place.x - here.x) / density).toDouble(),
-                f.shape.w - at.size.width / density,
-                (by.x / density).toDouble(),
-                now,
-                steps,
-            )
-            down.stand(
-                ((f.place.y - here.y) / density).toDouble(),
-                f.shape.h - at.size.height / density,
-                (by.y / density).toDouble(),
-                now,
-                steps,
-            )
+            stand(f, here, at.size, member.group.movedIn(now), now, density)
         }
         val moved = at.positionInRoot() - root
         if (had != null && !waits) {
@@ -844,7 +918,7 @@ internal class MorphTurn(
         down.start(since)
         release(since)
         if (f.pouring || f.fill != fill) moves.over(f.under, since)
-        boil?.takeOver(f.boil, now)
+        boil?.takeOver(f.boil, now, f.ahead)
     }
 
     /**
@@ -927,7 +1001,7 @@ internal class MorphTurn(
         val h = box[3]
         val z = slot.textZone
         val zone = if (z[2] <= 0) null else doubleArrayOf(slot.ox + z[0], slot.oy + z[1], z[2], z[3])
-        val shape = if (g == null || frame == null) null else MorphShape.of(g, frame)
+        val shape = if (g == null || (frame == null && !clean)) null else shapeOf(g, frame)
         if (f == null) {
             checkNotNull(shape)
             val drawn = field.draw(shape, null, x, y, w, h, 0.0, 0.0, zone)
@@ -948,6 +1022,23 @@ internal class MorphTurn(
         val (body, spots) = still.of(drawn, if (foreign) null else wordsIn(slot, x, y))
         val hung = drips?.takeIf { g?.slot?.w == w && g.slot.h == h }
         return MorphLines(drawn, body, spots, f.speckle.takeIf { !past }, hung, f, e)
+    }
+
+    // The clean frame's shape is made once for a slot.
+    private var plain: MorphShape? = null
+    private var plainOf: Slot? = null
+
+    /** [g]'s own shape as [frame] draws it; of a clean frame, that one's. */
+    fun shapeOf(
+        g: Instance,
+        frame: BodyFrame?,
+    ): MorphShape {
+        if (!clean) return MorphShape.of(g, checkNotNull(frame))
+        plain?.takeIf { plainOf === g.slot }?.let { return it }
+        return MorphShape.clean(g.slot).also {
+            plain = it
+            plainOf = g.slot
+        }
     }
 
     /** [slot] with its words' zones by the picture's corner, at ([x], [y]). */
