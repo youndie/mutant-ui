@@ -301,7 +301,8 @@ internal class MorphGroup(
         for (o in members) {
             if (o === member || (named != null && o.key != named)) continue
             if (o.since.isNaN() || o.since >= now || o.travels() || o.turn?.changes(now) == true || !o.joins()) continue
-            val gap = member.placeOf(o, member.besides(o, held = true) ?: continue).gap
+            // Its picture may stand off its slot, over this one's, while a room beside it opens (B-269).
+            val gap = member.placeOf(o, member.besides(o, held = true) ?: continue, laidOut = true).gap
             if (gap < 0 || gap >= least) continue
             if (o === last) return o
             best = o
@@ -419,6 +420,12 @@ internal class MorphGroup(
             bud.opens(room)
             for ((m, by) in room) m.push(bud, by)
         }
+        // B-269: each that comes stands in the room of the others that are on their way.
+        for (c in comers) {
+            for (o in travellers.toList()) if (o !== c && (o in comers || o in all)) o.bud?.takes(c)
+        }
+        // What each is to the others is known only now.
+        for (c in comers) sets(c, new = true)
     }
 
     /** [member] and those joined to it, each to the next, all where the layout has them now. */
@@ -432,7 +439,7 @@ internal class MorphGroup(
             // Placed, a body that comes takes over the necks of the one before it.
             for (m in all.toList()) {
                 for ((o, neck) in m.necks.toList()) {
-                    if (o in all || !neck.life.joined || neck.away || o.travels()) continue
+                    if (o in all || !neck.life.joined || neck.away) continue
                     val at = o.coords?.takeIf { it.isAttached } ?: continue
                     o.turn?.placed(at, now, o.density)
                     if (o.goes()) all += o
@@ -525,22 +532,33 @@ internal class MorphGroup(
     }
 
     /**
-     * What a body on its way into one of [neck]'s two, or out of it, has let go of its hold on the other (B-268), 0…1: the two are
-     * held by the body between them while it is there and by their own neck where it is not, so the row is one piece all the way.
+     * What the bodies on their way between [neck]'s two have let go of their hold on them (B-268), 0…1: the two are held by what is
+     * between them while it is there and by their own neck where it is not, so the row is one piece all the way. Between them may
+     * be several, each joined to the next where they are laid out (B-269): the least of what they let go counts.
      */
-    private fun lentTo(neck: Neck): Double =
-        travellers.maxOfOrNull { m ->
-            val source = m.bud?.source.takeIf { m.travels() }
-            val other =
-                when (source) {
-                    null -> null
-                    neck.first -> neck.second
-                    neck.second -> neck.first
-                    else -> null
+    private fun lentTo(neck: Neck): Double {
+        val a = neck.first
+        val b = neck.second
+        var best = 0.0
+
+        fun via(
+            at: MorphMember,
+            least: Double,
+            been: List<MorphMember>,
+        ) {
+            for ((o, link) in at.necks) {
+                if (!link.life.joined || link.away) continue
+                if (o === b) {
+                    if (been.isNotEmpty()) best = max(best, least)
+                } else if (o !== a && o !in been) {
+                    val left = min(least, 1 - o.held())
+                    if (left > best) via(o, left, been + o)
                 }
-            val held = m.necks[other]?.takeIf { it.life.joined && !it.away }
-            if (held == null || !m.pushes(other)) 0.0 else 1 - held.share()
-        } ?: 0.0
+            }
+        }
+        if (travellers.isNotEmpty()) via(a, 1.0, emptyList())
+        return best
+    }
 
     /**
      * [member] and the bodies it may join where they stand now, itself first; none if there are none. A body that loses its
@@ -666,7 +684,7 @@ internal class Neck(
         val a = first.way()
         val b = second.way()
         if (a >= 1 && b >= 1) return 1.0
-        if (first.pushes(second) || second.pushes(first)) return min(1.0, min(a, b) / HANDED)
+        if (first.pushes(second) || second.pushes(first)) return min(first.held(), second.held())
         val own = (a < 1 && first.bud?.source === second) || (b < 1 && second.bud?.source === first)
         return if (own) max(place.out, min(a, b)) else min(a, b)
     }
@@ -680,12 +698,10 @@ internal class Neck(
         val arms = place.arms(life, k) ?: return emptyList()
         return listOf(if (of === first) arms.first else arms.second)
     }
-
-    private companion object {
-        /** The part of a body's way in which it takes the hold on those of its row from its neighbour, or gives it back (B-268). */
-        const val HANDED = .1
-    }
 }
+
+/** The part of a body's way in which it takes the hold on those of its row from its neighbour, or gives it back (B-268). */
+private const val HANDED = .1
 
 /** One body where another draws: its place from that one, and what its necks have come to. */
 private class Standing(
@@ -821,6 +837,9 @@ internal class MorphMember(
 
     /** Whether it is on its way out of a neighbour or into it, and [o] is of the row whose room that is (B-268). */
     fun pushes(o: MorphMember?): Boolean = travels() && bud?.row?.containsKey(o) == true && bud?.source !== o
+
+    /** How much of the hold on those of its row it has, 1 at home (B-268). */
+    fun held(): Double = min(1.0, way() / HANDED)
 
     /** Its slot's size, px, and the way from its middle to that of [o]. */
     fun size(): Size = coords?.size?.toSize() ?: Size.Zero
@@ -982,7 +1001,11 @@ internal class MorphMember(
         val h = size.height / density.toDouble()
         if (laidOut) return doubleArrayOf(0.0, 0.0, w, h)
         val now = clock.nowMs
-        if (travels()) return bud?.box(now, 0.0, 0.0, w, h)
+        if (travels()) {
+            // B-269: where its slot is while the rooms of others on their way are not yet open.
+            val off = turn?.offAt(now) ?: Offset.Zero
+            return bud?.box(now, off.x.toDouble(), off.y.toDouble(), w, h)
+        }
         return turn?.takeIf { it.turns(now) }?.box(now, w, h) ?: doubleArrayOf(0.0, 0.0, w, h)
     }
 

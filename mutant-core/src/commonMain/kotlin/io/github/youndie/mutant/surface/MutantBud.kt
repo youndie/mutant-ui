@@ -69,18 +69,27 @@ internal class MutantBud {
      * did; one that joined them since goes as its neighbour on that side.
      */
     private fun closes(all: List<MorphMember>) {
+        row = all.associateWith { o -> opened[o] ?: beside(o, opened.filterKeys { it in all }) }
+    }
+
+    /** What its room moves [o] by: what it does the nearest of [known] on that side. */
+    private fun beside(
+        o: MorphMember,
+        known: Map<MorphMember, Offset>,
+    ): Offset {
         val of = checkNotNull(member)
-        val known = opened.keys.filter { it in all }
-        row =
-            all.associateWith { o ->
-                val on = of.wayTo(o)
-                opened[o]
-                    ?: known
-                        .filter { of.wayTo(it).let { w -> w.x * on.x + w.y * on.y > 0 } }
-                        .minByOrNull { it.wayTo(o).getDistance() }
-                        ?.let { opened[it] }
-                    ?: Offset.Zero
-            }
+        val on = of.wayTo(o)
+        return known.entries
+            .filter { (m, _) -> of.wayTo(m).let { it.x * on.x + it.y * on.y > 0 } }
+            .minByOrNull { (m, _) -> m.wayTo(o).getDistance() }
+            ?.value ?: Offset.Zero
+    }
+
+    /** [o] sets out in the row while this one is on its way: its slot is where the room of this one is open (B-269). */
+    fun takes(o: MorphMember) {
+        val by = beside(o, row)
+        row = row + (o to by)
+        o.push(this, by)
     }
 
     /** It is no longer on its way. */
