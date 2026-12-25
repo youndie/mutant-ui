@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -224,7 +225,7 @@ internal fun PullToRefreshBody(
                         else -> glide.at(clock.nowMs, still)
                     }
                 },
-                moving = { !holding && glide.moving(clock.nowMs, still) },
+                moving = { (!holding && glide.moving(clock.nowMs, still)) || glide.coming(clock.nowMs, still) },
                 hangs = { gap ->
                     when {
                         pull != null -> hung(gap, refreshing)
@@ -388,11 +389,15 @@ internal data class Hung(
     }
 }
 
-/** The tongue at [gap] dp, with its word while it is [refreshing]. */
+/**
+ * The tongue at [gap] dp, with its word while it is [refreshing]: as much of it as has [come], and as the tongue is the long one,
+ * so that nothing of it shows where there is no room for it (B-265).
+ */
 internal fun hung(
     gap: Float,
     refreshing: Boolean,
-): Hung = tongueSize(gap, LONG_H).let { Hung(0f, it.f, it.grow, 1f, if (refreshing && it.f >= 1f) 1f else 0f) }
+    come: Float = 1f,
+): Hung = tongueSize(gap, LONG_H).let { Hung(0f, it.f, it.grow, 1f, if (refreshing) it.f * come else 0f) }
 
 /**
  * What hangs from the line at this moment: the [gap] the content stands under, dp, and what is in it ([hung]). Read where
@@ -475,6 +480,7 @@ private fun Tongue(
     hidden: Boolean,
     pillW: Float,
     longH: Float,
+    reads: Boolean,
 ) {
     val labelStyle =
         MutantTheme.textStyles
@@ -530,7 +536,7 @@ private fun Tongue(
             fitted = true,
             stretch = { hang.hung().whole(pillW, longH).let { Size(it.width / w, it.height / h) } },
         ) {
-            if (boiling && f >= 1f && !morphs) {
+            if (reads) {
                 Box(Modifier.size(w.dp, h.dp), contentAlignment = Alignment.Center) {
                     MutantText(
                         label,
@@ -630,20 +636,25 @@ private fun Hanging(
 ) {
     val pillW = pillWidth(doneLabel).toFloat()
     val longH = longHeight(refreshingLabel)
+    // The tongue's word stands in its body once it is all there and the body is built at the long tongue's size, which is at a
+    // tick; until then it is over it, as in a move (B-265).
+    val whole = hang.built(phase.morphs to longH) { hang.hung().tongueWord >= 1f }
+    val reads = refreshing && whole && !phase.morphs
     Box(contentAlignment = Alignment.TopCenter) {
         if (phase.pill) PillBody(hang, phase, pillW, longH, doneLabel, key, hidden)
         if (!phase.pill || phase.morphs) {
-            Tongue(hang, phase.morphs, refreshing, refreshingLabel, key, boil, heat, hidden, pillW, longH)
+            Tongue(hang, phase.morphs, refreshing, refreshingLabel, key, boil, heat, hidden, pillW, longH, reads)
         }
-        if (phase.morphs || phase.leaves) {
-            PillWords(hang, pillW, longH, refreshingLabel, doneLabel, hidden)
+        if (phase.morphs || phase.leaves || (refreshing && !reads)) {
+            PillWords(hang, pillW, longH, refreshingLabel, doneLabel, hidden, comes = refreshing && !phase.morphs)
         }
     }
 }
 
 /**
- * The words of a move over the bodies, at their size: the tongue's word fades out in the first half of the move and the
- * pill's comes in over the second, and the other way back; going back up, the pill's fades in the first 40 %.
+ * The words of a move over the bodies, at their size. Refreshing begun, the tongue's word [comes] in as the tongue becomes the
+ * long one. It fades out in the first half of the move to the pill and the pill's comes in over the second, and the other way
+ * back; going back up, the pill's fades in the first 40 %.
  */
 @Composable
 private fun PillWords(
@@ -653,6 +664,7 @@ private fun PillWords(
     refreshingLabel: String,
     doneLabel: String,
     hidden: Boolean,
+    comes: Boolean,
 ) {
     val out = { hang.hung().tongueWord }
     val into = { hang.hung().pillWord }
@@ -664,7 +676,15 @@ private fun PillWords(
         },
         contentAlignment = Alignment.Center,
     ) {
-        if (hang.heard { out() > 0f }) PillWord(refreshingLabel, hidden, out)
+        // Coming in, it is composed with the frame it starts at, not a frame later.
+        if (comes || hang.heard { out() > 0f }) {
+            PillWord(
+                refreshingLabel,
+                hidden,
+                out,
+                Modifier.wrapContentSize(unbounded = true),
+            )
+        }
         if (hang.heard { into() > 0f }) PillWord(doneLabel, hidden, into)
     }
 }
@@ -675,8 +695,10 @@ private fun PillWord(
     label: String,
     hidden: Boolean,
     alpha: () -> Float,
+    modifier: Modifier = Modifier,
 ) = MutantText(
     label,
+    modifier,
     style = pillWords(hidden),
     maxLines = 1,
     softWrap = false,
@@ -820,13 +842,16 @@ internal class PullGlide(
     var riding = false
         private set
 
+    // When refreshing was last seen to begin; NaN: it was so from the first, or begun under the pause.
+    private var askedAt = Double.NaN
+
     // What hung when it last turned, and when that was; NaN: it has not, or has been let go of.
     private var turnedFrom = Hung.Pill
     private var turnedAt = Double.NaN
 
     /**
      * From composition, with the content at [gap]: refreshing seen to end marks the pill, at that frame, without writing
-     * state; begun again while any of the pill shows, it turns that back into the tongue.
+     * state; begun, it brings the tongue's word in, and while any of the pill shows, it turns that back into the tongue.
      */
     fun follow(
         refreshing: Boolean,
@@ -841,6 +866,7 @@ internal class PullGlide(
         if (refreshing) {
             doneAt = Double.NaN
             riding = false
+            askedAt = if (still) Double.NaN else now
             if (shown.pill * shown.whole > LEAST_SCALE) turn(shown, now)
         } else if (was == true) {
             doneAt = now
@@ -872,6 +898,17 @@ internal class PullGlide(
         runs++
     }
 
+    /** Whether the tongue's word is on its way in, over [GLIDE_MS] from when refreshing began (B-265). */
+    fun coming(
+        now: Double,
+        still: Boolean,
+    ): Boolean = !still && now - askedAt < GLIDE_MS
+
+    private fun come(
+        now: Double,
+        still: Boolean,
+    ): Float = if (coming(now, still)) easeOut((now - askedAt) / GLIDE_MS).toFloat() else 1f
+
     /** Whether what hangs is on its way from the tongue to the pill or back. */
     fun turning(
         now: Double,
@@ -892,7 +929,7 @@ internal class PullGlide(
                 // Its second over, the pill goes back up with the content, drawn into the line as the gap closes.
                 riding -> Hung.Pill.copy(whole = (gap / DONE_GAP).coerceIn(0f, 1f))
 
-                else -> hung(gap, seen == true)
+                else -> hung(gap, seen == true, come(now, still))
             }
         }
         val to =
