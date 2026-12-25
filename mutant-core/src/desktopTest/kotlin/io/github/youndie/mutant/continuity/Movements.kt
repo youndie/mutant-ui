@@ -65,6 +65,7 @@ import io.github.youndie.mutant.components.MutantNavigationItem
 import io.github.youndie.mutant.components.MutantOutlinedButton
 import io.github.youndie.mutant.components.MutantPullToRefresh
 import io.github.youndie.mutant.components.MutantRadioButton
+import io.github.youndie.mutant.components.MutantSearchBar
 import io.github.youndie.mutant.components.MutantSearchResult
 import io.github.youndie.mutant.components.MutantSegmentedButton
 import io.github.youndie.mutant.components.MutantSlider
@@ -255,7 +256,6 @@ internal val unmoved: Map<String, String> =
         "MutantTheme" to "the theme",
         "MutantTopAppBar" to "a plate that only boils",
         "MutantTextField" to "a card's body, pressed and focused as the ones here; its caret blinks",
-        "MutantSearchBar" to "the text field's body",
         "MutantSearchResultLoading" to "a cocoon, which changes on its tick",
         "MutantSearchSuggestions" to "a row of chips",
         "MutantDropdown" to "the menu under a chip",
@@ -928,6 +928,36 @@ internal val movements: List<Movement> =
         },
         // B-256: joined to a neighbour, a body that becomes another, one that goes out of its reach, and one that takes another
         // size or wear keep their necks.
+        // B-273: an icon button and the search bar it opens, which takes the focus.
+        Movement(
+            "an icon button becomes the search bar",
+            null,
+            listOf("MutantMorphKey", "MutantSearchBar"),
+            700,
+            pace = 2 * SEARCH_WAY / SLIDE + KEY_POUR,
+            tall = 160,
+            cuts = listOf(keyStills),
+        ) { on ->
+            val focus = remember { FocusRequester() }
+            LaunchedEffect(on) { if (on) focus.requestFocus() }
+            MutantMorphGroup(Modifier.width(300.dp).height(56.dp)) {
+                Box {
+                    MutantMorphKey("search") {
+                        if (on) {
+                            MutantSearchBar("", {}, Modifier.fillMaxWidth().focusRequester(focus), key = "bar")
+                        } else {
+                            MutantIconButton(
+                                MutantIcons.Search,
+                                null,
+                                {},
+                                Modifier.align(Alignment.CenterEnd),
+                                key = "icon",
+                            )
+                        }
+                    }
+                }
+            }
+        },
         Movement(
             "a joined button takes a longer word",
             null,
@@ -1107,6 +1137,9 @@ private const val MORPH_WAY = 30
 
 /** The furthest a side of the body goes, dp: the left one of the card and the right one of the button. */
 private const val KEY_WAY = 232
+
+/** How much longer the search bar is than its button, dp (B-273). */
+private const val SEARCH_WAY = 252
 private const val WORD_WAY = 118
 
 /** The most a budding button's room moves the one after it, or its own far side goes, dp. */

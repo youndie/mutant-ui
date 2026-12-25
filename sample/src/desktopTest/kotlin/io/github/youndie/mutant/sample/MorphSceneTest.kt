@@ -6,21 +6,32 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import io.github.youndie.mutant.sample.morph.MorphPair
@@ -233,6 +244,33 @@ class MorphSceneTest {
             }
         }
     }
+
+    /** B-273: by the button and by the chip; closed by Escape and by the keyboard's search. */
+    @Test
+    fun `the search's field has the focus once it is open and its button once it is closed`() =
+        scene(1_400) {
+            val icon = onNode(hasContentDescription(words.findRecording))
+            val field = onNode(hasSetTextAction())
+            for (close in listOf<ComposeUiTest.() -> Unit>(
+                { onNode(isFocused()).performKeyInput { pressKey(Key.Escape) } },
+                { field.performImeAction() },
+            )) {
+                icon.assertIsNotFocused().performClick()
+                mainClock.advanceTimeBy(600)
+                field.assertIsFocused().performTextInput("a")
+                assertEquals(328f, box("morph-search").width)
+                close()
+                mainClock.advanceTimeBy(600)
+                icon.assertIsFocused()
+                field.assertDoesNotExist()
+                // Off it again, for the next round.
+                onNode(hasText(words.same)).requestFocus()
+                mainClock.advanceTimeByFrame()
+            }
+            onNode(hasText(words.findRecording) and hasClickAction()).performClick()
+            mainClock.advanceTimeBy(600)
+            field.assertIsFocused()
+        }
 
     @Test
     fun `every pair stands on the stage in both palettes`() =
