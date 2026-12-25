@@ -58,6 +58,26 @@ import kotlin.math.roundToInt
  * the field's focus; [clearLabel] names it to a screen reader. The keyboard's action is search, and [onSearch] hears
  * it with the query. The bar is as wide as its [modifier] allows; the page's is 328 dp.
  *
+ * An icon button that becomes the bar it opens (B-273): give the two one
+ * [MutantMorphKey][io.github.youndie.mutant.surface.MutantMorphKey] in a
+ * [MutantMorphGroup][io.github.youndie.mutant.surface.MutantMorphGroup]. A `Modifier.focusRequester` on the bar asks for its
+ * field's focus, which does not come by itself.
+ *
+ * ```
+ * MutantMorphGroup(Modifier.fillMaxWidth().height(56.dp)) {
+ *     Box {
+ *         MutantMorphKey("search") {
+ *             if (open) {
+ *                 MutantSearchBar(query, { query = it }, Modifier.fillMaxWidth().focusRequester(field))
+ *                 LaunchedEffect(Unit) { field.requestFocus() }
+ *             } else {
+ *                 MutantIconButton(MutantIcons.Search, "Search", { open = true }, Modifier.align(Alignment.CenterEnd))
+ *             }
+ *         }
+ *     }
+ * }
+ * ```
+ *
  * [key] seeds its body: by default its place in the composition and its body type (B-206), so two unkeyed ones are
  * two bodies and one keeps its body whatever its words or state; in a list, give it from the item's id.
  */

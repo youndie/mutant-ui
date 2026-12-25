@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -23,7 +24,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -44,6 +52,7 @@ import io.github.youndie.mutant.components.MutantChip
 import io.github.youndie.mutant.components.MutantFab
 import io.github.youndie.mutant.components.MutantIconButton
 import io.github.youndie.mutant.components.MutantOutlinedButton
+import io.github.youndie.mutant.components.MutantSearchBar
 import io.github.youndie.mutant.components.MutantSlider
 import io.github.youndie.mutant.components.MutantTextField
 import io.github.youndie.mutant.icons.MutantIcons
@@ -116,6 +125,7 @@ fun MorphStage(
             }
         }
         BecomesACard(words, spacing)
+        BecomesASearch(words, spacing)
         SplitsIntoFour(words, spacing)
     }
 }
@@ -140,6 +150,74 @@ private fun BecomesACard(
                 }
             }
         }
+    }
+}
+
+/**
+ * An icon button and the search bar it opens (B-273). The bar takes the focus as it opens and hands it back as Escape or the
+ * keyboard's search closes it; the chip under them opens and closes it too, for a finger.
+ */
+@Composable
+private fun BecomesASearch(
+    words: MorphWords,
+    spacing: Int,
+) {
+    var open by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val field = remember { FocusRequester() }
+    val opener = remember { FocusRequester() }
+    var back by remember { mutableStateOf(false) }
+
+    fun close() {
+        back = true
+        open = false
+    }
+    LaunchedEffect(open) {
+        if (open) {
+            field.requestFocus()
+        } else if (back) {
+            opener.requestFocus()
+        }
+        back = false
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(PART_GAP)) {
+        MutantMorphGroup(Modifier.fillMaxWidth().height(SEARCH_ROOM), spacing.dp) {
+            Box {
+                MutantMorphKey("search") {
+                    if (open) {
+                        MutantSearchBar(
+                            query,
+                            { query = it },
+                            Modifier
+                                .widthIn(max = SEARCH)
+                                .fillMaxWidth()
+                                .align(Alignment.CenterStart)
+                                .testTag("morph-search")
+                                .focusRequester(field)
+                                .onPreviewKeyEvent {
+                                    val escape = it.key == Key.Escape && it.type == KeyEventType.KeyDown
+                                    if (escape) close()
+                                    escape
+                                },
+                            prefix = words.search,
+                            placeholder = words.findRecording,
+                            onSearch = { close() },
+                            clearLabel = words.clear,
+                            key = "morph/search",
+                        )
+                    } else {
+                        MutantIconButton(
+                            MutantIcons.Search,
+                            words.findRecording,
+                            { open = true },
+                            Modifier.align(Alignment.CenterStart).focusRequester(opener),
+                            key = "morph/find",
+                        )
+                    }
+                }
+            }
+        }
+        MutantChip(words.findRecording, open, { open = !open }, key = "morph/search/chip")
     }
 }
 
@@ -320,6 +398,10 @@ private val SECOND = 180.dp
 
 private val CARD_ROOM = 120.dp
 private val SPLIT_ROOM = 80.dp
+
+/** The search bar's height, and the page's own width of it. */
+private val SEARCH_ROOM = 56.dp
+private val SEARCH = 328.dp
 
 /** Where the first of the four stands, past the button's 56 dp, and how far the next is: the first stays joined to it. */
 private val SPLIT_FIRST = 64.dp
