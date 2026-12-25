@@ -520,6 +520,7 @@ internal class MorphTurn(
                 if (!stretches || !stands) return@launch
                 if (buildsInFrame) stretches = false
                 settled.intValue++
+                // Nothing draws those beside it again by itself under the pause.
                 member?.let { it.group.changed(it) }
             }
     }
@@ -542,8 +543,6 @@ internal class MorphTurn(
 
     /** The instance is the size's own. */
     fun fits() {
-        // Nothing draws those beside it again by itself under the pause.
-        if (stands && stretches) member?.let { it.group.changed(it) }
         stretches = false
     }
 

@@ -388,8 +388,17 @@ class SizeRunTest {
                 }
             }
         }
+        // The neighbour drawn before it.
+        val under: @Composable () -> Unit = {
+            MutantMorphGroup {
+                Box(Modifier.fillMaxSize()) {
+                    Lime("beside", Modifier.absolutePadding(left = 20.dp, top = 40.dp + tall.dp + 4.dp), 90)
+                    Body()
+                }
+            }
+        }
         for (look in looks) {
-            for ((i, content) in listOf(alone, joined).withIndex()) {
+            for ((i, content) in listOf(alone, joined, under).withIndex()) {
                 fun last(steps: Int): Shown {
                     wide = 120
                     return paused(look, content).use { s ->
@@ -452,6 +461,45 @@ class SizeRunTest {
                 wide += 10
             }
             assertEquals(listOf(120.0, 130.0, 140.0), drawn.map { it.slot.w })
+        }
+    }
+
+    @Test
+    fun `under the pause composed again between two sizes it stays stretched`() {
+        wide = 120
+        val sources = List(2) { MutableInteractionSource() }
+        var turned by mutableIntStateOf(0)
+        paused(MorphLook()) { Body(sources[turned % 2]) }.use { s ->
+            s.frames(12)
+            wide += 4
+            s.frames(1)
+            drawn.clear()
+            repeat(6) {
+                wide += 4
+                s.frames(1)
+                turned++
+                s.frames(2)
+            }
+            assertEquals(listOf(124.0), drawn.map { it.slot.w })
+        }
+    }
+
+    @Test
+    fun `the pause lifted after a drag nothing is played`() {
+        for (look in looks) {
+            wide = 120
+            val clock = MutantClock(startMs = 5_000.0).apply { paused = true }
+            stage(look, clock).use { s ->
+                s.frames(12)
+                repeat(10) {
+                    wide += 6
+                    s.frames(1)
+                }
+                val rest = s.frames(50)
+                clock.paused = false
+                // Within the tick the pause stood at.
+                assertEquals(0, s.frames(3).differs(rest), "browser ${look.browser}")
+            }
         }
     }
 
