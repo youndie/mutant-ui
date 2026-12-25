@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.readMutantClock
@@ -247,7 +248,8 @@ internal fun MutantSurface(
     // B-48: the screen's keyframe loss takes this body's picture and cuts its band out of it.
     val moshScene = LocalMutantMoshScene.current
     val moshBody = rememberMoshBody(moshScene)
-    val view = remember { BodyView() }
+    val windowInfo = LocalWindowInfo.current
+    val view = remember(windowInfo) { BodyView { windowInfo.containerSize } }
     val reach = with(androidx.compose.ui.platform.LocalDensity.current) { OFF_SCREEN_REACH.dp.toPx() }
     val bodyFill = fill ?: colors.fillOf(p.fill)
     // B-179: inside a tuning host the body tells it its slot, which the host draws as a mosaic while it tunes in or out.
@@ -1384,7 +1386,7 @@ internal fun MutantSurface(
                         else -> member.pathsWith(beside.map { it.g }, parts)
                     }
                 // B-86: what the window shows of the body now, in the surface's pixels; an image covering less is not drawn.
-                val shown = registry.surface?.takeIf { it.isAttached }?.let { windowIn(it) }
+                val shown = registry.surface?.takeIf { it.isAttached }?.let { view.shownOf(it) }
                 // B-155: in the browser the next tick is built ahead from the first, its cache filled there: the one thread
                 // is the frame's, so nothing reads the cache while the build writes it.
                 if (resting && !keep.ahead.gives && (cache.settledFor(g) || !waits)) {

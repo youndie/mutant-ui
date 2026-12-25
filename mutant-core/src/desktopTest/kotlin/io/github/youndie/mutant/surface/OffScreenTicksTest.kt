@@ -14,18 +14,24 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.MutantClock
 import io.github.youndie.mutant.clock.ProvideMutantClock
@@ -241,4 +247,123 @@ class OffScreenTicksTest {
             framesMoved(Modifier.offset(0.dp, (-58).dp), Modifier.offset(500.dp, 200.dp).size(300.dp).clipToBounds())
         assertTrue(moved >= 14, "drips in a clip moved far: $moved in 2 s")
     }
+
+    /** Frames in 2 s of a body that is all its window of 1 024 × 768 dp has in it, so the window's root is no larger than it. */
+    private fun framesAlone(
+        by: Modifier,
+        slot: Modifier = Modifier.size(48.dp),
+    ): Int {
+        var frames = 0
+        runComposeUiTest {
+            val count = Count()
+            mainClock.autoAdvance = false
+            setContent {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(1f),
+                    LocalMutantFrameProbe provides { _, _, _ -> count.frames++ },
+                ) {
+                    ProvideMutantClock(remember { MutantClock() }) {
+                        MutantSurface(MutantBody.Btn, "b262", by.then(slot)) {}
+                    }
+                }
+            }
+            framesOver(count, 1_000)
+            frames = framesOver(count, 2_000)
+        }
+        return frames
+    }
+
+    @Test
+    fun `a window's only body ticks wherever it is moved`() {
+        val rest = framesAlone(Modifier)
+        assertTrue(rest >= 14, "at rest: $rest in 2 s")
+        val off = LinkedHashMap<String, Int>()
+        for (by in 100..900 step 200) off["$by across"] = framesAlone(Modifier.offset(by.dp))
+        for (by in listOf(300, 700)) off["$by down"] = framesAlone(Modifier.offset(0.dp, by.dp))
+        assertTrue(off.values.all { it >= rest - 1 }, "$rest at rest, $off")
+    }
+
+    @Test
+    fun `a window's only body draws nothing once out of the window`() {
+        for ((x, y) in listOf(1_200 to 0, -200 to 0, 0 to 940, 0 to -200)) {
+            assertEquals(0, framesAlone(Modifier.offset(x.dp, y.dp)), "moved $x, $y")
+        }
+        // Its box is out, its drips in reach.
+        val near = framesAlone(Modifier.offset(0.dp, (-58).dp))
+        assertTrue(near >= 14, "10 dp over the window: $near in 2 s")
+    }
+
+    /** The window alone grows to it: nothing in it is laid out anew, so its draw hears of the window's size itself. */
+    @Test
+    fun `a window's only body ticks again once the window grows to it`() =
+        runComposeUiTest {
+            val count = Count()
+            var size by mutableStateOf(IntSize(400, 300))
+            val window =
+                object : WindowInfo {
+                    override val isWindowFocused = true
+                    override val containerSize get() = size
+                }
+            mainClock.autoAdvance = false
+            setContent {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(1f),
+                    LocalWindowInfo provides window,
+                    LocalMutantFrameProbe provides { _, _, _ -> count.frames++ },
+                ) {
+                    ProvideMutantClock(remember { MutantClock() }) {
+                        MutantSurface(MutantBody.Btn, "b262", Modifier.offset(700.dp).size(48.dp)) {}
+                    }
+                }
+            }
+            framesOver(count, 1_000)
+            assertEquals(0, framesOver(count, 2_000), "700 dp across a window of 400")
+            size = IntSize(1_000, 300)
+            framesOver(count, 250)
+            val grown = framesOver(count, 2_000)
+            assertTrue(grown >= 14, "once the window reaches it: $grown in 2 s")
+        }
+
+    @Test
+    fun `slid by its layer into the window, out of a small root, it is told once`() =
+        runComposeUiTest {
+            val view = BodyView { IntSize(1_024, 768) }
+            var shift by mutableFloatStateOf(1_300f)
+            var at: LayoutCoordinates? = null
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                    Box(
+                        Modifier.graphicsLayer { translationX = shift }.size(48.dp).onGloballyPositioned {
+                            at = it
+                            view.place(it, 64f)
+                        },
+                    )
+                }
+            }
+            waitForIdle()
+            assertEquals(OFF_WINDOW, view.whereNow(at, 64f))
+            val flips = view.flips
+            for (x in listOf(700f, 600f, 500f)) {
+                shift = x
+                waitForIdle()
+            }
+            assertEquals(1, view.flips - flips)
+        }
+
+    /** B-86: what a tall body's image covers goes by the window too, or the body moved out of a small root has none there. */
+    @Test
+    fun `the window round a small root is told in the body's own pixels`() =
+        runComposeUiTest {
+            var at: LayoutCoordinates? = null
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                    Box(Modifier.offset(500.dp, 100.dp).size(60.dp).onGloballyPositioned { at = it })
+                }
+            }
+            waitForIdle()
+            val body = checkNotNull(at)
+            assertEquals(Rect(-500f, -100f, 524f, 668f), windowIn(body, IntSize(1_024, 768)))
+            // A root larger than its window, as in a list of another toolkit's: all of it, as before.
+            assertEquals(Rect(-500f, -100f, -440f, -40f), windowIn(body, IntSize(10, 10)))
+        }
 }
