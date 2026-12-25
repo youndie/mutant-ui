@@ -624,6 +624,7 @@ internal class MutantTuneBodies(
         if (host == null || bodies.any { it.coords == null }) return
         val body = one(group)?.takeIf { bud.inTime(now) }
         bud.come(body, body?.let { group.beside(it, bud.named, null, now) }, now)
+        group.told(now)
     }
 
     /** The host's own coordinates, which the slots are drawn in. */

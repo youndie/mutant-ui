@@ -44,6 +44,7 @@ import io.github.youndie.mutant.theme.LocalMutantReduceMotion
  * the body starts inside that neighbour, runs to its slot over 330 ms joined to it by a neck, and the neck tears or stays as any in
  * the group does. Its slot is laid out from the first frame; its words come, and it takes presses and keys, once it is home. When
  * [visible] becomes false it goes back into the neighbour the same way, and turned back half-way it goes on from where it is.
+ * The bodies joined to that neighbour, each to the next, go to where the layout moves them as the new one grows, and back as it goes.
  * Several from one neighbour set out 40 ms apart. The nearest neighbour is taken where [from] names none. A body with no neighbour
  * to come out of, over one, or without slime (disabled, a clean success) tunes in as above, and so does content composed together
  * with its neighbours, content of more than one body, or words that stand free. Taken straight out of the composition it goes in

@@ -977,6 +977,22 @@ internal val movements: List<Movement> =
                 }
             }
         },
+        // B-268: the layout opens a room for the one that comes, and closes it.
+        Movement(
+            "one buds in the middle of a joined row",
+            null,
+            listOf("MutantAppear", "MutantMorphGroup"),
+            500,
+            pace = 2 * ROOM_WAY / SLIDE,
+        ) { on ->
+            MutantMorphGroup {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    MutantIconButton(MutantIcons.Home, null, {}, key = "icon-home")
+                    MutantAppear(on) { MutantButton("Стереть", {}, key = "yes") }
+                    MutantIconButton(MutantIcons.Search, null, {}, key = "icon-search")
+                }
+            }
+        },
         // B-248: a finger takes the pill in its second, and it is a tongue again.
         Movement(
             "pulled from the pill",
@@ -1037,6 +1053,9 @@ private const val MORPH_WAY = 30
 /** The furthest a side of the body goes, dp: the left one of the card and the right one of the button. */
 private const val KEY_WAY = 232
 private const val WORD_WAY = 118
+
+/** The most a budding button's room moves the one after it, or its own far side goes, dp. */
+private const val ROOM_WAY = 130
 
 /** The card's fill runs down 190 dp in 620 ms while the body goes, dp a ms. */
 private const val KEY_POUR = .31

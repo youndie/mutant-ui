@@ -22,6 +22,7 @@ internal class MutantBud {
     var source: MorphMember? = null
         private set
     private var member: MorphMember? = null
+    val of: MorphMember? get() = member
 
     /** The neighbour is still to be looked for: the content has only just been composed. */
     var pending = false
@@ -45,9 +46,54 @@ internal class MutantBud {
 
     private var asked = Double.NaN
 
+    /**
+     * B-268: those of its row, joined to its neighbour and each to the next, and how far its room moved each of them as the layout
+     * opened it, dp. While it is on its way the pictures of [row] stand off their slots by what is still to open.
+     */
+    private var opened: Map<MorphMember, Offset> = emptyMap()
+    var row: Map<MorphMember, Offset> = emptyMap()
+        private set
+
     /** Those that came with it, and its place among them. */
     private var cascade: BudCascade? = null
     private var turn = 0
+
+    /** The layout moved those of its row by [by] to make its room. */
+    fun opens(by: Map<MorphMember, Offset>) {
+        opened = by
+        row = by
+    }
+
+    /**
+     * It leaves [all], its row. The layout keeps its room until it has gone, so what its going will move them by is what its coming
+     * did; one that joined them since goes as its neighbour on that side.
+     */
+    private fun closes(all: List<MorphMember>) {
+        val of = checkNotNull(member)
+        val known = opened.keys.filter { it in all }
+        row =
+            all.associateWith { o ->
+                val on = of.wayTo(o)
+                opened[o]
+                    ?: known
+                        .filter { of.wayTo(it).let { w -> w.x * on.x + w.y * on.y > 0 } }
+                        .minByOrNull { it.wayTo(o).getDistance() }
+                        ?.let { opened[it] }
+                    ?: Offset.Zero
+            }
+    }
+
+    /** It is no longer on its way. */
+    fun rest() {
+        for (m in row.keys) m.turn?.unpush(this)
+        row = emptyMap()
+    }
+
+    /** Whether it set out from its neighbour in the frame of [now]. */
+    fun comes(now: Double): Boolean = leads && out && asked == now
+
+    /** The share of the way still to its slot, as its box goes: 1 in the neighbour. */
+    fun leftAt(now: Double): Double = if (travels(now)) (1 - at(now)) * (1 - at(now)) else 0.0
 
     /** The content is composed anew at [now]. */
     fun ask(now: Double) {
@@ -58,6 +104,9 @@ internal class MutantBud {
 
     /** Whether the layout of now is that composition's; one laid out later has begun to tune in. */
     fun inTime(now: Double): Boolean = now - asked <= MutantClock.MAX_STEP_MS
+
+    /** Whether the layout of now is to tell what it comes out of, and has not yet. */
+    fun asks(now: Double): Boolean = pending && inTime(now)
 
     /** What stands beside the place is known: [source] is what the body [of] comes out of; null if it is to tune in. */
     fun come(
@@ -71,7 +120,7 @@ internal class MutantBud {
         out = true
         from = 0.0
         since = Double.NaN
-        between(of, source)
+        between(of, source, now)
         cascade = source.cascade?.takeIf { it.asked == now } ?: BudCascade(now).also { source.cascade = it }
         turn = cascade?.next() ?: 0
         of.group.sets(of, new = true)
@@ -105,7 +154,9 @@ internal class MutantBud {
         if (to == null) return
         from = 1.0
         out = false
-        between(of, to)
+        between(of, to, now)
+        closes(of.group.rowOf(of, now))
+        for ((m, by) in row) m.push(this, by)
         since = inTurn(now, null)
         of.group.sets(of, new = false)
     }
@@ -138,13 +189,14 @@ internal class MutantBud {
     private fun between(
         of: MorphMember,
         source: MorphMember,
+        now: Double,
     ) {
         this.source = source
         if (member !== of) {
             member = of
             of.bud = this
         }
-        place()
+        place(now)
     }
 
     /** 0 in the neighbour, 1 at home. */
@@ -165,7 +217,7 @@ internal class MutantBud {
     fun gone(now: Double): Boolean = !out && at(now) <= 0
 
     /** Where the neighbour has it start: well inside, as near to the slot as that goes. */
-    private fun place() {
+    private fun place(now: Double) {
         val of = checkNotNull(member)
         val source = checkNotNull(source)
         val a = of.coords?.takeIf { it.isAttached } ?: return
@@ -179,6 +231,8 @@ internal class MutantBud {
         h = min(a.size.height / d, side)
         // Its middle is where a strand of the neighbour's may start, so the two are not yet out of each other at all.
         val inset = max(NeckPlace.roundOf(bw, bh, source.radius), side / 2 + INSIDE + source.radius * CORNER)
+        // B-268: its neighbour may stand off its slot, moved by the room of this one: it is the place it had without that room.
+        val off = source.turn?.offAt(now, whole = this) ?: Offset.Zero
         val x0 = at.x / d
         val y0 = at.y / d
 
@@ -187,8 +241,8 @@ internal class MutantBud {
             from: Double,
             length: Double,
         ) = if (length <= 2 * inset) from + length / 2 else middle.coerceIn(from + inset, from + length - inset)
-        x = near(a.size.width / d / 2, x0, bw) - w / 2
-        y = near(a.size.height / d / 2, y0, bh) - h / 2
+        x = near(a.size.width / d / 2, x0, bw) - w / 2 + off.x
+        y = near(a.size.height / d / 2, y0, bh) - h / 2 + off.y
     }
 
     /** Where the picture of a body is whose own box is ([bx], [by], [bw], [bh]), dp from the slot's corner. */
@@ -200,8 +254,8 @@ internal class MutantBud {
         bh: Double,
     ): DoubleArray {
         if (!travels(now)) return doubleArrayOf(bx, by, bw, bh)
-        place()
-        val left = (1 - at(now)) * (1 - at(now))
+        place(now)
+        val left = leftAt(now)
         return doubleArrayOf(bx + (x - bx) * left, by + (y - by) * left, bw + (w - bw) * left, bh + (h - bh) * left)
     }
 

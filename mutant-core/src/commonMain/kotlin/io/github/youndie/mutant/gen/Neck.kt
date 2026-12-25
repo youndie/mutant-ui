@@ -188,6 +188,12 @@ internal class NeckLife(
         steps: (elapsed: Double, duration: Double) -> Double,
     ): Boolean = follow(Double.POSITIVE_INFINITY, 1.0, now, atOnce, steps)
 
+    /** The two hold together, whatever held them until now. */
+    fun hold() {
+        joined = true
+        land()
+    }
+
     /** The last change is done with, as the pause ends every transition (D7). */
     fun land() {
         since = Double.NEGATIVE_INFINITY
