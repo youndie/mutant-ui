@@ -173,7 +173,7 @@ internal class Movement(
     val cuts: List<Cut> = emptyList(),
     /** The kit's time it starts from, ms. */
     val clockAt: Double = 0.0,
-    /** Its bodies let drops go. */
+    /** Its bodies let drops go: where none does, a mark of that size that goes at once is a leap. */
     val drops: Boolean = true,
     /** How much of [ms] it is on its way for: a movement that is short beside what it is watched with says it (B-253). */
     val goes: Int = ms,
@@ -288,13 +288,34 @@ internal val movements: List<Movement> =
         Movement("chip pour", Gesture.Pour, listOf("MutantChip"), 450, pace = 2 * 32 / 420.0) { on ->
             MutantChip("Шум", on, {}, key = "chip")
         },
-        Movement("checkbox melt", Gesture.Melt, listOf("MutantCheckbox"), 400, pace = 2 * 12 / SLIDE) { on ->
+        Movement(
+            "checkbox melt",
+            Gesture.Melt,
+            listOf("MutantCheckbox"),
+            400,
+            pace = 2 * 12 / SLIDE,
+            drops = false,
+        ) { on ->
             MutantCheckbox(on, {}, label = "Шум головки", key = "check")
         },
-        Movement("radio melt", Gesture.Melt, listOf("MutantRadioButton"), 400, pace = 2 * 12 / SLIDE) { on ->
+        Movement(
+            "radio melt",
+            Gesture.Melt,
+            listOf("MutantRadioButton"),
+            400,
+            pace = 2 * 12 / SLIDE,
+            drops = false,
+        ) { on ->
             MutantRadioButton(on, {}, label = "Моно", key = "radio")
         },
-        Movement("table row's mark", Gesture.Melt, listOf("MutantDataTable"), 400, pace = 2 * 12 / SLIDE) { on ->
+        Movement(
+            "table row's mark",
+            Gesture.Melt,
+            listOf("MutantDataTable"),
+            400,
+            pace = 2 * 12 / SLIDE,
+            drops = false,
+        ) { on ->
             MutantDataTable(
                 listOf("Эфир", "Шум"),
                 listOf(MutantTableColumn("Имя") { it }),
@@ -371,7 +392,14 @@ internal val movements: List<Movement> =
             pace = 2 * 110 / SLIDE,
             tall = 280,
         ) { on -> MutantDatePicker(2026, 11, if (on) 18 else 5, {}, { _, _ -> }, key = "calendar") },
-        Movement("progress", null, listOf("MutantLinearProgress", "MutantCircularProgress"), 260, pace = .1) { _ ->
+        Movement(
+            "progress",
+            null,
+            listOf("MutantLinearProgress", "MutantCircularProgress"),
+            260,
+            pace = .1,
+            drops = false,
+        ) { _ ->
             Column {
                 MutantLinearProgress(.6f, Modifier.width(200.dp))
                 MutantCircularProgress()
@@ -431,7 +459,7 @@ internal val movements: List<Movement> =
             pace = 1.0,
             tall = 260,
         ) { on -> MutantNavigationDrawer(true, {}, channels, if (on) 2 else 0, {}, key = "drawer") },
-        Movement("tabs bar", Gesture.Tabs, listOf("MutantTabs"), 400, pace = 2 * 200 / SLIDE) { on ->
+        Movement("tabs bar", Gesture.Tabs, listOf("MutantTabs"), 400, pace = 2 * 200 / SLIDE, drops = false) { on ->
             MutantTabs(listOf(MutantTab("Дорожки"), MutantTab("Заметки"), MutantTab("Копии")), if (on) 2 else 0, {})
         },
         Movement(
@@ -646,6 +674,7 @@ internal val movements: List<Movement> =
             listOf("MutantBadge"),
             200,
             pace = .0,
+            drops = false,
             cuts = listOf(Cut("the designer's answer 1 (B-179)", 60, on = listOf(0), off = listOf(0))),
         ) { on -> if (on) MutantBadge("REC") },
         Movement(
