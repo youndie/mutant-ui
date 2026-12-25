@@ -112,11 +112,12 @@ class SnackbarFocusBackTest {
             assertEquals(1, focusedCount())
         }
 
-    /** B-215: the way back is of what leaves; one that appears takes focus from nobody. */
+    /** B-215: the way back is of what leaves; one that stands hidden or appears moves none. */
     @Test
     fun `a snackbar that appears moves no focus`() =
         runComposeUiTest {
             screen()
+            assertEquals(0, focusedCount(), "hidden from the start")
             other.requestFocus()
             mainClock.advanceTimeByFrame()
             for (round in 1..2) {

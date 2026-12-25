@@ -125,6 +125,10 @@ tasks.withType<Test>().configureEach {
 // four at once, a slow one of them passed its time limit.
 val continuityTests = "io.github.youndie.mutant.continuity.*"
 tasks.named<Test>("desktopTest") { filter.excludeTestsMatching(continuityTests) }
+
+// It counts the bytes a frame allocates, and the switches a mutation run puts into the code allocate too: with it in, the
+// run before the mutants is red and none is tried (B-215).
+mutation { excludeTests.add("io.github.youndie.mutant.gen.FieldJoinMemoryTest") }
 val desktopTests =
     kotlin.targets
         .getByName("desktop")

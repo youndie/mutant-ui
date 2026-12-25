@@ -1,7 +1,7 @@
 ---
 id: B-215
 title: "What kaputt's mutants say about four recent fixes"
-status: wip
+status: done
 priority: P3
 size: S
 stage: stage-6-later
@@ -66,3 +66,24 @@ browser does. kaputt mutates JVM targets only; this fix stays checked by B-214's
 
 Holes 1–3 each have a test that kills its mutant (rerun the command above with `-Pmutation.target` on the file), or the
 behaviour is declared as intended here with the reason.
+
+## Result (2026-12-25)
+
+```bash
+./gradlew --no-configuration-cache :mutant-core:mutationTest -Pmutation.since=fa8fa959~1 \
+  "-Pmutation.target=*MutantSnackbar.kt" "-Pmutation.tests=SnackbarFocusBackTest,TextButtonsPressedTest"
+```
+
+19 mutants on the snackbar's changed lines: 16 killed, and the 3 that survive are the equivalent ones above (`&&` → `||` in `follow`, and the two of `take`).
+
+- **Holes 1 and 2** were real, and the code was right. `SnackbarFocusBackTest` now holds that a snackbar standing hidden or appearing moves no focus, on every frame of its entrance and twice in
+  a row, and that one without an action moves none as it leaves.
+- **Hole 3 was none**: `NavigationBarBadgeTest` provides no `LocalMutantNavigationBarAsDesigned`, and three of its tests kill the mutant, by hand and in kaputt. Why the run of 2026-12-21 read
+  otherwise is not known.
+- **Two more, found on the way**: a snackbar composed hidden could have taken focus as its screen opened (`armed` starting `true`), and the line under the pressed action could be a pixel
+  aside or 3 dp tall. The first is in `SnackbarFocusBackTest`, the second in `TextButtonsPressedTest`, which reads the line and the pixels around it.
+- **No mutation run of the module could start** since B-231: `FieldJoinMemoryTest` counts the bytes a frame allocates, kaputt's switches in the code allocate too, and the baseline was red after 37
+  minutes. It is left out of mutation runs only, in `mutant-core/build.gradle.kts`; `check` runs it as before.
+- With `-Pmutation.tests` a run takes under a minute, not hours. A survivor of such a run is one the named tests miss, not one the whole suite does.
+
+The whole suite was not replayed over the mutants again.
