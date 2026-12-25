@@ -31,6 +31,7 @@ import io.github.youndie.mutant.surface.LocalMutantFirstFrameWaits
 import io.github.youndie.mutant.surface.LocalMutantPoolBodies
 import io.github.youndie.mutant.surface.LocalMutantTickWaits
 import io.github.youndie.mutant.surface.aheadDispatcher
+import io.github.youndie.mutant.theme.DEFAULT_CASSETTE
 import io.github.youndie.mutant.theme.MutantTheme
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Deferred
@@ -58,13 +59,16 @@ internal data class Take(
     val slow: Int = 0,
     /** How many frames after the change that build is asked for at the soonest: a size builds its body once it has stood. */
     val slowAfter: Int = 0,
+    /** What every body's shape is seeded by, with its key: another one gives every body another shape (B-253). */
+    val cassette: String = DEFAULT_CASSETTE,
 ) {
     override fun toString() =
         "$hz Hz, ${if (browser) "the browser's way" else "paths"}" +
             (if (turnAt >= 0) ", turned at frame $turnAt" else "") +
             (if (longAt >= 0) ", frame $longAt long" else "") +
             (if (late > 0) ", builds $late frames late" else "") +
-            if (slow > 0) ", the new body $slow frames late" else ""
+            (if (slow > 0) ", the new body $slow frames late" else "") +
+            if (cassette != DEFAULT_CASSETTE) ", cassette $cassette" else ""
 }
 
 /** One frame: its pixels and the kit's ms since the movement started. */
@@ -79,6 +83,8 @@ internal class Shot(
     val built: List<String> = emptyList(),
     /** How far behind the clock the frame of the body furthest behind is, ms. */
     val behind: Double = 0.0,
+    /** The boil went on in it: a tick of a resting body or of a hot one came. */
+    val ticked: Boolean = false,
 )
 
 /** Films [m] and hands each frame to [see], the one before the movement starts first. */
@@ -113,7 +119,7 @@ internal fun film(
                     drawnAt[key] = t
                 },
             ) {
-                MutantTheme(reduceMotion = false) {
+                MutantTheme(cassette = take.cassette, reduceMotion = false) {
                     ProvideMutantClock(clock) {
                         Box(Modifier.fillMaxSize().background(MutantTheme.colors.background).padding(EDGE.dp)) {
                             m.content(on)
@@ -160,10 +166,14 @@ internal fun film(
             val dt = if (i == take.longAt) LONG_MS else step
             back.clear()
             built.clear()
+            val rest = clock.restTimeMs()
+            val hot = clock.hotTimeMs()
             val px = frame(dt)
+            val ticked = clock.restTimeMs() != rest || clock.hotTimeMs() != hot
             val moved = minOf(dt, MOST_MS)
             kit += moved
-            see(Shot(px, kit, moved, back.toList(), built.toList(), clock.nowMs - (drawnAt.values.minOrNull() ?: 0.0)))
+            val behind = clock.nowMs - (drawnAt.values.minOrNull() ?: 0.0)
+            see(Shot(px, kit, moved, back.toList(), built.toList(), behind, ticked))
         }
         check(m.hand == null || hand.used) { "${m.name}: the hand pressed nothing" }
     } finally {

@@ -1,7 +1,7 @@
 ---
 id: B-253
 title: "The continuity gate does not pass or fail by a body's seed"
-status: open
+status: done
 priority: P2
 size: S
 stage: stage-7-smooth
@@ -34,3 +34,39 @@ have moved, and with another seed it is not met: that is to be explained, not on
   - each movement passes with 24 seeds, and the seeded faults B-228 proved the gate on are still caught
   - no body in `Movements.kt` takes its seed from its place
 - Anchors: `mutant-core/src/desktopTest/kotlin/io/github/youndie/mutant/continuity/Movements.kt`
+
+## Done, 2026-12-25
+
+**Neither the boil nor a fault, but two things that are wide and do not go far.** Every movement was filmed with 24 seeds, and the frames that leapt
+furthest were looked at.
+
+- **A drop.** Let go by its drip it falls for a tick or two and is gone, up to 16 px of it in one frame, 20 with what is left of its fill. It is the
+  design's (`dripState`). A seed failed or passed by whether a drop fell while it was filmed. «A button loses its signal» and the clones of it were this.
+- **A mosaic that goes with its edge.** Past a block's width, 8 px, a step changes all of it, up to 27 px, however short the step.
+
+So the gate reads both for what they are, and the allowance does not cover them. A pattern found again within the movement's own step has gone that
+far; a flat colour tells no way, so a body gone at once is still a leap. A drop is a body of ink by itself, 20 px at most, gone on a tick; a movement
+whose bodies let none go says so (`drops = false`).
+
+| What an edge moves by, beside its pace | Before | Now | From |
+|---|---|---|---|
+| a frame with a tick in it, or the one after it (a window draws a tick a frame late) | 7 | 12 | the most of 24 seeds of each body standing still |
+| any other frame | 7 | 7 | |
+| scroll, carousel, snackbar, a width that is animated | 12–16 | as the others | it was the mosaic |
+| hot bodies, at any time | 20 | 23 | the most of 24 seeds |
+| ink off any other | 24 | 28 | the most of 24 seeds |
+| the waist of a neck as its bodies part, a ms | – | .1 | the most of 24 seeds |
+
+- **«Only 21 of 73 frames changed».** The strand draws back for 168 of the 600 ms it is watched, and the gate asked for a share of them all, ticks
+  among them. A movement says how long it goes (`goes`), and only frames with no tick in them count.
+- **Two cuts were missing** of a decision taken: a body's mosaic changes over whole half the way to another (B-236). The default seed's was small
+  enough to pass without.
+- **Every body has a key.** `ContinuityPlaceTest` films each movement again from another place, and the frames are the same to a pixel.
+- **24 seeds**: all 52 movements pass, by paths and as the browser draws. Not part of `check`, as it takes 22 minutes:
+  `./gradlew :mutant-core:desktopContinuityTest -Pcontinuity.cassettes=1,2,3`. The seeds are cassettes: a key stays, every shape changes.
+- **One thing does not roll**: the keyframe loss is one and the same, with the bodies under it another each time. Its cuts are timed for that loss, and the
+  owner's 84 px (B-250) is of it. Of 23 other losses 21 drag ink further than its cuts let, 101 px at most, and nothing holds them.
+- **B-228's faults are caught still**, each on the movement it breaks: B-220 (steps back), B-221 (18–72 px), B-93 (29 px, 19 allowed), B-105 (40 px, 16 to
+  24 allowed), B-166 (18 px, 12 allowed), beside a green control. A body without its key, and a cocoon without, are caught too. `EyeTest` holds what the
+  gate passes over and what beside it is a leap.
+- Found by that test: the first version took a body gone at once for the page moved over it, up to twice its step wide.

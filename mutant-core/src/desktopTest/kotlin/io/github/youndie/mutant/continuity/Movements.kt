@@ -17,6 +17,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -82,6 +83,8 @@ import io.github.youndie.mutant.surface.MutantMorphGroup
 import io.github.youndie.mutant.surface.MutantMorphKey
 import io.github.youndie.mutant.surface.MutantScreen
 import io.github.youndie.mutant.surface.MutantSurface
+import io.github.youndie.mutant.theme.DEFAULT_CASSETTE
+import io.github.youndie.mutant.theme.LocalMutantCassette
 import io.github.youndie.mutant.tokens.MutantBody
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -162,18 +165,33 @@ internal class Movement(
     val ms: Int,
     /** The fastest an edge of it moves, px a ms: on the slide's curve (ease-out²) twice the way over the time. */
     val pace: Double,
-    /** What a tick of the boil moves an edge by, and the narrowest pattern an edge carries with it, px. */
-    val boil: Int = 7,
+    /** What a tick of the boil moves an edge by, px: the most of 24 seeds of its bodies standing still (B-253). */
+    val boil: Int = BOIL,
     val tall: Int = 160,
     /** Its bodies heat, and their colour goes at the heat's rate (B-241). */
     val heat: Boolean = false,
     val cuts: List<Cut> = emptyList(),
     /** The kit's time it starts from, ms. */
     val clockAt: Double = 0.0,
+    /** Its bodies let drops go: where none does, a mark of that size that goes at once is a leap. */
+    val drops: Boolean = true,
+    /** How much of [ms] it is on its way for: a movement that is short beside what it is watched with says it (B-253). */
+    val goes: Int = ms,
     val hand: (Hand.(ms: Int, frame: Int) -> Unit)? = null,
     val content: @Composable (on: Boolean) -> Unit,
 ) {
-    fun allowed(ms: Double): Int = ceil(pace * ms).toInt() + boil
+    /** The same movement of [content]. */
+    fun at(content: @Composable (on: Boolean) -> Unit): Movement =
+        Movement(name, gesture, shows, ms, pace, boil, tall, heat, cuts, clockAt, drops, goes, hand, content)
+
+    /**
+     * How far an edge may go in a frame of [ms], with a tick of the boil in it or without. A hot body's mosaic runs from the
+     * press on, not from a tick.
+     */
+    fun allowed(
+        ms: Double,
+        ticked: Boolean,
+    ): Int = ceil(pace * ms).toInt() + if (ticked || boil == HOT_BOIL) boil else BETWEEN_TICKS
 }
 
 /** A screen goes by one mosaic, 80 ms, and the next comes by two, 107 ms a step (B-242). */
@@ -186,7 +204,16 @@ private fun tune(upTo: Int) = Cut("the designer's answer 1", upTo, on = listOf(0
  * The mosaic and the dead pixels change over whole at the middle of the way to a body's own instance: after a tick, a frame,
  * half the way and up to a tick more.
  */
-private val stills = Cut("B-236", 20, on = listOf(290, 335, 380), off = listOf(290, 335, 380))
+private val stills = Cut("B-236", STILLS, on = listOf(290, 335, 380), off = listOf(290, 335, 380))
+
+/** The same of a body that becomes another, which sets off at once. */
+private val keyStills = Cut("B-236", STILLS, on = listOf(165, 210), off = listOf(165, 210))
+
+/** The same of a size that went on every frame: it stands for a tick first, and then half the way. */
+private val stoodStills = Cut("B-236", STILLS, on = listOf(620, 665, 710))
+
+/** The widest a body's mosaic and its dirty corner are side by side, px. */
+private const val STILLS = 27
 
 /** Three steps of 100 ms going, the tune-in coming back. */
 private val signalLoss =
@@ -204,8 +231,14 @@ private const val SLIDE = 330.0
 /** A held key's repeat, ms. */
 private const val KEY_REPEAT = 33
 
+/** What a resting body's tick moves an edge by, px: a drip that lets its drop go draws up (B-253). */
+private const val BOIL = 12
+
+/** What an edge may be off the movement's own pace by in a frame with no tick in it, px. */
+private const val BETWEEN_TICKS = 7
+
 /** A hot body's tick, px: its running mosaic's blocks of 16 dp come and go, with a sliver of the ones beside them. */
-private const val HOT_BOIL = 20
+private const val HOT_BOIL = 23
 
 /** The components no movement here shows, each with why. */
 internal val unmoved: Map<String, String> =
@@ -225,6 +258,10 @@ internal val unmoved: Map<String, String> =
         "MutantDropdown" to "the menu under a chip",
     )
 
+/**
+ * Each body has a key of its own, so that no change of a layout gives it another shape (B-253): `ContinuityCoverageTest`
+ * holds it.
+ */
 internal val movements: List<Movement> =
     listOf(
         Movement(
@@ -249,25 +286,47 @@ internal val movements: List<Movement> =
             heat = true,
         ) { on -> Pressed(on) },
         Movement("chip pour", Gesture.Pour, listOf("MutantChip"), 450, pace = 2 * 32 / 420.0) { on ->
-            MutantChip("Шум", on, {})
+            MutantChip("Шум", on, {}, key = "chip")
         },
-        Movement("checkbox melt", Gesture.Melt, listOf("MutantCheckbox"), 400, pace = 2 * 12 / SLIDE) { on ->
-            MutantCheckbox(on, {}, label = "Шум головки")
+        Movement(
+            "checkbox melt",
+            Gesture.Melt,
+            listOf("MutantCheckbox"),
+            400,
+            pace = 2 * 12 / SLIDE,
+            drops = false,
+        ) { on ->
+            MutantCheckbox(on, {}, label = "Шум головки", key = "check")
         },
-        Movement("radio melt", Gesture.Melt, listOf("MutantRadioButton"), 400, pace = 2 * 12 / SLIDE) { on ->
-            MutantRadioButton(on, {}, label = "Моно")
+        Movement(
+            "radio melt",
+            Gesture.Melt,
+            listOf("MutantRadioButton"),
+            400,
+            pace = 2 * 12 / SLIDE,
+            drops = false,
+        ) { on ->
+            MutantRadioButton(on, {}, label = "Моно", key = "radio")
         },
-        Movement("table row's mark", Gesture.Melt, listOf("MutantDataTable"), 400, pace = 2 * 12 / SLIDE) { on ->
+        Movement(
+            "table row's mark",
+            Gesture.Melt,
+            listOf("MutantDataTable"),
+            400,
+            pace = 2 * 12 / SLIDE,
+            drops = false,
+        ) { on ->
             MutantDataTable(
                 listOf("Эфир", "Шум"),
                 listOf(MutantTableColumn("Имя") { it }),
                 Modifier.width(200.dp),
                 if (on) setOf(1) else emptySet(),
                 { _, _ -> },
+                key = "table",
             )
         },
         Movement("switch", Gesture.Slide, listOf("MutantSwitch"), 450, pace = 2 * 24 / SLIDE) { on ->
-            MutantSwitch(on, {}, label = "Чистый сигнал")
+            MutantSwitch(on, {}, label = "Чистый сигнал", key = "switch")
         },
         Movement(
             "slider",
@@ -278,7 +337,7 @@ internal val movements: List<Movement> =
             boil = HOT_BOIL,
             heat = true,
         ) { on ->
-            MutantSlider(if (on) 8 else -8, {}, Modifier.width(288.dp))
+            MutantSlider(if (on) 8 else -8, {}, Modifier.width(288.dp), key = "slider")
         },
         Movement(
             "slider dragged",
@@ -295,7 +354,7 @@ internal val movements: List<Movement> =
             },
         ) { _ ->
             var v by remember { mutableIntStateOf(-10) }
-            MutantSlider(v, { v = it }, Modifier.width(288.dp))
+            MutantSlider(v, { v = it }, Modifier.width(288.dp), key = "slider")
         },
         Movement(
             "slider by a key",
@@ -310,7 +369,7 @@ internal val movements: List<Movement> =
             var v by remember { mutableIntStateOf(-10) }
             val focus = remember { FocusRequester() }
             LaunchedEffect(Unit) { focus.requestFocus() }
-            MutantSlider(v, { v = it }, Modifier.width(288.dp).focusRequester(focus))
+            MutantSlider(v, { v = it }, Modifier.width(288.dp).focusRequester(focus), key = "slider")
         },
         Movement("navigation pill", Gesture.Slide, listOf("MutantNavigationBar"), 400, pace = 2 * 200 / SLIDE) { on ->
             MutantNavigationBar(
@@ -322,6 +381,7 @@ internal val movements: List<Movement> =
                 if (on) 2 else 0,
                 {},
                 windowInsets = WindowInsets(0),
+                key = "navbar",
             )
         },
         Movement(
@@ -331,8 +391,15 @@ internal val movements: List<Movement> =
             400,
             pace = 2 * 110 / SLIDE,
             tall = 280,
-        ) { on -> MutantDatePicker(2026, 11, if (on) 18 else 5, {}, { _, _ -> }) },
-        Movement("progress", null, listOf("MutantLinearProgress", "MutantCircularProgress"), 260, pace = .1) { _ ->
+        ) { on -> MutantDatePicker(2026, 11, if (on) 18 else 5, {}, { _, _ -> }, key = "calendar") },
+        Movement(
+            "progress",
+            null,
+            listOf("MutantLinearProgress", "MutantCircularProgress"),
+            260,
+            pace = .1,
+            drops = false,
+        ) { _ ->
             Column {
                 MutantLinearProgress(.6f, Modifier.width(200.dp))
                 MutantCircularProgress()
@@ -343,7 +410,7 @@ internal val movements: List<Movement> =
             null,
             listOf("MutantMorphGroup"),
             600,
-            pace = 2 * MORPH_WAY / SLIDE,
+            pace = 2 * MORPH_WAY / SLIDE + NECK_WAIST,
             tall = 200,
         ) { on -> Joined(on) },
         Movement(
@@ -352,7 +419,15 @@ internal val movements: List<Movement> =
             listOf("MutantSegmentedButton"),
             800,
             pace = 1.0,
-        ) { on -> MutantSegmentedButton(listOf("SP", "LP", "EP"), if (on) 2 else 0, {}, Modifier.width(180.dp)) },
+        ) { on ->
+            MutantSegmentedButton(
+                listOf("SP", "LP", "EP"),
+                if (on) 2 else 0,
+                {},
+                Modifier.width(180.dp),
+                key = "segmented",
+            )
+        },
         Movement(
             "time fields",
             Gesture.Pour,
@@ -367,7 +442,7 @@ internal val movements: List<Movement> =
                     up()
                 }
             },
-        ) { _ -> MutantTimePicker(9, 30, { _, _ -> }) },
+        ) { _ -> MutantTimePicker(9, 30, { _, _ -> }, key = "time") },
         Movement(
             "menu venom",
             Gesture.Venom,
@@ -375,7 +450,7 @@ internal val movements: List<Movement> =
             800,
             pace = 1.0,
             tall = 240,
-        ) { on -> MutantMenu(true, {}, listOf("SP", "LP", "EP"), if (on) 2 else 0, {}) },
+        ) { on -> MutantMenu(true, {}, listOf("SP", "LP", "EP"), if (on) 2 else 0, {}, key = "menu") },
         Movement(
             "drawer venom",
             Gesture.Venom,
@@ -383,8 +458,8 @@ internal val movements: List<Movement> =
             800,
             pace = 1.0,
             tall = 260,
-        ) { on -> MutantNavigationDrawer(true, {}, channels, if (on) 2 else 0, {}) },
-        Movement("tabs bar", Gesture.Tabs, listOf("MutantTabs"), 400, pace = 2 * 200 / SLIDE) { on ->
+        ) { on -> MutantNavigationDrawer(true, {}, channels, if (on) 2 else 0, {}, key = "drawer") },
+        Movement("tabs bar", Gesture.Tabs, listOf("MutantTabs"), 400, pace = 2 * 200 / SLIDE, drops = false) { on ->
             MutantTabs(listOf(MutantTab("Дорожки"), MutantTab("Заметки"), MutantTab("Копии")), if (on) 2 else 0, {})
         },
         Movement(
@@ -408,7 +483,6 @@ internal val movements: List<Movement> =
             listOf("MutantListItem", "MutantCard"),
             500,
             pace = 1.4,
-            boil = 16,
             tall = 220,
             hand = { ms, frame ->
                 if (frame == 0) down(Offset(200f, 200f))
@@ -424,7 +498,9 @@ internal val movements: List<Movement> =
             pace = .1,
             tall = 260,
             cuts = listOf(tune(200)),
-        ) { on -> MutantDialog(on, "Стереть запись?", {}) { MutantDialogAction("Да", {}) } },
+        ) { on ->
+            MutantDialog(on, "Стереть запись?", {}, key = "dialog") { MutantDialogAction("Да", {}, key = "dialog-ok") }
+        },
         Movement(
             "sheet",
             Gesture.Sheet,
@@ -433,9 +509,8 @@ internal val movements: List<Movement> =
             pace = 2 * 130 / SLIDE,
             tall = 260,
         ) { on ->
-            MutantBottomSheet(on, {}, windowInsets = WindowInsets(0)) {
-                // The seed its place gave it when the gate was written: a drip of another seed may leap a pixel more (B-253).
-                MutantButton("Готово", {}, key = "btn@-pm7pzinajgtt")
+            MutantBottomSheet(on, {}, windowInsets = WindowInsets(0), key = "sheet") {
+                MutantButton("Готово", {}, key = "button")
             }
         },
         Movement(
@@ -445,7 +520,7 @@ internal val movements: List<Movement> =
             400,
             pace = 2 * 288 / SLIDE,
             tall = 260,
-        ) { on -> MutantNavigationDrawer(on, {}, channels.take(1), 0, {}) },
+        ) { on -> MutantNavigationDrawer(on, {}, channels.take(1), 0, {}, key = "drawer") },
         Movement(
             "menu",
             Gesture.Menu,
@@ -454,7 +529,7 @@ internal val movements: List<Movement> =
             pace = .0,
             tall = 240,
             cuts = listOf(tune(140)),
-        ) { on -> MutantMenu(on, {}, listOf("SP", "LP", "EP"), 0, {}) },
+        ) { on -> MutantMenu(on, {}, listOf("SP", "LP", "EP"), 0, {}, key = "menu") },
         Movement(
             "tooltip",
             Gesture.Tooltip,
@@ -467,7 +542,9 @@ internal val movements: List<Movement> =
             hand = { _, frame -> if (frame == 0) down(Offset(100f, 120f)) },
         ) { _ ->
             Box(Modifier.padding(top = 70.dp)) {
-                MutantTooltipBox("Подсказка") { MutantCocoon(Modifier.size(200.dp, 50.dp)) }
+                MutantTooltipBox("Подсказка", key = "tip") {
+                    MutantCocoon(Modifier.size(200.dp, 50.dp), key = "cocoon")
+                }
             }
         },
         Movement(
@@ -477,10 +554,13 @@ internal val movements: List<Movement> =
             400,
             // Down in 200 ms, its mosaic's blocks with it.
             pace = 2 * 64 / 200.0,
-            boil = 16,
             tall = 180,
             cuts = listOf(tune(48)),
-        ) { on -> Box(Modifier.fillMaxWidth().padding(top = 80.dp)) { MutantSnackbar("Добавлено", visible = on) } },
+        ) { on ->
+            Box(Modifier.fillMaxWidth().padding(top = 80.dp)) {
+                MutantSnackbar("Добавлено", visible = on, key = "snack")
+            }
+        },
         Movement(
             "sheet dragged",
             Gesture.SheetDragged,
@@ -496,8 +576,8 @@ internal val movements: List<Movement> =
                 if (ms > 260) up()
             },
         ) { _ ->
-            MutantBottomSheet(true, {}, windowInsets = WindowInsets(0)) {
-                Box(Modifier.height(130.dp)) { MutantButton("Готово", {}) }
+            MutantBottomSheet(true, {}, windowInsets = WindowInsets(0), key = "sheet") {
+                Box(Modifier.height(130.dp)) { MutantButton("Готово", {}, key = "button") }
             }
         },
         Movement(
@@ -514,7 +594,7 @@ internal val movements: List<Movement> =
                 if (ms in 1..240) move(Offset(200f - ms * .25f, 200f))
                 if (ms > 260) up()
             },
-        ) { _ -> MutantNavigationDrawer(true, {}, channels.take(1), 0, {}) },
+        ) { _ -> MutantNavigationDrawer(true, {}, channels.take(1), 0, {}, key = "drawer") },
         Movement(
             "pulled",
             Gesture.PullToRefresh,
@@ -530,8 +610,7 @@ internal val movements: List<Movement> =
             },
         ) { _ ->
             var refreshing by remember { mutableStateOf(false) }
-            // A key of its own: by its place in this file, its shape would change with every movement added before it.
-            MutantPullToRefresh(refreshing, { refreshing = true }, key = "pull/6") { Tapes() }
+            MutantPullToRefresh(refreshing, { refreshing = true }, key = "pull") { Tapes() }
         },
         Movement(
             "refreshed",
@@ -541,15 +620,13 @@ internal val movements: List<Movement> =
             pace = 2 * 74 / 300.0,
             tall = 200,
             heat = true,
-        ) { on -> MutantPullToRefresh(!on, {}) { Tapes(1) } },
+        ) { on -> MutantPullToRefresh(!on, {}, key = "pull") { Tapes(1) } },
         Movement(
             "carousel",
             Gesture.Carousel,
             listOf("MutantCarousel"),
             400,
             pace = 2 * 234 / SLIDE,
-            // Two outlines of 4 px and the 8 px of the page between them.
-            boil = 16,
             hand = { _, frame ->
                 if (frame == 0) {
                     down(Offset(30f, 80f))
@@ -561,6 +638,7 @@ internal val movements: List<Movement> =
                 List(3) { MutantCarouselItem("Кассета $it", "Сторона A") },
                 Modifier.width(288.dp),
                 rememberPagerState(initialPage = 1) { 3 },
+                key = "carousel",
             )
         },
         Movement(
@@ -587,7 +665,7 @@ internal val movements: List<Movement> =
             if (on) {
                 MutantAppear { MutantCard(Modifier.size(200.dp, 60.dp), key = "of") { MutantCardTitle("№3") } }
             } else {
-                MutantCocoon(Modifier.size(200.dp, 60.dp))
+                MutantCocoon(Modifier.size(200.dp, 60.dp), key = "cocoon")
             }
         },
         Movement(
@@ -596,6 +674,7 @@ internal val movements: List<Movement> =
             listOf("MutantBadge"),
             200,
             pace = .0,
+            drops = false,
             cuts = listOf(Cut("the designer's answer 1 (B-179)", 60, on = listOf(0), off = listOf(0))),
         ) { on -> if (on) MutantBadge("REC") },
         Movement(
@@ -605,7 +684,7 @@ internal val movements: List<Movement> =
             500,
             pace = .0,
             cuts = signalLoss,
-        ) { on -> MutantButton("Стереть", {}, enabled = !on) },
+        ) { on -> MutantButton("Стереть", {}, enabled = !on, key = "button") },
         Movement(
             "focus",
             null,
@@ -619,6 +698,8 @@ internal val movements: List<Movement> =
             listOf("MutantKeyframeLoss"),
             1_950,
             pace = .1,
+            // Its finger goes a pixel in 25 ms: at 120 Hz two frames of three show nothing new.
+            goes = 1_000,
             tall = 240,
             // Blocks of 16 dp dragged on the tick, by the engine's own effect (B-48).
             // It comes over the page, and heals.
@@ -635,7 +716,15 @@ internal val movements: List<Movement> =
                 if (ms in 1..1_800) move(Offset(200f, 200f - ms * .04f))
                 if (ms > 1_800) up()
             },
-        ) { _ -> MutantKeyframeLoss { Tapes() } },
+        ) { _ ->
+            // The loss is one and the same whatever the take's cassette, as its cuts are: the bodies under it are the take's.
+            val cassette = LocalMutantCassette.current
+            CompositionLocalProvider(LocalMutantCassette provides DEFAULT_CASSETTE) {
+                MutantKeyframeLoss {
+                    CompositionLocalProvider(LocalMutantCassette provides cassette) { Tapes() }
+                }
+            }
+        },
         Movement(
             "a screen come back to",
             Gesture.ScreenChange,
@@ -650,16 +739,15 @@ internal val movements: List<Movement> =
             var chosen by remember { mutableStateOf(false) }
             if (on) {
                 SideEffect { chosen = true }
-                MutantCheckbox(true, {}, label = "Другой экран")
+                MutantCheckbox(true, {}, label = "Другой экран", key = "check")
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     MutantCard(Modifier.width(200.dp), key = "back") { MutantCardTitle("№3") }
-                    MutantChip("Шум", chosen, {})
+                    MutantChip("Шум", chosen, {}, key = "chip")
                 }
             }
         },
-        // B-232: from 14 dp apart, one over the other 14, past where they tear, and back past where they catch. The last of the
-        // list, so that no body of another movement takes a new seed from its place (B-253).
+        // B-232: from 14 dp apart, one over the other 14, past where they tear, and back past where they catch.
         Movement(
             "neck torn and caught",
             null,
@@ -676,12 +764,13 @@ internal val movements: List<Movement> =
             listOf("MutantMorphGroup"),
             600,
             pace = NECK_TIP,
+            goes = NECK_LIFE,
             cuts = signalLoss,
         ) { on ->
             MutantMorphGroup {
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    MutantButton("Да", {}, Modifier.width(90.dp))
-                    MutantButton("Стереть", {}, enabled = !on)
+                    MutantButton("Да", {}, Modifier.width(90.dp), key = "yes")
+                    MutantButton("Стереть", {}, enabled = !on, key = "button")
                 }
             }
         },
@@ -693,14 +782,15 @@ internal val movements: List<Movement> =
             700,
             pace = 2 * KEY_WAY / SLIDE + KEY_POUR,
             tall = 240,
+            cuts = listOf(keyStills),
         ) { on ->
             MutantMorphGroup(Modifier.fillMaxWidth().height(200.dp)) {
                 Box {
                     MutantMorphKey("note") {
                         if (on) {
-                            MutantCard(Modifier.size(200.dp, 120.dp)) { MutantCardTitle("№3") }
+                            MutantCard(Modifier.size(200.dp, 120.dp), key = "card") { MutantCardTitle("№3") }
                         } else {
-                            MutantFab(MutantIcons.Search, null, {}, Modifier.align(Alignment.BottomEnd))
+                            MutantFab(MutantIcons.Search, null, {}, Modifier.align(Alignment.BottomEnd), key = "fab")
                         }
                     }
                 }
@@ -713,7 +803,9 @@ internal val movements: List<Movement> =
             500,
             pace = 2 * WORD_WAY / SLIDE,
         ) { on ->
-            MutantMorphGroup { MutantMorphKey("word") { MutantButton(if (on) "Стереть всё сразу" else "Да", {}) } }
+            MutantMorphGroup {
+                MutantMorphKey("word") { MutantButton(if (on) "Стереть всё сразу" else "Да", {}, key = "yes") }
+            }
         },
         // B-225: a size that goes on every frame, as `animateContentSize` gives it, and one that is given at once.
         Movement(
@@ -722,8 +814,8 @@ internal val movements: List<Movement> =
             listOf("MutantCard"),
             700,
             pace = 2 * WIDE_WAY / SLIDE,
-            boil = CORNER,
             tall = 240,
+            cuts = listOf(stoodStills),
         ) { on ->
             val way = way(on)
             MutantCard(Modifier.width((WIDE_LEAST + WIDE_WAY * way()).dp), key = "wide") { MutantCardTitle("№3") }
@@ -749,8 +841,10 @@ internal val movements: List<Movement> =
             pace = 2 * BUD_WAY / SLIDE,
         ) { on ->
             MutantMorphGroup {
-                MutantIconButton(MutantIcons.Home, null, {})
-                MutantAppear(on, Modifier.absoluteOffset(60.dp)) { MutantIconButton(MutantIcons.Search, null, {}) }
+                MutantIconButton(MutantIcons.Home, null, {}, key = "icon-home")
+                MutantAppear(on, Modifier.absoluteOffset(60.dp)) {
+                    MutantIconButton(MutantIcons.Search, null, {}, key = "icon-search")
+                }
             }
         },
         Movement(
@@ -764,7 +858,7 @@ internal val movements: List<Movement> =
             MutantMorphGroup(Modifier.fillMaxWidth().height(200.dp)) {
                 Box {
                     MutantMorphKey("fab") {
-                        MutantFab(MutantIcons.Search, null, {}, Modifier.align(Alignment.BottomEnd))
+                        MutantFab(MutantIcons.Search, null, {}, Modifier.align(Alignment.BottomEnd), key = "fab")
                     }
                     for ((i, at) in listOf(80 to 0, 160 to 0, 80 to 72, 0 to 72).withIndex()) {
                         MutantAppear(
@@ -792,7 +886,7 @@ internal val movements: List<Movement> =
             var v by remember { mutableIntStateOf(-10) }
             val focus = remember { FocusRequester() }
             LaunchedEffect(Unit) { focus.requestFocus() }
-            MutantSlider(v, { v = it }, Modifier.width(288.dp).focusRequester(focus))
+            MutantSlider(v, { v = it }, Modifier.width(288.dp).focusRequester(focus), key = "slider")
         },
         // B-256: joined to a neighbour, a body that becomes another, one that goes out of its reach, and one that takes another
         // size or wear keep their necks.
@@ -805,8 +899,8 @@ internal val movements: List<Movement> =
         ) { on ->
             MutantMorphGroup {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    MutantIconButton(MutantIcons.Home, null, {})
-                    MutantMorphKey("word") { MutantButton(if (on) "Стереть всё сразу" else "Да", {}) }
+                    MutantIconButton(MutantIcons.Home, null, {}, key = "icon-home")
+                    MutantMorphKey("word") { MutantButton(if (on) "Стереть всё сразу" else "Да", {}, key = "yes") }
                 }
             }
         },
@@ -817,17 +911,18 @@ internal val movements: List<Movement> =
             700,
             pace = 2 * KEY_WAY / SLIDE + KEY_POUR + NECK_TIP,
             tall = 240,
+            cuts = listOf(keyStills),
         ) { on ->
             MutantMorphGroup(Modifier.fillMaxWidth().height(200.dp)) {
                 Box {
-                    MutantIconButton(MutantIcons.Home, null, {})
+                    MutantIconButton(MutantIcons.Home, null, {}, key = "icon-home")
                     MutantMorphKey("note") {
                         if (on) {
-                            MutantCard(Modifier.absoluteOffset(130.dp, 80.dp).size(140.dp, 100.dp)) {
+                            MutantCard(Modifier.absoluteOffset(130.dp, 80.dp).size(140.dp, 100.dp), key = "card") {
                                 MutantCardTitle("№3")
                             }
                         } else {
-                            MutantFab(MutantIcons.Search, null, {}, Modifier.absoluteOffset(54.dp))
+                            MutantFab(MutantIcons.Search, null, {}, Modifier.absoluteOffset(54.dp), key = "fab")
                         }
                     }
                 }
@@ -839,13 +934,13 @@ internal val movements: List<Movement> =
             listOf("MutantMorphGroup"),
             700,
             pace = 2 * WIDE_WAY / SLIDE,
-            boil = CORNER,
             tall = 240,
+            cuts = listOf(stoodStills),
         ) { on ->
             val way = way(on)
             MutantMorphGroup {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    MutantIconButton(MutantIcons.Home, null, {})
+                    MutantIconButton(MutantIcons.Home, null, {}, key = "icon-home")
                     MutantCard(Modifier.width((WIDE_LEAST + WIDE_WAY * way()).dp), key = "wide") {
                         MutantCardTitle("№3")
                     }
@@ -861,7 +956,7 @@ internal val movements: List<Movement> =
         ) { on ->
             MutantMorphGroup {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    MutantIconButton(MutantIcons.Home, null, {})
+                    MutantIconButton(MutantIcons.Home, null, {}, key = "icon-home")
                     MutantSurface(MutantBody.Card, "focus", Modifier.size(200.dp, 60.dp), focused = on) {}
                 }
             }
@@ -883,7 +978,7 @@ internal val movements: List<Movement> =
                     down(Offset(200f, 90f))
                 }
             },
-        ) { on -> MutantPullToRefresh(!on, {}, key = "pull/6") { Tapes() } },
+        ) { on -> MutantPullToRefresh(!on, {}, key = "pull") { Tapes() } },
     )
 
 private val channels =
@@ -902,19 +997,21 @@ private fun Pressed(on: Boolean) {
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        MutantCard(Modifier.width(200.dp), onClick = {}, interactionSource = source) { MutantCardTitle("№3") }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MutantButton("Да", {}, interactionSource = source)
-            MutantOutlinedButton("Нет", {}, interactionSource = source)
-            MutantTextButton("Ещё", {}, interactionSource = source)
+        MutantCard(Modifier.width(200.dp), onClick = {}, interactionSource = source, key = "card") {
+            MutantCardTitle("№3")
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MutantFab(MutantIcons.Search, null, {}, interactionSource = source)
-            MutantExtendedFab("Запись", MutantIcons.Home, {}, interactionSource = source)
-            MutantIconButton(MutantIcons.Home, null, {}, interactionSource = source)
+            MutantButton("Да", {}, interactionSource = source, key = "yes")
+            MutantOutlinedButton("Нет", {}, interactionSource = source, key = "outlined")
+            MutantTextButton("Ещё", {}, interactionSource = source, key = "text")
         }
-        MutantListItem("Дорожка", onClick = {}, interactionSource = source)
-        MutantSearchResult("Эфир", "Эф", onClick = {}, interactionSource = source)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MutantFab(MutantIcons.Search, null, {}, interactionSource = source, key = "fab")
+            MutantExtendedFab("Запись", MutantIcons.Home, {}, interactionSource = source, key = "extended")
+            MutantIconButton(MutantIcons.Home, null, {}, interactionSource = source, key = "icon-home")
+        }
+        MutantListItem("Дорожка", onClick = {}, interactionSource = source, key = "row")
+        MutantSearchResult("Эфир", "Эф", onClick = {}, interactionSource = source, key = "result")
     }
 }
 
@@ -932,12 +1029,15 @@ private const val KEY_POUR = .31
 private const val NECK_WAY = 18
 private const val NECK_TIP = .34
 
+/** The most the waist of a neck closes in at as its bodies part, dp a ms: the most of 24 seeds (B-253). */
+private const val NECK_WAIST = .1
+
+/** How long a torn strand draws back, ms. */
+private const val NECK_LIFE = 168
+
 /** How much wider the card of B-225's movements becomes, and what it is before, dp. */
 private const val WIDE_WAY = 90
 private const val WIDE_LEAST = 120
-
-/** The dirty corner's blocks, 8 dp and less, side by side: carried with an edge, they turn a square so much wider than its step. */
-private const val CORNER = 12
 
 /** The furthest a side of a budding body goes, dp: out of the neighbour's middle to 60 dp from its corner, and to 160. */
 private const val BUD_WAY = 78
@@ -971,20 +1071,22 @@ private fun Joined(
     val way = way(on)
     Box {
         MutantMorphGroup {
-            MutantButton("Да", {}, Modifier.width(90.dp))
+            MutantButton("Да", {}, Modifier.width(90.dp), key = "yes")
             MutantButton(
                 "Нет",
                 {},
                 Modifier.absoluteOffset { IntOffset(90 + (least + (1 - way()) * way0).roundToInt(), 0) }.width(90.dp),
+                key = "no",
             )
         }
         MutantMorphGroup(Modifier.absoluteOffset(200.dp)) {
-            MutantIconButton(MutantIcons.Home, null, {})
+            MutantIconButton(MutantIcons.Home, null, {}, key = "icon-home")
             MutantIconButton(
                 MutantIcons.Search,
                 null,
                 {},
                 Modifier.absoluteOffset { IntOffset(0, 62 + (least + (1 - way()) * way0).roundToInt()) },
+                key = "icon-search",
             )
         }
     }

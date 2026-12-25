@@ -1,5 +1,8 @@
 package io.github.youndie.mutant.continuity
 
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import kotlin.math.abs
 
 /** What changed too much between two frames: the side of the largest square of pixels all changed, and its corner. */
@@ -74,27 +77,126 @@ internal class Eye(
     }
 
     /**
-     * The furthest an edge moved from [a] to [b]. With [heat], a flat fill turned another flat colour within [HEAT_STEP]
-     * is passed over: a hot body's flicker, and its running mosaic's blocks, step on the hot tick. How far its colour
-     * itself may go in a frame is `HotColourTest`'s (B-241).
+     * The furthest an edge moved from [a] to [b], where it is further than [reach]. What makes a wide square and is no leap
+     * is passed over (B-253):
+     * - a pattern moved whole within [reach]: a mosaic goes with its edge, and past a block's width a step changes all of it;
+     * - with [drops], a drop that fell: it is there at one tick and gone at the next, as wide as it is ([DROP]);
+     * - with [heat], a flat fill turned another flat colour within [HEAT_STEP]: a hot body's flicker, and its running mosaic's
+     *   blocks, step on the hot tick. How far its colour itself may go in a frame is `HotColourTest`'s (B-241).
      */
     fun leap(
         a: IntArray,
         b: IntArray,
         heat: Boolean,
+        reach: Int = 0,
+        drops: Boolean = false,
     ): Leap {
         val turned = ArrayList<Pair<Int, Int>>()
+        val ways = ArrayList<Pair<Int, Int>>()
+        val fallen = ArrayList<IntRect>()
         while (true) {
             val l =
                 largest { i ->
                     a[i] != b[i] && off(a[i], b[i]) > SEEN &&
-                        turned.none { off(a[i], it.first) <= SEEN && off(b[i], it.second) <= SEEN }
+                        turned.none { off(a[i], it.first) <= SEEN && off(b[i], it.second) <= SEEN } &&
+                        ways.none { came(a, b, i, it) } &&
+                        fallen.none { it.contains(IntOffset(i % WIDE, i / WIDE)) }
                 }
-            if (!heat || l.side < 3 || turned.size == HEAT_FILLS) return l
-            val fill = fillOf(a, b, l)
-            if (off(fill.first, fill.second) > HEAT_STEP || fill in turned) return l
-            turned += fill
+            if (l.side <= reach || l.side < 3) return l
+            val fill = if (heat && turned.size < HEAT_FILLS) fillOf(a, b, l) else null
+            if (fill != null && off(fill.first, fill.second) <= HEAT_STEP && fill !in turned) {
+                turned += fill
+                continue
+            }
+            val way = if (ways.size < WAYS) wayOf(a, b, l, reach)?.takeIf { it !in ways } else null
+            if (way != null) {
+                ways += way
+                continue
+            }
+            val drop = if (drops && fallen.size < FALLEN) dropAt(a, l)?.takeIf { it !in fallen } else null
+            fallen += drop ?: return l
         }
+    }
+
+    /** Whether what [b] has at [i] came there by [way]. */
+    private fun came(
+        a: IntArray,
+        b: IntArray,
+        i: Int,
+        way: Pair<Int, Int>,
+    ): Boolean {
+        val x = i % WIDE - way.first
+        val y = i / WIDE - way.second
+        return x in 0 until WIDE && y in 0 until tall && off(a[y * WIDE + x], b[i]) <= SEEN
+    }
+
+    /**
+     * The way within [reach] by which most of [l] came whole, or null: what moved further, or turned, has none. Nor has a flat
+     * colour, the page where a body is gone at once: it lies on every side, and tells no way.
+     */
+    private fun wayOf(
+        a: IntArray,
+        b: IntArray,
+        l: Leap,
+        reach: Int,
+    ): Pair<Int, Int>? {
+        val area = l.side * l.side
+        val count = HashMap<Int, Int>()
+        for (y in l.y - l.side + 1..l.y) {
+            for (x in l.x - l.side + 1..l.x) count.merge(b[y * WIDE + x], 1, Int::plus)
+        }
+        if (count.values.max() > area * FLAT) return null
+        var best = (area * WHOLE).toInt() - 1
+        var way: Pair<Int, Int>? = null
+        for (dy in -reach..reach) {
+            for (dx in -reach..reach) {
+                val by = dx to dy
+                var same = 0
+                var left = area
+                for (y in l.y - l.side + 1..l.y) {
+                    for (x in l.x - l.side + 1..l.x) if (came(a, b, y * WIDE + x, by)) same++
+                    left -= l.side
+                    if (same + left <= best) break
+                }
+                if (same > best) {
+                    best = same
+                    way = by
+                }
+            }
+        }
+        return way
+    }
+
+    /** The drop of [a] that [l] is of, with its outline: a body of ink by itself, no wider than [DROP]; or null. */
+    private fun dropAt(
+        a: IntArray,
+        l: Leap,
+    ): IntRect? {
+        val mid = IntOffset(l.x - l.side / 2, l.y - l.side / 2)
+        if (!ink(a[mid.y * WIDE + mid.x])) return null
+        val seen = hashSetOf(mid)
+        val next = ArrayDeque(seen)
+        var box = IntRect(mid, IntSize(1, 1))
+        while (next.isNotEmpty()) {
+            val at = next.removeFirst()
+            for (to in listOf(at + IntOffset(1, 0), at - IntOffset(1, 0), at + IntOffset(0, 1), at - IntOffset(0, 1))) {
+                if (to.x !in 0 until WIDE || to.y !in 0 until tall || !ink(a[to.y * WIDE + to.x]) ||
+                    !seen.add(to)
+                ) {
+                    continue
+                }
+                box =
+                    IntRect(
+                        minOf(box.left, to.x),
+                        minOf(box.top, to.y),
+                        maxOf(box.right, to.x + 1),
+                        maxOf(box.bottom, to.y + 1),
+                    )
+                if (box.width > DROP || box.height > DROP) return null
+                next += to
+            }
+        }
+        return box.inflate(OUTLINE)
     }
 
     /** The colour most of [l]'s pixels had in [a] and have in [b]: its body's fill, whatever is drawn over it. */
@@ -180,6 +282,20 @@ internal class Eye(
 
         /** The most a hot fill's channel changes in a tick: as it was before B-241, when the whole colour stepped on it. */
         const val HEAT_STEP = 125
+
+        /** The share of a square that moves by one way: the rest is words over it and blocks' edges between two pixels. */
+        const val WHOLE = .5
+
+        /** The most of a pattern that is of one colour. */
+        const val FLAT = .8
+
+        /** At most this many patterns move their own way in one frame, and this many drops fall. */
+        const val WAYS = 4
+        const val FALLEN = 6
+
+        /** The widest drop, px, and the outline around it: the most of 24 seeds of every body here (B-253). */
+        const val DROP = 20
+        const val OUTLINE = 4
 
         /** At most this many fills turn in one frame. */
         const val HEAT_FILLS = 12
