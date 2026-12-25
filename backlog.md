@@ -70,7 +70,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (12)
+## Open (11)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -85,9 +85,8 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
 | [B-238](docs/backlog/B-238-components-that-morph.md) `[ ]` | The kit's own components take the morph | P2 | L | B-235, B-236, B-237 |
-| [B-269](docs/backlog/B-269-two-that-bud-from-both-sides.md) `[ ]` | Two that bud at once from both sides part the row until they meet | P3 | S | B-268 |
 
-## Closed (257)
+## Closed (258)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -372,5 +371,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-256](docs/backlog/B-256-a-body-keeps-its-necks-as-it-changes.md) `[x]` - A body keeps its necks as it becomes another
 - [B-263](docs/backlog/B-263-a-neighbour-the-layout-moves.md) `[x]` - A neighbour the layout moves goes to its place in one frame
 - [B-268](docs/backlog/B-268-a-neighbour-pushed-by-one-that-comes.md) `[x]` - A neighbour pushed by one that comes or leaves goes to its place in one frame
+- [B-269](docs/backlog/B-269-two-that-bud-from-both-sides.md) `[x]` - Two that bud at once from both sides part the row until they meet
 
 <!-- END INDEX -->

@@ -42,7 +42,7 @@ going and turning back half-way are one formula. The layout keeps the room until
   the going of one whose coming moved nobody, but there the rest is carried over 330 ms from the frame it has gone, as for a body taken out half-way.
 - Numbers the design does not state: the tenth of the way in which the hold is handed over (`HANDED`), by the eye and by the test.
 - **Left out**: where two come at once, one out of the body on the left and one out of the one on the right, the row parts between them until they meet:
-  [B-269](B-269-two-that-bud-from-both-sides.md). A body still on its way is not pushed by another that sets out later. One that tunes in, with no neighbour in reach, still
+  [B-269](B-269-two-that-bud-from-both-sides.md). A body still on its way is not pushed by another that sets out later (both done in B-269). One that tunes in, with no neighbour in reach, still
   moves the others at once. What a frame costs on the way was not measured.
 
 Tests: `PushedByBudTest`; the row is in the continuity gate, with no cut. Twenty-one faults put in by hand: seventeen were caught at once. Of the four that went through

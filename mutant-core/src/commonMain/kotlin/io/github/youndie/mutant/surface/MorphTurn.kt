@@ -488,7 +488,8 @@ internal class MorphTurn(
         bud: MutantBud,
         by: Offset,
     ) {
-        if (stands || by == Offset.Zero) return unpush(bud)
+        // One that is only about to come out of its neighbour is moved too (B-269).
+        if (stays || by == Offset.Zero) return unpush(bud)
         pushes[bud] = by
         carries.intValue++
     }
@@ -628,9 +629,10 @@ internal class MorphTurn(
     ): Triple<MorphFrame, Instance, DeadPixels?> {
         val now = clock.nowMs
         val bud = checkNotNull(member?.bud)
-        val of = listOf(now, frame, slot.w, slot.h, bud.at(now))
+        val off = offAt(now)
+        val of = listOf(now, frame, slot.w, slot.h, bud.at(now), off)
         way?.takeIf { wayOf == of }?.let { return it }
-        val (x, y, w, h) = bud.box(now, slot.ox, slot.oy, slot.w, slot.h).map { it }
+        val (x, y, w, h) = bud.box(now, slot.ox + off.x, slot.oy + off.y, slot.w, slot.h).map { it }
         val out = max(0.0, 2 * bud.at(now) - 1)
         val shape = MorphShape.of(g, frame)
         field.joinRadius = checkNotNull(member).group.k

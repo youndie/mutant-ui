@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.MutantClock
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -71,8 +72,11 @@ class PushedByBudTest {
         return green > 200 && green > 3 * (this[x, y] and 255)
     }
 
-    /** The left end of the white square. */
-    private fun Shown.words(): Int = (0 until MorphStage.WIDE).first { x -> this[x, 84] and 0xffffff == 0xffffff }
+    /** The left end of the white square, which no tile of a mosaic is as wide as. */
+    private fun Shown.words(): Int =
+        (0 until MorphStage.WIDE - SQUARE).first { x ->
+            (x until x + SQUARE).all { this[it, 84] and 0xffffff == 0xffffff }
+        }
 
     /** What is wrong in [frames] of [this], shown as [on] says in each: a leap of an end or the words, or a row in pieces. */
     private fun MorphStage.wrong(
@@ -97,6 +101,15 @@ class PushedByBudTest {
             last = now
         }
         return wrong
+    }
+
+    /** But for what is in two in one frame alone: a strand as thin as a pixel is lost for one between two columns. */
+    private fun List<String>.torn(): List<String> {
+        val frame = Regex("frame (\\d+): 2 pieces")
+
+        fun of(w: String) = frame.find(w)?.let { it.groupValues[1].toInt() }
+        val at = mapNotNull(::of).toSet()
+        return filterNot { w -> of(w)?.let { it - 1 !in at && it + 1 !in at } == true }
     }
 
     private fun check(wrong: List<String>) =
@@ -140,22 +153,6 @@ class PushedByBudTest {
     @Test
     fun `with another spacing and another width it is one piece too`() {
         val wrong = ArrayList<String>()
-        // A strand as thin as a pixel is lost for a frame between two columns: torn is what stays so for two.
-        val frame = Regex("frame (\\d+): 2 pieces")
-
-        fun List<String>.torn(): List<String> {
-            val at =
-                mapNotNull {
-                    frame
-                        .find(it)
-                        ?.groupValues
-                        ?.get(1)
-                        ?.toInt()
-                }.toSet()
-            return filterNot { w ->
-                frame.find(w)?.let { it.groupValues[1].toInt().let { i -> i - 1 !in at && i + 1 !in at } } == true
-            }
-        }
         for (spacing in listOf(10, 24)) {
             for (middle in listOf(30, 120)) {
                 stage { Of(listOf(60, middle), spacing, { on }, { it == 1 }) }.use { s ->
@@ -167,22 +164,55 @@ class PushedByBudTest {
         check(wrong)
     }
 
-    /** One comes out of the first and one out of the last, so the row parts between them and joins again. */
-    @Test
-    fun `two that come together and go together or one by one leap nowhere`() {
+    /**
+     * B-269: the one comes out of the first and the other out of the last. The row is of [wide] and the last, 80 dp: the first is there
+     * in the frames of [first] and the second in those of [second].
+     */
+    private fun two(
+        wide: List<Int>,
+        browser: Boolean,
+        first: IntRange,
+        second: IntRange,
+        most: Int = MOST,
+    ): List<String> {
         var two by mutableStateOf(false)
-        val wrong = ArrayList<String>()
-        for (apart in listOf(0, 10, 30)) {
-            two = false
-            stage { Of(listOf(50, 40, 40), there = { if (it == 1) on else two }, appears = { it > 0 }) }.use { s ->
-                s.frames(30)
-                wrong +=
-                    s
-                        .wrong("$apart frames apart", false, 130) {
-                            two = it <= 45 + apart
-                            it <= 45
-                        }.filterNot { "pieces" in it }
+        return stage(browser) { Of(wide, there = { if (it == 1) on else two }, appears = { it > 0 }) }.use { s ->
+            s.frames(30)
+            s.wrong("$wide, browser $browser, $first and $second", browser, max(first.last, second.last) + 45, most) {
+                two = it in second
+                it in first
             }
+        }
+    }
+
+    @Test
+    fun `two that come out of both sides and go together or one by one never part the row`() {
+        val wrong = ArrayList<String>()
+        for (browser in listOf(false, true)) {
+            for (later in listOf(0, 3, 10, 30)) {
+                wrong += two(listOf(50, 40, 40), browser, 1..45, 1 + later..45 + later)
+                if (later > 0) wrong += two(listOf(50, 40, 40), browser, 1 + later..45 + later, 1..45)
+            }
+        }
+        check(wrong)
+    }
+
+    @Test
+    fun `two that come out of both sides and turn on their way never part the row`() {
+        val wrong = ArrayList<String>()
+        for (browser in listOf(false, true)) {
+            for (at in listOf(5, 12)) wrong += two(listOf(50, 40, 40), browser, 1..at, 1..at)
+            wrong += two(listOf(50, 40, 40), browser, 1..45, 1..8)
+        }
+        check(wrong)
+    }
+
+    @Test
+    fun `two of other widths that come out of both sides never part the row`() {
+        val wrong = ArrayList<String>()
+        for (wide in listOf(listOf(40, 80, 60), listOf(50, 24, 60), listOf(40, 120, 24))) {
+            for (later in listOf(0, 3, 5)) wrong += two(wide, false, 1..45, 1 + later..45 + later, MORE).torn()
+            wrong += two(wide, false, 1..12, 1..12, MORE).torn()
         }
         check(wrong)
     }
@@ -367,6 +397,7 @@ class PushedByBudTest {
 
     private companion object {
         const val MIDDLE = 70
+        const val SQUARE = 11
 
         /** The fastest an end goes in a frame of 16 ms, 74 dp over 330 ms, and what a tick of the boil does to it. */
         const val MOST = 13

@@ -993,6 +993,23 @@ internal val movements: List<Movement> =
                 }
             }
         },
+        // B-269: one comes out of the first and one out of the last, and the row does not part between them.
+        Movement(
+            "two bud in the middle of a joined row",
+            null,
+            listOf("MutantAppear", "MutantMorphGroup"),
+            500,
+            pace = 2 * ROOM_WAY / SLIDE,
+        ) { on ->
+            MutantMorphGroup {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    MutantIconButton(MutantIcons.Home, null, {}, key = "icon-home")
+                    MutantAppear(on) { MutantIconButton(MutantIcons.Add, null, {}, key = "icon-add") }
+                    MutantAppear(on) { MutantIconButton(MutantIcons.Close, null, {}, key = "icon-close") }
+                    MutantIconButton(MutantIcons.Search, null, {}, key = "icon-search")
+                }
+            }
+        },
         // B-248: a finger takes the pill in its second, and it is a tongue again.
         Movement(
             "pulled from the pill",
