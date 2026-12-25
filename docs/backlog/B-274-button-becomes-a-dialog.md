@@ -40,9 +40,10 @@ false, it runs back over the scrim, which lightens in its 200 ms.
 - **Where it tunes as before**: no body with the key, one that is disabled, a frozen clock. Where the body goes away meanwhile, the
   window steps out by itself. Under reduce motion the one stands for the other at once.
 
-Two faults of the first version were found on the strip and by a test: the window's own mosaic, which it does not draw at rest, showed as
-it left; under reduce motion the button never came back, since the window had gone from the composition before the change was heard.
+Faults of the first version, found on the strip and by the tests: the window's own mosaic, which it does not draw at rest, showed as it
+left; under reduce motion the button never came back; opened again after the button had gone, the window was not drawn; with the
+button gone it was cut in one frame instead of stepping out.
 
 Tests: `DialogFromBodyTest`; "a button becomes a dialog" in the continuity gate with B-236's cut alone, and with cassettes 1, 2 and 3;
 `MoveCompositionsTest`. Looked at frame by frame in both themes: there, back, turned back half-way each way. Not looked at in a browser's
-window or on a phone.
+window or on a phone. Eleven mutants by hand, each killed.
