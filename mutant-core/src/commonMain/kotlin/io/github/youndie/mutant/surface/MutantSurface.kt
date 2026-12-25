@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -109,7 +110,9 @@ internal fun MutantColors.fillOf(fill: MutantFill): Color =
  * (B-179), which its owner follows ([MutantTune]): the body and its content are drawn as the tune's mosaics over the slot,
  * then whole. Inside a [MutantAppear] (or another tuning host) the body instead tells the host its slot. A [fitted] body
  * is one whose owner gives it another size at every tick and scales it between (the pulled tongue): where the browser still
- * builds the size asked for, the instance it has is drawn at that size, not at its own (B-249).
+ * builds the size asked for, the instance it has is drawn at that size, not at its own (B-249). [stretch] is how many times its
+ * slot's width and height it is drawn at now, about the middle of its top: read on every frame, and drawn as a size on the move
+ * is (B-225), its outline and its drips their own (B-261).
  */
 @Composable
 internal fun MutantSurface(
@@ -133,6 +136,7 @@ internal fun MutantSurface(
     heatMachine: HeatMachine? = null,
     tune: MutantTune? = null,
     fitted: Boolean = false,
+    stretch: (() -> Size)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = LocalMutantColors.current
@@ -413,6 +417,9 @@ internal fun MutantSurface(
         return Triple(g, newCache(), if (slot.dead) gen.deadPixels(g) else null)
     }
 
+    // B-261: what its owner stretches it by now, null where it is as it is laid out.
+    fun stretchNow(): Size? = stretch?.invoke()?.takeIf { it.width != 1f || it.height != 1f }
+
     // The frame the body is drawn from now: its tick's, or its heat's.
     fun pick(
         g: Instance,
@@ -491,6 +498,7 @@ internal fun MutantSurface(
                             steadyWebs = steadyWebs,
                             paths = !onGpu || hotPaths,
                             pressHeat = k,
+                            layers = stretchNow() != null,
                         )
                     }
             return BodyPick(frame, t, kt, k, pressedShape, early, kept != null, resting, hotPaths)
@@ -1018,7 +1026,7 @@ internal fun MutantSurface(
                             steadyWebs = steadyWebs,
                             grow = grow,
                             paths = !onGpu || decorNeedsPaths(g, next),
-                            layers = turn.layered || (fitted && !waits),
+                            layers = turn.layered || (fitted && !waits) || stretchNow() != null,
                         )
                     return aheadOf(g, dead, next, band, f)
                 }
@@ -1043,7 +1051,7 @@ internal fun MutantSurface(
                             steadyWebs,
                             grow,
                             !onGpu || decorNeedsPaths(g, next),
-                            layers = turn.layered || (fitted && !waits),
+                            layers = turn.layered || (fitted && !waits) || stretchNow() != null,
                         )
                     inSteps { steps.columns(it) }
                     return aheadOf(g, dead, next, band, steps.frame())
@@ -1460,10 +1468,12 @@ internal fun MutantSurface(
 
                 // B-249: one whose size its owner changes at every tick is stretched to it, its drips and its outline as they
                 // are, until that size is built: scaled, a tongue of 10 dp drawn at 34 had drips three times its own.
-                val stretchedNow = moving || (fitted && later)
+                val by = stretchNow()
+                val stretchedNow = moving || (fitted && later) || by != null
+                val slotNow = if (by == null) slot else slot.stretched(by)
                 val moment =
                     if (stretchedNow) {
-                        turn.moment(clock, g, layers(), dead, slot, lookNow()) {
+                        turn.moment(clock, g, layers(), dead, slotNow, lookNow()) {
                             dripsOf(g, drawnNow, k, pressedShape, it)
                         }
                     } else {

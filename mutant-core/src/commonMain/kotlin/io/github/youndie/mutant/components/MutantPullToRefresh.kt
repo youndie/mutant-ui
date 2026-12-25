@@ -335,14 +335,17 @@ internal data class Hung(
     /** The part of its body's size that it is drawn at. */
     val scale: Float get() = lerp(grown, whole, pill)
 
-    fun size(
+    /** Its body's own size, of which it is drawn at [scale]. */
+    fun whole(
         pillW: Float,
         longH: Float,
     ): Size =
-        Size(
-            lerp(lerp(SHORT_W, LONG_W, long), pillW, pill) * scale,
-            lerp(lerp(SHORT_H, longH, long), PILL_H.toFloat(), pill) * scale,
-        )
+        Size(lerp(lerp(SHORT_W, LONG_W, long), pillW, pill), lerp(lerp(SHORT_H, longH, long), PILL_H.toFloat(), pill))
+
+    fun size(
+        pillW: Float,
+        longH: Float,
+    ): Size = whole(pillW, longH) * scale
 
     /** How much of the tongue's word shows over a move: it goes in the first half of the way to the pill. */
     val tongueWord: Float get() = word * (1f - 2 * pill).coerceIn(0f, 1f)
@@ -456,9 +459,9 @@ private class PullHang(
 
 /**
  * The tongue at [hang]'s gap: from nothing at 16 dp to the page's short one at 40, its long one at 74, each number in
- * turn between. Its body is built at whole dp once per hot tick (D6; at every whole dp with no running clock) and scaled,
- * about its top, to the gap's exact size between: it grows with every frame, not by steps, and is composed only for a
- * tick that builds it anew.
+ * turn between. Its body is built at whole dp once per hot tick (D6; at every whole dp with no running clock) and stretched,
+ * about its top, to the gap's exact size between, its outline and its drips their own (B-261): it grows with every frame, not
+ * by steps, and is composed only for a tick that builds it anew. Short of the page's short one it is that one, scaled whole.
  */
 @Composable
 private fun Tongue(
@@ -482,7 +485,7 @@ private fun Tongue(
     val built =
         hang.built(morphs to longH) {
             val now = hang.hung()
-            val size = now.size(pillW, longH) / now.scale.coerceAtLeast(LEAST_SCALE)
+            val size = now.whole(pillW, longH)
             TongueBuilt(
                 size.width.roundToInt().coerceAtLeast(MIN_BUILT),
                 size.height.roundToInt().coerceAtLeast(MIN_BUILT),
@@ -496,11 +499,11 @@ private fun Tongue(
     val m = built.m
     Box(
         Modifier
-            // Between ticks, and under 40 dp, the body built is scaled to the gap's exact size.
+            // Under 40 dp it is scaled whole.
             .graphicsLayer {
-                val now = hang.hung().size(pillW, longH)
-                scaleX = now.width / w
-                scaleY = now.height / h
+                val now = hang.hung().scale
+                scaleX = now
+                scaleY = now
                 transformOrigin = TransformOrigin(.5f, 0f)
             }
             // Becoming the pill, it fades out, its drips outside its box with it.
@@ -525,6 +528,7 @@ private fun Tongue(
                     mosaic = false,
                 ),
             fitted = true,
+            stretch = { hang.hung().whole(pillW, longH).let { Size(it.width / w, it.height / h) } },
         ) {
             if (boiling && f >= 1f && !morphs) {
                 Box(Modifier.size(w.dp, h.dp), contentAlignment = Alignment.Center) {
