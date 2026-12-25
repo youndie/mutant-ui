@@ -499,7 +499,17 @@ class MorphGroupTest {
         }
     }
 
-    /** B-235: a body of [state] beside another, [gap] dp apart, in a group or not; its frames after it has [then] turned. */
+    /**
+     * One body of two that are to stand by themselves, in a group of its own: out of one it would show the small holes that a body
+     * that may be joined has shut (B-267). Of two that are [grouped] it is one as it is.
+     */
+    @Composable
+    private fun Own(
+        grouped: Boolean,
+        body: @Composable () -> Unit,
+    ) = if (grouped) body() else MutantMorphGroup(content = body)
+
+    /** B-235: a body of [state] beside another, [gap] dp apart, in one group or in two; its frames after it has [then] turned. */
     private fun beside(
         grouped: Boolean,
         state: BodyState,
@@ -513,12 +523,14 @@ class MorphGroupTest {
         return MorphStage(MutantClock()) {
             val both = @Composable {
                 Box(Modifier.fillMaxSize()) {
-                    Lime("a", Modifier.absoluteOffset(30.dp, 40.dp))
-                    Lime(
-                        "b",
-                        Modifier.absoluteOffset(120.dp, 40.dp).then(Modifier.offset { IntOffset(at, 0) }),
-                        state = now,
-                    )
+                    Own(grouped) { Lime("a", Modifier.absoluteOffset(30.dp, 40.dp)) }
+                    Own(grouped) {
+                        Lime(
+                            "b",
+                            Modifier.absoluteOffset(120.dp, 40.dp).then(Modifier.offset { IntOffset(at, 0) }),
+                            state = now,
+                        )
+                    }
                 }
             }
             if (grouped) MutantMorphGroup(content = both) else both()
@@ -780,14 +792,16 @@ class MorphGroupTest {
             return MorphStage(MutantClock()) {
                 val both = @Composable {
                     Box(Modifier.fillMaxSize()) {
-                        Lime("a", Modifier.absoluteOffset(30.dp, 40.dp))
-                        MutantSurface(
-                            MutantBody.Btn,
-                            "b",
-                            Modifier.absoluteOffset(126.dp, 40.dp).size(90.dp, 56.dp),
-                            fill = MutantTheme.colors.primary,
-                            slide = slide,
-                        ) {}
+                        Own(grouped) { Lime("a", Modifier.absoluteOffset(30.dp, 40.dp)) }
+                        Own(grouped) {
+                            MutantSurface(
+                                MutantBody.Btn,
+                                "b",
+                                Modifier.absoluteOffset(126.dp, 40.dp).size(90.dp, 56.dp),
+                                fill = MutantTheme.colors.primary,
+                                slide = slide,
+                            ) {}
+                        }
                     }
                 }
                 if (grouped) MutantMorphGroup(content = both) else both()

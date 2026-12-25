@@ -626,6 +626,40 @@ internal class IsoLines(
     }
 
     /**
+     * The middle of loop [l] where it is a hole narrower than [most], else null (B-267). It goes by the grid's points inside the
+     * loop, so unlike [holeWidth] it knows a sliver whose middle is nearer to a point outside it, and a drop let go is no hole.
+     */
+    fun thinHole(
+        l: Int,
+        most: Double,
+    ): Pair<Double, Double>? {
+        val a = starts[l]
+        val b = starts[l + 1]
+        var xa = xs[a]
+        var xb = xa
+        var ya = ys[a]
+        var yb = ya
+        for (i in a + 1 until b) {
+            xa = min(xa, xs[i])
+            xb = max(xb, xs[i])
+            ya = min(ya, ys[i])
+            yb = max(yb, ys[i])
+        }
+        if (min(xb - xa, yb - ya) >= most) return null
+        val fd = field
+        for (j in column(ya - fd.y0)..min(column(yb - fd.y0) + 1, fd.ny - 1)) {
+            for (i in column(xa - fd.x0)..min(column(xb - fd.x0) + 1, fd.nx - 1)) {
+                val x = fd.x0 + (i - fd.pad) * fd.step
+                val y = fd.y0 + (j - fd.pad) * fd.step
+                if (fd.values[j * fd.nx + i] > iso && within(a, b, x, y)) return (xa + xb) / 2.0 to (ya + yb) / 2.0
+            }
+        }
+        return null
+    }
+
+    private fun column(at: Double): Int = max(0, floor(at / field.step).toInt() + field.pad)
+
+    /**
      * B-231: shuts the holes narrower than [minHole] in the field itself, which [smoothPath] only leaves undrawn: a
      * neighbour that comes near such a hole then has none to open, and one it makes itself can be drawn at any width.
      */
@@ -930,11 +964,15 @@ private const val MAX_LOOPS = 4095
 /**
  * `pathBuf`: the loops of [lines] smoothed into a [GenPath], points closer than [minStep] dropped. With
  * [minHole], an inner loop (its centre outside the body) narrower than that is left out.
+ *
+ * [line] is the width of the ink's line these are drawn with (B-267). A hole narrower than it is all ink, but the stroke of so small
+ * a loop leaves its own middle out, as a ring: a dot in the middle fills it.
  */
 internal fun smoothPath(
     lines: IsoLines,
     minStep: Double,
     minHole: Double = 0.0,
+    line: Double = 0.0,
 ): GenPath {
     val builder = GenPathBuilder()
     val fd = lines.field
@@ -945,6 +983,7 @@ internal fun smoothPath(
         val xs = DoubleArray(b - a) { lines.xs[a + it].toDouble() }
         val ys = DoubleArray(b - a) { lines.ys[a + it].toDouble() }
         builder.addLoop(xs, ys, b - a, minStep)
+        if (line != 0.0) lines.thinHole(l, line)?.let { (x, y) -> builder.addDot(x, y) }
     }
     return builder.build()
 }

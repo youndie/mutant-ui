@@ -1,14 +1,14 @@
 ---
 id: B-267
-title: "The shader leaves out the holes the engine leaves out"
-status: open
+title: "A running body shows its small holes on every platform"
+status: done
 priority: P2
 size: S
 stage: stage-7-smooth
 blocked_by: []
 ---
 
-# B-267 — The shader leaves out the holes the engine leaves out
+# B-267 — A running body shows its small holes on every platform
 
 Found in [B-257](B-257-a-moving-size-under-the-pause.md). The engine does not draw a hole in a body narrower than 5 dp (`MIN_HOLE`), and a body drawn by paths does
 not either. The shader, which draws the bodies in the browser and nowhere else by default, draws from the field, where such a hole is still open. A lime card of 180 × 56 dp at 5 000 ms shows two of them between its drips
@@ -71,3 +71,24 @@ The decision above makes the shader like the paths and makes its webs jump more,
 3. **It stays as it is**: open in the browser, left out elsewhere, and a cut in the browser where a way begins.
 
 **The owner's answer, 2026-12-25: 1, the small holes are drawn everywhere.** The decision at the top of this item and its first criterion are replaced by it.
+
+## Result (2026-12-25)
+
+A body on a running clock draws every hole of its field, by paths as by the shader. A still, and so every golden and parity cell, keeps the engine's rule, and so does
+a body in a `MutantMorphGroup`, at rest and on its way (B-231). It is a departure from the design (D20) that moves no golden, so it has no entry in the registry of departures.
+
+- **The drawn web is calmer.** `SteadyWebsTest` now reads the outline as well as the field: between still drips it jumps on 503 of 61 963 ticks, 1 134 before; the field
+  itself on 510. The two numbers in the findings above, 1 151 and 444, were read another way.
+- **No cut where a way begins**: a body outside a group no longer has its holes shut while its size runs. The same card shows its gap in the last frame of the rest
+  and in the first of the way, and as many by paths as by the shader: `SmallHolesTest`.
+- **Found on the way**: a hole narrower than the ink's line came out as a ring by paths, as the stroke of so small a loop leaves its own middle out. A dot in its middle
+  fills it: `InkedHoleTest`, 443 of the sizes tried without it.
+- **What a tick costs**, medians of 300 frames on the JVM: the outline of a card of 328 × 80 dp takes 6.3 µs, 7.4 by the engine's rule, of a frame of some 410. In the browser
+  a body at rest is drawn as before, and one that runs its size has nothing to shut.
+- A number the design does not state: 3 dp, the widest ink line of the tokens, under which a hole is all ink (`INK_LINE`).
+- **A group now shows**: a body in a `MutantMorphGroup` with no neighbour in reach has its small holes shut, and the same body outside one has not. `MorphGroupTest` compared
+  the two to the pixel in two of its tests; there the lone body now stands in a group of its own.
+- **Left**: the shader inks a web a pixel thick where a line leaves it whole, so for a few frames the two can differ by one spot.
+
+Sixteen faults put in by hand: ten were caught at once, three led to simpler code, two to tests that catch them, and one changes nothing that shows, as it only takes lines
+nobody uses. No golden moved. Not looked at in a real browser or on a phone.

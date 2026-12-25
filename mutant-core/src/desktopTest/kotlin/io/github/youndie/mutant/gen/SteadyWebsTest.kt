@@ -15,7 +15,38 @@ class SteadyWebsTest {
         var jumps: Int = 0,
     )
 
-    private fun measure(steady: Boolean): Count {
+    /** How far under [from] the line down at [x] first meets the outline, dp; it starts in the body, or the web has no depth. */
+    private fun GenPath.depth(
+        x: Double,
+        from: Double,
+    ): Double {
+        var first = Double.POSITIVE_INFINITY
+        var met = 0
+        for (loop in loops) {
+            var ax = loop[0] / 10.0
+            var ay = loop[1] / 10.0
+            for (i in 4 until loop.size step 4) {
+                val bx = loop[i] / 10.0
+                val by = loop[i + 1] / 10.0
+                if ((ax > x) != (bx > x)) {
+                    val y = ay + (x - ax) * (by - ay) / (bx - ax)
+                    if (y >= from) {
+                        met++
+                        first = minOf(first, y)
+                    }
+                }
+                ax = bx
+                ay = by
+            }
+        }
+        return if (met % 2 == 0) 0.0 else first - from
+    }
+
+    /** With [drawn] the depth is that of the outline, else of the field it is taken from. */
+    private fun measure(
+        steady: Boolean,
+        drawn: Boolean = false,
+    ): Count {
         val n = Count()
         for (g0 in genGoldens.distinctBy { it.key }) {
             val s = g0.slot
@@ -50,12 +81,15 @@ class SteadyWebsTest {
             ) = gen.dripState(d, t, slot.h, g.k)
             for (tick in 0 until 480) {
                 val t = tick * 125.0
-                val f = gen.frame(g, cache, t, 0.0, pressed = false, steadyWebs = steady).field
+                val frame = gen.frame(g, cache, t, 0.0, pressed = false, steadyWebs = steady)
+                val f = frame.field
                 for ((pi, pr) in pairs.withIndex()) {
                     val i = Math.round((slot.ox + (pr.first.x + pr.second.x) / 2 - f.x0) / f.step).toInt()
                     var j = Math.round((slot.oy + slot.h - f.y0) / f.step).toInt()
                     while (j < f.ny && f.values[j * f.nx + i] < 0) j++
-                    val depth = f.y0 + j * f.step - (slot.oy + slot.h)
+                    val bottom = slot.oy + slot.h
+                    val depth =
+                        if (drawn) frame.contour.depth(f.x0 + i * f.step, bottom) else f.y0 + j * f.step - bottom
                     if (tick > 0) {
                         val still =
                             listOf(pr.first, pr.second).all { d ->
@@ -82,5 +116,13 @@ class SteadyWebsTest {
         println("WEB engine ${engine.jumps}/${engine.ticks} steady ${steady.jumps}/${steady.ticks}")
         assertTrue(engine.jumps * 20 > engine.ticks, "the engine's webs jump: ${engine.jumps} of ${engine.ticks}")
         assertTrue(steady.jumps * 100 < steady.ticks, "steady webs jump ${steady.jumps} of ${steady.ticks} still ticks")
+    }
+
+    /** B-267: nor the web that is drawn. Where a small hole in it was left out and the sliver under it broke, it was a gap at once. */
+    @Test
+    fun `nor does the outline of one`() {
+        val drawn = measure(steady = true, drawn = true)
+        println("WEB drawn ${drawn.jumps}/${drawn.ticks}")
+        assertTrue(drawn.jumps * 100 < drawn.ticks, "drawn webs jump ${drawn.jumps} of ${drawn.ticks} still ticks")
     }
 }

@@ -338,7 +338,7 @@ class FieldMorphTest {
         fun frame(
             g: Instance,
             seed: Int,
-        ) = gen.frame(g, FieldCache().also { it.joinRadius = 16.0 }, 5000.0 + seed * 700, steadyWebs = true)
+        ) = gen.frame(g, FieldCache(), 5000.0 + seed * 700, steadyWebs = true, layers = true)
 
         fun body(
             slot: Slot,

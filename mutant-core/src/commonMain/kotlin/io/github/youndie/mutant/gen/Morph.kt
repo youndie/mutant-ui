@@ -289,7 +289,8 @@ internal class FieldMorph {
         val r = from.r + ((to?.r ?: from.r) - from.r) * e
         march.lines(grid, values, 0.0)
         val rim = lines(grid, 0.0)
-        val contour = smoothPath(rim, OUTLINE_STEP, MIN_HOLE)
+        // B-267: as the body at rest shows them.
+        val contour = bodyOutline(rim, if (joinRadius > 0) MIN_HOLE else 0.0)
         if (joinRadius > 0) rim.shutHoles(MIN_HOLE)
         march.lines(
             grid,

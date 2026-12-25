@@ -88,5 +88,16 @@ internal class GenPathBuilder {
         loops += out
     }
 
+    /** A dot: nothing to fill, and its stroke with round joins is a disc as wide as the line (B-267). */
+    fun addDot(
+        x: Double,
+        y: Double,
+    ) {
+        val px = GenPath.toTenths(x)
+        val py = GenPath.toTenths(y)
+        // A tenth long, as what has no length has no stroke.
+        loops += intArrayOf(px, py, px, py, px + 1, py)
+    }
+
     fun build(): GenPath = GenPath(loops.toList())
 }
