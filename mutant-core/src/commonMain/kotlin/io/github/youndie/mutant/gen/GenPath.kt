@@ -1,7 +1,5 @@
 package io.github.youndie.mutant.gen
 
-import kotlin.math.max
-
 /**
  * A closed, smoothed outline as `pathBuf` and `pathOf` emit it: per loop a move to the midpoint of its
  * last and first points, then one quadratic per point through the midpoints, then close. Coordinates are
@@ -90,25 +88,15 @@ internal class GenPathBuilder {
         loops += out
     }
 
-    /** The longer middle line of a box, there and back: nothing to fill, and a stroke as wide as its line (B-267). */
-    fun addSpine(
-        left: Double,
-        right: Double,
-        top: Double,
-        bottom: Double,
+    /** A dot: nothing to fill, and its stroke with round joins is a disc as wide as the line (B-267). */
+    fun addDot(
+        x: Double,
+        y: Double,
     ) {
-        val cx = (left + right) / 2
-        val cy = (top + bottom) / 2
-        val wide = right - left >= bottom - top
-        // A line of no length has no stroke.
-        val half = max(if (wide) (right - left) / 2 else (bottom - top) / 2, .1)
-        val ax = GenPath.toTenths(if (wide) cx - half else cx)
-        val ay = GenPath.toTenths(if (wide) cy else cy - half)
-        val bx = GenPath.toTenths(if (wide) cx + half else cx)
-        val by = GenPath.toTenths(if (wide) cy else cy + half)
-        val mx = GenPath.toTenths(cx)
-        val my = GenPath.toTenths(cy)
-        loops += intArrayOf(ax, ay, mx, my, bx, by, mx, my, ax, ay)
+        val px = GenPath.toTenths(x)
+        val py = GenPath.toTenths(y)
+        // A tenth long, as what has no length has no stroke.
+        loops += intArrayOf(px, py, px, py, px + 1, py)
     }
 
     fun build(): GenPath = GenPath(loops.toList())

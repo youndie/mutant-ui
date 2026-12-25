@@ -579,7 +579,7 @@ The owner's remark of 2026-11-15 ([B-84](../backlog/B-84-drip-webs-flip-every-ti
 - a plain `min` between drips, which cuts the webs to creases;
 - smoothing the field between ticks, where the design steps on purpose.
 
-**2026-12-25: that was read in the field, not in the drawing** ([B-267](../backlog/B-267-the-shader-draws-holes-the-engine-leaves-out.md)). The paths leave out holes narrower than 5 dp, and with them the drawn web jumps on 1 151 of the 61 963 ticks; the 444 are the shader's, which draws the holes. Which of the two running bodies draw is an open question there.
+**2026-12-25: that was read in the field, not in the drawing** ([B-267](../backlog/B-267-the-shader-draws-holes-the-engine-leaves-out.md)). The engine leaves out holes narrower than 5 dp, and with them the drawn web jumped on 1 134 of the 61 963 ticks, more than twice as often as the field. By the owner's word a running body now draws them all, on every platform, and its web jumps on 503; a still and a body that may be joined leave them out as before. Rejected: shutting them for the shader too, which brings the paths' jumps to the browser; leaving the platforms apart.
 
 
 ### D19. Three owner-named exceptions to the 48 dp touch target

@@ -10,10 +10,12 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.toPixelMap
 import io.github.youndie.mutant.gen.DistanceField
 import io.github.youndie.mutant.gen.INK_LINE
+import io.github.youndie.mutant.gen.IsoLines
 import io.github.youndie.mutant.gen.bodyOutline
 import io.github.youndie.mutant.gen.march
 import kotlin.math.hypot
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** B-267: a hole narrower than the ink's line is a spot of ink, not a ring with the fill in it. */
@@ -39,20 +41,42 @@ class InkedHoleTest {
         assertTrue(wrong.isEmpty(), "${wrong.size}: ${wrong.take(12)}")
     }
 
+    /** The same loop round a drop let go keeps its fill, as the engine draws it. */
+    @Test
+    fun `a drop is no hole`() {
+        for (r in 5..14) {
+            assertEquals(
+                1,
+                bodyOutline(spot(r / 10.0, r / 10.0, .9, drop = true), 0.0).loops.size,
+                "a drop of $r tenths",
+            )
+        }
+    }
+
+    /** A hole of [rx] by [ry] dp each way in a body without end, or such a [drop] with none about it. */
+    private fun spot(
+        rx: Double,
+        ry: Double,
+        step: Double,
+        drop: Boolean = false,
+    ): IsoLines {
+        val n = (SIZE / step).toInt()
+        val values =
+            FloatArray(n * n) { i ->
+                val x = (i % n * step - MIDDLE) / rx
+                val y = (i / n * step - MIDDLE) / ry
+                ((1 - hypot(x, y)) * minOf(rx, ry) * if (drop) -1 else 1).toFloat()
+            }
+        return march(DistanceField(values, n, n, 0.0, 0.0, step), 0.0)
+    }
+
     /** How much of the fill, 0…1, is left at most inside a hole of [rx] by [ry] dp each way; null where the grid sees none. */
     private fun fillIn(
         rx: Double,
         ry: Double,
         step: Double,
     ): Float? {
-        val n = (SIZE / step).toInt()
-        val values =
-            FloatArray(n * n) { i ->
-                val x = (i % n * step - MIDDLE) / rx
-                val y = (i / n * step - MIDDLE) / ry
-                ((1 - hypot(x, y)) * minOf(rx, ry)).toFloat()
-            }
-        val lines = march(DistanceField(values, n, n, 0.0, 0.0, step, 0), 0.0)
+        val lines = spot(rx, ry, step)
         if (lines.count == 0) return null
         val path = bodyOutline(lines, 0.0).toPath()
         val image = ImageBitmap((SIZE * SCALE).toInt(), (SIZE * SCALE).toInt())
@@ -67,7 +91,7 @@ class InkedHoleTest {
             }
         canvas.drawPath(path, ink)
         // Where the hole is wider than its ink the ground shows there, not the fill.
-        canvas.drawPath(path, Paint().apply { color = Color.Black })
+        if (minOf(rx, ry) * 2 > INK_LINE - EDGE) canvas.drawPath(path, Paint().apply { color = Color.Black })
         val map = image.toPixelMap()
         var most = 0f
         for (j in 0 until image.height) {
@@ -82,7 +106,9 @@ class InkedHoleTest {
 
     private companion object {
         const val SIZE = 24.0
-        const val MIDDLE = 11.7
+
+        /** On no point of either grid, nor a spot's edge on one. */
+        const val MIDDLE = 11.63
         const val SCALE = 4f
 
         /** The ink's own edge, dp, and what is left of the fill there by rounding. */

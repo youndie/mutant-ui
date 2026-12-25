@@ -626,13 +626,13 @@ internal class IsoLines(
     }
 
     /**
-     * The longer side of loop [l]'s box where it is a hole and the other side is under [most], else null (B-267). It goes by the
-     * grid's points inside the loop, so unlike [holeWidth] it knows a sliver whose middle is nearer to a point outside it.
+     * The middle of loop [l] where it is a hole narrower than [most], else null (B-267). It goes by the grid's points inside the
+     * loop, so unlike [holeWidth] it knows a sliver whose middle is nearer to a point outside it, and a drop let go is no hole.
      */
     fun thinHole(
         l: Int,
         most: Double,
-    ): Double? {
+    ): Pair<Double, Double>? {
         val a = starts[l]
         val b = starts[l + 1]
         var xa = xs[a]
@@ -651,7 +651,7 @@ internal class IsoLines(
             for (i in column(xa - fd.x0)..min(column(xb - fd.x0) + 1, fd.nx - 1)) {
                 val x = fd.x0 + (i - fd.pad) * fd.step
                 val y = fd.y0 + (j - fd.pad) * fd.step
-                if (fd.values[j * fd.nx + i] > iso && within(a, b, x, y)) return max(xb - xa, yb - ya).toDouble()
+                if (fd.values[j * fd.nx + i] > iso && within(a, b, x, y)) return (xa + xb) / 2.0 to (ya + yb) / 2.0
             }
         }
         return null
@@ -966,8 +966,7 @@ private const val MAX_LOOPS = 4095
  * [minHole], an inner loop (its centre outside the body) narrower than that is left out.
  *
  * [line] is the width of the ink's line these are drawn with (B-267). A hole narrower than it is all ink, but the stroke of so small
- * a loop leaves its own middle out, as a ring. So a loop along the hole's middle, there and back, fills it; a hole under half
- * the line is that alone.
+ * a loop leaves its own middle out, as a ring: a dot in the middle fills it.
  */
 internal fun smoothPath(
     lines: IsoLines,
@@ -983,9 +982,8 @@ internal fun smoothPath(
         if (minHole != 0.0 && lines.holeWidth(l) < minHole) continue
         val xs = DoubleArray(b - a) { lines.xs[a + it].toDouble() }
         val ys = DoubleArray(b - a) { lines.ys[a + it].toDouble() }
-        val thin = if (line != 0.0) lines.thinHole(l, line) else null
-        if (thin == null || thin >= line / 2) builder.addLoop(xs, ys, b - a, minStep)
-        if (thin != null) builder.addSpine(xs.min(), xs.max(), ys.min(), ys.max())
+        builder.addLoop(xs, ys, b - a, minStep)
+        if (line != 0.0) lines.thinHole(l, line)?.let { (x, y) -> builder.addDot(x, y) }
     }
     return builder.build()
 }

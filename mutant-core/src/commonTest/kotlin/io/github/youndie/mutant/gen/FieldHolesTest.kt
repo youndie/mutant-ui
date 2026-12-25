@@ -65,7 +65,35 @@ class FieldHolesTest {
         }
     }
 
+    @Test
+    fun norHasOneOnItsWayWhereItMayBeJoined() {
+        for (cassette in 0 until 24) {
+            val gen = MutantGenerator("$cassette")
+            val (from, to) =
+                slots.take(2).map { slot ->
+                    val g = gen.instance(slot, "holes")
+                    MorphShape
+                        .of(g, gen.frame(g, FieldCache().also { it.joinRadius = JOIN }, 5_000.0, steadyWebs = true))
+                }
+            val field = FieldMorph().also { it.joinRadius = JOIN }
+            for (step in 0..STEPS) {
+                val p = step.toDouble() / STEPS
+                val e = 1 - (1 - p) * (1 - p)
+                val w = from.w + (to.w - from.w) * e
+                val h = from.h + (to.h - from.h) * e
+                val moment = field.draw(from, to, 0.0, 0.0, w, h, p, e)
+                val lines = march(moment.body.field, 0.0)
+                assertEquals(
+                    smoothPath(lines, OUTLINE_STEP).toSvg(),
+                    moment.contour.toSvg(),
+                    "cassette $cassette, step $step",
+                )
+            }
+        }
+    }
+
     private companion object {
+        const val STEPS = 20
         const val TICKS = 8
         const val SEEN = 50
         const val JOIN = 10.0
