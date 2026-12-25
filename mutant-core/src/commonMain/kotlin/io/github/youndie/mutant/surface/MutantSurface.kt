@@ -417,6 +417,42 @@ internal fun MutantSurface(
         return Triple(g, newCache(), if (slot.dead) gen.deadPixels(g) else null)
     }
 
+    // B-225: a body whose size is on the move is drawn from the instance it has. Once the size has stood for a tick its own is
+    // built, off the frame, and the body goes over to it. Under the pause it has its own in one frame. Asked by the body's draw or
+    // by a neighbour's before it, so that both draw it from the same one (B-263).
+    fun stretchedNow(
+        slot: Slot,
+        signature: List<Any?>,
+    ): Boolean =
+        if (!turn.stretches || keep.held.isEmpty) {
+            false
+        } else if (keep.held.signatureNow == signature) {
+            keep.held.settle()
+            false
+        } else if (!sameBody(keep.held.signatureNow, signature)) {
+            turn.drop()
+            false
+        } else if (!turn.stood(clock.nowMs)) {
+            true
+        } else if (keep.hasRecent(signature) || !offFrame) {
+            false
+        } else if (waits) {
+            val now = clock.nowMs
+            val gen = MutantGenerator(cassette)
+            // With a frame of it, so its static layers are there for the frame that takes it.
+            val made =
+                keep.held.takeNext(signature, now, scope) {
+                    build(slot).also {
+                        gen.frame(it.first, it.second, now, 0.0, steadyWebs = steadyWebs, layers = true)
+                    }
+                }
+            if (made != null) keep.of(signature) { made }
+            made == null
+        } else {
+            // The browser builds it between frames, and the body's own draw asks for that.
+            true
+        }
+
     // B-261: what its owner stretches it by now, null where it is as it is laid out.
     fun stretchNow(): Size? = stretch?.invoke()?.takeIf { it.width != 1f || it.height != 1f }
 
@@ -562,6 +598,7 @@ internal fun MutantSurface(
         }
         member.there = { member.built() != null || turn.waits }
         member.comes = { turn.comes }
+        member.begin = { if (member.built() != null) startTurn() }
         member.shown = {
             val size = registry.surface?.takeIf { it.isAttached }?.size
             val slot = size?.let { slotOf(densityNow, it.width.toFloat(), it.height.toFloat()) }?.first
@@ -602,15 +639,18 @@ internal fun MutantSurface(
                 if (keep.held.isEmpty) keep.restore(signature)
                 if (offFrame && keep.held.isEmpty && waits) keep.held.takeFirst(signature)
                 val held = keep.held.current
-                if (held != null && turn.stretches && sameBody(keep.held.signatureNow, signature)) {
-                    held
-                } else if (offFrame && !waits &&
-                    (held == null || (keep.held.signatureNow != signature && !keep.hasRecent(signature)))
-                ) {
-                    held
-                } else {
-                    keep.of(signature) { build(slot) }
-                }
+                val b =
+                    if (stretchedNow(slot, signature)) {
+                        held
+                    } else if (offFrame && !waits &&
+                        (held == null || (keep.held.signatureNow != signature && !keep.hasRecent(signature)))
+                    ) {
+                        held
+                    } else {
+                        keep.of(signature) { build(slot) }
+                    }
+                if (b != null) turn.drawnFrom(b.first, clock.nowMs)
+                b
             }
         }
         member.next = { at ->
@@ -656,10 +696,10 @@ internal fun MutantSurface(
                 moshBody.coords = it
                 tuned.coords = it
                 view.place(it, reach)
-                turn.placed(it, clock.nowMs, densityNow)
                 if (member != null) {
-                    member.coords = it
-                    member.group.moved(member)
+                    member.group.placed(member, it)
+                } else {
+                    turn.placed(it, clock.nowMs, densityNow)
                 }
                 tuneBodies?.placed(clock.nowMs)
                 // B-149: no instance yet, and a running clock: ask for the first build, started with the frame's others
@@ -1001,11 +1041,6 @@ internal fun MutantSurface(
                     return Ahead(f, image, inputs, null, parts, joined)
                 }
 
-                // B-225: a frame of a new instance, built with it, so its static layers are there for the frame that takes it.
-                fun warm(built: Triple<Instance, FieldCache, *>) {
-                    gen.frame(built.first, built.second, clock.nowMs, 0.0, steadyWebs = steadyWebs, layers = true)
-                }
-
                 fun buildAhead(
                     g: Instance,
                     cache: FieldCache,
@@ -1244,40 +1279,23 @@ internal fun MutantSurface(
                 // B-162: in the browser a body whose slot changed (a text zone, a size settled once its font came) goes
                 // on drawing the instance it has while the new one is built between frames, never in the frame.
                 val held = keep.held.current
-                // B-225: a body whose size is on the move is drawn from the instance it has. Once the size has stood for a
-                // tick its own is built, off the frame, and the body goes over to it. Under the pause it has its own in one frame.
                 if (sliding()) turn.drop()
                 val stretched =
-                    turn.stretches && held != null &&
-                        if (keep.held.signatureNow == signature) {
-                            keep.held.settle()
-                            false
-                        } else if (!sameBody(keep.held.signatureNow, signature)) {
-                            turn.drop()
-                            false
-                        } else if (!turn.stood(clock.nowMs)) {
-                            true
-                        } else if (keep.hasRecent(signature) || !offFrame) {
-                            false
-                        } else if (waits) {
-                            val made = keep.held.takeNext(signature, scope) { build().also { warm(it) } }
-                            if (made != null) keep.of(signature) { made }
-                            made == null
-                        } else {
-                            val at = clock.restTimeMs()
-                            keep.held.buildOffFrame(
-                                signature,
-                                scope,
-                                on = aheadOn,
-                                taken = { built, (first, its) -> keep.ahead.preset(built.first, its, first) },
-                                renew = { built, (first, its) -> inTime(built, first, its) },
-                            ) {
-                                val built = build()
-                                val (bg, bcache, bdead) = built
-                                built to (buildAheadInSteps(bg, bcache, bdead, at, null, grow = true) to at)
-                            }
-                            true
-                        }
+                    stretchedNow(slot, signature)
+                if (stretched && !waits && offFrame && turn.stood(clock.nowMs)) {
+                    val at = clock.restTimeMs()
+                    keep.held.buildOffFrame(
+                        signature,
+                        scope,
+                        on = aheadOn,
+                        taken = { built, (first, its) -> keep.ahead.preset(built.first, its, first) },
+                        renew = { built, (first, its) -> inTime(built, first, its) },
+                    ) {
+                        val built = build()
+                        val (bg, bcache, bdead) = built
+                        built to (buildAheadInSteps(bg, bcache, bdead, at, null, grow = true) to at)
+                    }
+                }
                 val later =
                     !stretched && !waits && offFrame && held != null && keep.held.signatureNow != signature &&
                         !keep.hasRecent(signature)
@@ -1298,10 +1316,8 @@ internal fun MutantSurface(
                 }
                 if (later && turn.waits && turn.runs(clock)) return@drawWithCache drawTurn(slot, null)
                 val (g, cache, dead) = if (later || stretched) checkNotNull(held) else keep.of(signature, build)
-                if (turn.stretches) {
-                    if (g !== drawnPlain[0]) turn.goOn(clock.nowMs)
-                    if (!stretched) turn.fits()
-                }
+                turn.drawnFrom(g, clock.nowMs)
+                if (!stretched) turn.fits()
                 member?.bud?.ready(clock.nowMs)
                 startTurn()
                 // Compared through a plain reference: reading the state here would make this cache depend on its own write.
@@ -1643,12 +1659,16 @@ internal fun MutantSurface(
                 // B-236: the words of a body on its way come with it whole. They are drawn, into nothing, so that what is
                 // among them is built by then.
                 // B-225: those of a body that grows come out from under its edge.
+                // B-263: those of a body carried with its neighbour go with it.
                 Modifier.drawWithContent {
                     val to = if (turn.hidesWords(clock)) Rect.Zero else turn.shortOf(clock, size, density)
-                    if (to != null) {
-                        clipRect(to.left, to.top, to.right, to.bottom) { this@drawWithContent.drawContent() }
-                    } else {
-                        drawContent()
+                    val by = (turn.carriedBy(clock) ?: Offset.Zero) * density
+                    translate(by.x, by.y) {
+                        if (to != null) {
+                            clipRect(to.left, to.top, to.right, to.bottom) { this@drawWithContent.drawContent() }
+                        } else {
+                            this@drawWithContent.drawContent()
+                        }
                     }
                 },
             ),

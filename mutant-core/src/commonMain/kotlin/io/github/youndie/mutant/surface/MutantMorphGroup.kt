@@ -16,6 +16,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -75,7 +76,7 @@ public fun MutantMorphGroup(
     val group = remember(k) { if (k > 0) MorphGroup(k) else null }
     Box(
         modifier
-            .onGloballyPositioned { group?.coords = it }
+            .onGloballyPositioned { group?.placed(it) }
             // B-237: bodies on their way out of each other are told of each frame before it is drawn.
             .layout { measurable, c ->
                 val p = measurable.measure(c)
@@ -116,6 +117,26 @@ internal class MorphGroup(
     private val pace = { elapsed: Double, duration: Double -> stepped(elapsed, duration, steps) }
 
     var coords: LayoutCoordinates? = null
+
+    // B-263: where the group stood in the window, and how far it went in the frame of [rootAt].
+    private var root: Offset? = null
+    private var rootAt = Double.NaN
+    private var rootWent = Offset.Zero
+
+    fun placed(at: LayoutCoordinates) {
+        coords = at
+        members.firstOrNull()?.let { movedIn(it.clock.nowMs) }
+    }
+
+    /** How far the group itself went in the window in the frame of [now], px. */
+    fun movedIn(now: Double): Offset {
+        val here = coords?.takeIf { it.isAttached }?.positionInRoot() ?: return Offset.Zero
+        val went = here - (root ?: here)
+        rootWent = if (rootAt == now) rootWent + went else went
+        rootAt = now
+        root = here
+        return rootWent
+    }
 
     /** Where [at] stands in the group, px; null before the group is laid out. */
     fun placeOf(at: LayoutCoordinates): Offset? {
@@ -171,6 +192,7 @@ internal class MorphGroup(
     }
 
     fun remove(member: MorphMember) {
+        member.turn?.release(member.clock.nowMs)
         members -= member
         travellers -= member
         for (o in member.near.keys.toList()) part(member, o)
@@ -246,6 +268,58 @@ internal class MorphGroup(
         b.near.remove(a)
         a.stirred++
         b.stirred++
+    }
+
+    /**
+     * After a layout, for each body it placed anew ([at]). Where one began to go to another size or shape, those joined to it, each
+     * to the next, go with it (B-263): what the layout moved any of them by, but for what moved them all, runs out as that one's way
+     * does, so that the gaps between their pictures are the layout's. All of them are placed here with the first the layout tells
+     * of, before a neck is looked at: by the slots alone it would tear.
+     */
+    fun placed(
+        member: MorphMember,
+        at: LayoutCoordinates,
+    ) {
+        member.coords = at
+        val now = member.clock.nowMs
+        val changed = member.turn?.placed(at, now, member.density) == true
+        val all = if (changed) joinedTo(member, now) else emptyList()
+        if (all.none { it.turn?.leaptAt(now) == true }) return moved(member)
+        val over = all.map { checkNotNull(it.turn).overAt(now) }
+        val with =
+            Offset(
+                0f.coerceIn(over.minOf { it.x }, over.maxOf { it.x }),
+                0f.coerceIn(over.minOf { it.y }, over.maxOf { it.y }),
+            )
+        val waits = all.firstNotNullOfOrNull { m -> m.turn?.takeIf { it.waits } }
+        for (m in all) {
+            checkNotNull(m.turn).carry(with, now, waits)
+            if (m.turns()) turns(m)
+            // Where the last two of a row go alike, neither's place beside the other changes.
+            m.stirred++
+        }
+        for (m in all) moved(m)
+    }
+
+    /** [member] and those joined to it, each to the next, all where the layout has them now. */
+    private fun joinedTo(
+        member: MorphMember,
+        now: Double,
+    ): List<MorphMember> {
+        val all = linkedSetOf(member)
+        do {
+            val had = all.size
+            // Placed, a body that comes takes over the necks of the one before it.
+            for (m in all.toList()) {
+                for ((o, neck) in m.necks.toList()) {
+                    if (o in all || !neck.life.joined || neck.away || o.travels()) continue
+                    val at = o.coords?.takeIf { it.isAttached } ?: continue
+                    o.turn?.placed(at, now, o.density)
+                    if (o.goes()) all += o
+                }
+            }
+        } while (all.size > had)
+        return all.filter { it.goes() }
     }
 
     /**
@@ -584,6 +658,9 @@ internal class MorphMember(
 
     fun turns(): Boolean = turn?.turns(clock.nowMs) == true
 
+    /** Whether it can go with a body it is joined to (B-263), or comes for another itself. */
+    fun goes(): Boolean = turn?.let { it.goes() || it.waits } == true
+
     fun inkNow(): Double = turn?.between(clock.nowMs, ink) { it.look.baseOutline.toDouble() } ?: ink
 
     fun castsNow(): Boolean = casts || turn?.casts(clock.nowMs) == true
@@ -618,6 +695,9 @@ internal class MorphMember(
 
     /** The instance and the frame it is drawn from now: on its way, the picture's, in a slot of its own. */
     var shown: () -> Pair<Instance, BodyFrame>? = { null }
+
+    /** Begins its way from another body, if what it comes to is there: asked by one that waits for it (B-263). */
+    var begin: () -> Unit = {}
 
     /** Its resting frame at the next tick, being built; null where it will not rest. */
     var next: (Double) -> Deferred<BodyFrame>? = { null }
