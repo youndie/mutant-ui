@@ -541,7 +541,6 @@ internal class MorphTurn(
         from = null
         across.drop()
         down.drop()
-        pushes.clear()
         stretches = false
     }
 

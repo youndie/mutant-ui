@@ -239,11 +239,9 @@ internal class MorphGroup(
     /** One that came has said what it comes out of, or that it does not: once all have, those they moved are placed. */
     fun told(now: Double) {
         if (members.any { it.asks() }) return
-        val comers = members.filter { it.bud?.comes(now) == true }
-        for (m in late + comers.mapNotNull { it.bud?.source }) relaid(m, now)
+        val all = late.toList()
         late.clear()
-        // Before those stood where they do, a neck of the new one would be to where they are laid out.
-        for (m in comers) sets(m, new = true)
+        for (m in all) relaid(m, now)
     }
 
     /** Those joined to [member], each to the next, but it. */

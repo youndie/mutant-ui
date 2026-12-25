@@ -225,6 +225,30 @@ class PushedByBudTest {
         }
     }
 
+    /** It was of the row as the middle one came; what is no longer joined to it does not go with it. */
+    @Test
+    fun `one taken away from the row since stands as the middle one goes`() {
+        var away by mutableStateOf(0)
+        stage {
+            MutantMorphGroup(Modifier.absoluteOffset(8.dp, 60.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Lime("first", width = 60)
+                    MutantAppear(on) { Lime("middle", width = 40) }
+                    Box(Modifier.offset { IntOffset(away, 0) }) { Last() }
+                }
+            }
+        }.use { s ->
+            s.frames(30)
+            on = true
+            s.frames(40)
+            away = 70
+            val was = s.frames(30).words()
+            on = false
+            val film = List(40) { s.frame().words() }
+            assertEquals(setOf(was, was - 44), film.toSet())
+        }
+    }
+
     @Test
     fun `without a MutantAppear they are moved at once`() {
         stage { Of(if (on) listOf(80, MIDDLE) else listOf(80), there = { true }, appears = { false }) }.use { s ->
