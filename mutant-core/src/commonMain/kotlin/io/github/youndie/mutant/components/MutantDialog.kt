@@ -482,7 +482,10 @@ private fun DialogScene(
         }
         if (hand != null) {
             Box(
-                Modifier.fillMaxSize().onGloballyPositioned { hand.scene = it }.drawBehind { with(hand) { drawHome() } },
+                Modifier
+                    .fillMaxSize()
+                    .onGloballyPositioned { hand.scene = it }
+                    .drawBehind { with(hand) { drawHome() } },
             )
         }
         Box(
