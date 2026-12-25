@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
 class InkedHoleTest {
     // Compose has its graphics only once a scene was made.
     init {
-        ImageComposeScene(1, 1).close()
+        onUiThread { ImageComposeScene(1, 1).close() }
     }
 
     @Test

@@ -86,6 +86,8 @@ a body in a `MutantMorphGroup`, at rest and on its way (B-231). It is a departur
 - **What a tick costs**, medians of 300 frames on the JVM: the outline of a card of 328 × 80 dp takes 6.3 µs, 7.4 by the engine's rule, of a frame of some 410. In the browser
   a body at rest is drawn as before, and one that runs its size has nothing to shut.
 - A number the design does not state: 3 dp, the widest ink line of the tokens, under which a hole is all ink (`INK_LINE`).
+- **A group now shows**: a body in a `MutantMorphGroup` with no neighbour in reach has its small holes shut, and the same body outside one has not. `MorphGroupTest` compared
+  the two to the pixel in two of its tests; there the lone body now stands in a group of its own.
 - **Left**: the shader inks a web a pixel thick where a line leaves it whole, so for a few frames the two can differ by one spot.
 
 Sixteen faults put in by hand: ten were caught at once, three led to simpler code, two to tests that catch them, and one changes nothing that shows, as it only takes lines
