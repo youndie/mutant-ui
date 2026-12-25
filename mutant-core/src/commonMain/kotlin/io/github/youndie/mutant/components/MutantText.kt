@@ -304,7 +304,7 @@ internal object SharedMeasurers {
     }
 
     /** One label's use of the measurer for [key], from its making to its label's leaving, or to its never having come. */
-    class Use(
+    internal class Use(
         private val key: MeasurerKey,
     ) : RememberObserver {
         val measurer: TextMeasurer = take(key)
