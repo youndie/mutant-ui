@@ -12,10 +12,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
@@ -46,7 +50,7 @@ class PullToRefreshMotionTest {
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
                 MutantTheme(reduceMotion = reduceMotion) {
-                    Box(Modifier.size(320.dp, 400.dp)) {
+                    Box(Modifier.size(320.dp, 400.dp).testTag("s")) {
                         // A caller refreshing as soon as it is asked, as a screen's state does.
                         MutantPullToRefresh(refreshing, { refreshing = true }) {
                             Column(Modifier.verticalScroll(rememberScrollState()).testTag("list")) {
@@ -271,14 +275,11 @@ class PullToRefreshMotionTest {
         for (again in listOf(true, false)) {
             for (turn in 1..(DONE_MS + GLIDE_MS).toInt() - 10 step 7) {
                 val seen = hangs(turn, again)
-                // Under a hundredth of the pill there is nothing to turn: the tongue is a new one, from where it hangs, and
-                // its word comes as it is whole (B-265).
-                val fresh = seen[turn - 1].let { it.pill * it.whole } < .01f
                 seen.zipWithNext().forEachIndexed { ms, (a, b) ->
                     val steps =
                         listOf(
                             b.pill * b.scale - a.pill * a.scale,
-                            if (fresh) 0f else (b.tongueWord - a.tongueWord) / 2,
+                            (b.tongueWord - a.tongueWord) / 2,
                             // The word's own 40 % of the way up is steeper still.
                             if (a.whole < 1f && b.whole < 1f && a.pill == 1f &&
                                 b.pill == 1f
@@ -287,7 +288,8 @@ class PullToRefreshMotionTest {
                             } else {
                                 (b.pillWord - a.pillWord) / 2
                             },
-                            if (fresh) {
+                            // Under a hundredth of its size nothing shows, and so hangs nowhere.
+                            if (minOf(a.scale, b.scale) < .01f) {
                                 0f
                             } else {
                                 (b.top(2, DONE_GAP.toInt(), 1f) - a.top(2, DONE_GAP.toInt(), 1f)) / TALL /
@@ -304,6 +306,94 @@ class PullToRefreshMotionTest {
                 )
                 assertEquals(0f, seen.last().pill, "again $again at $turn: a tongue in the end")
                 assertEquals(if (again) 1f else 0f, seen.last().word, "again $again at $turn: its word")
+            }
+        }
+    }
+
+    /** How much of the tongue's word shows, [hz] frames a second, from refreshing begun with the content at [gap] on. */
+    private fun wordFrom(
+        gap: Float,
+        hz: Int,
+    ): List<Float> {
+        val glide = PullGlide(0f)
+        glide.follow(false, 0.0, 0f, still = false)
+        glide.hold(gap)
+        val step = 1000.0 / hz
+        return List((GLIDE_MS / step).toInt() + 3) { i ->
+            val now = 1_000.0 + i * step
+            glide.follow(true, now, glide.at(now, still = false), still = false)
+            glide.toward(REFRESH_AT, now, still = false)
+            glide.hung(now, glide.at(now, still = false), still = false).tongueWord
+        }
+    }
+
+    @Test
+    fun `refreshing begun, the tongue's word comes in no faster than its ease`() {
+        // By code, with the list at its top or on its way back to it, and by a finger let go past the line.
+        for (gap in listOf(0f, 10f, 20f, 40f, 60f, REFRESH_AT, 90f, MAX_PULL)) {
+            for (hz in listOf(60, 120)) {
+                val seen = wordFrom(gap, hz)
+                assertEquals(0f, seen.first(), "from $gap at $hz Hz")
+                assertEquals(1f, seen.last(), "from $gap at $hz Hz")
+                val steps = seen.zipWithNext { a, b -> b - a }
+                val bound = steepest(1f, 1000.0 / hz) + 1e-3
+                assertTrue(steps.all { it in 0.0..bound }, "from $gap at $hz Hz, over $bound: $steps")
+            }
+        }
+    }
+
+    @Test
+    fun `a word that is not all there goes from as much of it as there was`() {
+        val glide = PullGlide(MAX_PULL)
+        glide.follow(false, 0.0, MAX_PULL, still = false)
+        glide.follow(true, 1_000.0, MAX_PULL, still = false)
+        val was = glide.hung(1_050.0, MAX_PULL, still = false).tongueWord
+        assertTrue(was > .2f && was < .8f, "on its way: $was")
+        glide.follow(false, 1_050.0, MAX_PULL, still = false)
+        assertEquals(was, glide.hung(1_050.0, MAX_PULL, still = false).tongueWord)
+    }
+
+    @Test
+    fun `begun under the pause, the word is there at once and does not come in after it`() {
+        val glide = PullGlide(0f)
+        glide.follow(false, 0.0, 0f, still = true)
+        glide.follow(true, 1_000.0, 0f, still = true)
+        assertEquals(1f, glide.hung(1_000.0, REFRESH_AT, still = true).tongueWord)
+        assertEquals(1f, glide.hung(1_016.0, REFRESH_AT, still = false).tongueWord)
+    }
+
+    /** How dark the darkest of the tongue's middle is beside its lightest, 0 with no word on it. */
+    private fun ComposeUiTest.wordShows(): Double {
+        val m = onNodeWithTag("s").captureToImage().toPixelMap()
+        val seen = (120 until 200).flatMap { x -> (12 until 22).map { y -> m[x, y].luminance() } }
+        return 1.0 - seen.min() / seen.max()
+    }
+
+    @Test
+    fun `on the screen the word comes in over the frames and stays`() {
+        for (byHand in listOf(true, false)) {
+            runComposeUiTest {
+                val refreshing = screen()
+                if (byHand) {
+                    pull(MAX_PULL * 2 + 40f)
+                    mainClock.advanceTimeBy(500)
+                    assertTrue(wordShows() < .4, "no word under the finger: ${wordShows()}")
+                    onNodeWithTag("list").performTouchInput { up() }
+                } else {
+                    refreshing(true)
+                }
+                val seen =
+                    List(2 * FRAMES) {
+                        mainClock.advanceTimeByFrame()
+                        val nodes =
+                            onAllNodes(hasText("ОБНОВЛЯЕМ"), useUnmergedTree = true).fetchSemanticsNodes().size
+                        assertTrue(nodes <= 1, "by hand $byHand, frame $it: the word is drawn $nodes times")
+                        // The tongue is there to be read once it is all but the long one.
+                        if (byHand || gap() > REFRESH_AT - 2) wordShows() else Double.NaN
+                    }.filterNot { it.isNaN() }
+                val steps = seen.zipWithNext { a, b -> b - a }
+                assertTrue(steps.all { abs(it) <= steepest(1f, FRAME_MS) + .05 }, "by hand $byHand: $seen")
+                assertTrue(seen.takeLast(FRAMES).all { it > .9 }, "by hand $byHand, there to stay: $seen")
             }
         }
     }
