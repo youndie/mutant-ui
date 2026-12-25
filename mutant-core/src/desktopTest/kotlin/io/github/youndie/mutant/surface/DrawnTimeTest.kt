@@ -59,7 +59,7 @@ class DrawnTimeTest {
 
         /** [ms] of clock in whole frames, real time between them for the builds ahead. */
         fun run(ms: Int) =
-            repeat(ms / 16) {
+            repeat(ms / FRAME_MS) {
                 Thread.sleep(4)
                 test.mainClock.advanceTimeByFrame()
             }
@@ -180,20 +180,30 @@ class DrawnTimeTest {
     fun `a body that has just cooled is built anew and never steps back`() {
         // Cooled, it goes on with its last hot frame, which may be of a later time than the resting tick: so does the
         // instance its wider words bring (B-251). They come at every frame about the end of the heat.
+        // A scene of its own for every four (B-270): sixteen in one ran past the minute a test body has, on a slow machine. Each
+        // stands first for as long as those before it took, but for whole turns of the frames and both ticks together.
+        fun cooling(n: Int) = MutantMotion.BOIL_OVER_OUT_MS.toInt() - 48 + 16 * (n % 8)
+
+        fun after(n: Int) = 400 + 16 * n
         for (browser in listOf(true, false)) {
-            val all =
-                drawn(browser) {
-                    repeat(16) { n ->
-                        val p = PressInteraction.Press(Offset(80f, 30f))
-                        emit(p)
-                        run(32)
-                        emit(PressInteraction.Release(p))
-                        run(MutantMotion.BOIL_OVER_OUT_MS.toInt() - 48 + 16 * (n % 8))
-                        wide = !wide
-                        run(400 + 16 * n)
+            for (from in 0 until 16 step 4) {
+                val all =
+                    drawn(browser) {
+                        val before =
+                            (0 until from).sumOf { HELD_MS / FRAME_MS + cooling(it) / FRAME_MS + after(it) / FRAME_MS }
+                        run(before * FRAME_MS % TURN_MS)
+                        for (n in from until from + 4) {
+                            val p = PressInteraction.Press(Offset(80f, 30f))
+                            emit(p)
+                            run(HELD_MS)
+                            emit(PressInteraction.Release(p))
+                            run(cooling(n))
+                            wide = !wide
+                            run(after(n))
+                        }
                     }
-                }
-            assertOnlyForward(all, "wider words as it cools, browser $browser")
+                assertOnlyForward(all, "wider words as it cools, from the press $from, browser $browser")
+            }
         }
     }
 
@@ -246,5 +256,15 @@ class DrawnTimeTest {
                 }
             assertOnlyForward(all, "off the window, browser $browser")
         }
+    }
+
+    private companion object {
+        const val FRAME_MS = 16
+
+        /** How long a press is held. */
+        const val HELD_MS = 32
+
+        /** The shortest in which frames of 16 ms, rest ticks of 125 and hot ones of 83.3 all come round. */
+        const val TURN_MS = 2_000
     }
 }

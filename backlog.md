@@ -86,7 +86,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
 | [B-238](docs/backlog/B-238-components-that-morph.md) `[ ]` | The kit's own components take the morph | P2 | L | B-235, B-236, B-237 |
 
-## Closed (258)
+## Closed (259)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -357,6 +357,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-265](docs/backlog/B-265-the-tongues-word-comes-in.md) `[x]` - The tongue's word comes in over frames when refreshing starts
 - [B-266](docs/backlog/B-266-the-browser-keeps-no-earlier-instance.md) `[x]` - In the browser a body takes back an instance it had before
 - [B-267](docs/backlog/B-267-the-shader-draws-holes-the-engine-leaves-out.md) `[x]` - A running body shows its small holes on every platform
+- [B-270](docs/backlog/B-270-a-test-past-its-minute.md) `[x]` - A test runs past its minute on the runner and holds up publishing
 
 **Bodies in a group join, part, bud and become one another on every host within the same bar**
 
