@@ -1,7 +1,7 @@
 ---
 id: B-263
 title: "A neighbour the layout moves goes to its place in one frame"
-status: open
+status: wip
 priority: P2
 size: M
 stage: stage-8-morph

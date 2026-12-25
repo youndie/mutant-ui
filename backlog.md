@@ -85,7 +85,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
 | [B-238](docs/backlog/B-238-components-that-morph.md) `[ ]` | The kit's own components take the morph | P2 | L | B-235, B-236, B-237 |
-| [B-263](docs/backlog/B-263-a-neighbour-the-layout-moves.md) `[ ]` | A neighbour the layout moves goes to its place in one frame | P2 | M | B-256 |
+| [B-263](docs/backlog/B-263-a-neighbour-the-layout-moves.md) `[~]` | A neighbour the layout moves goes to its place in one frame | P2 | M | B-256 |
 | [B-264](docs/backlog/B-264-a-scene-closed-in-the-gate-threw.md) `[ ]` | Closing a filmed scene threw once from inside Compose | P2 | S | - |
 | [B-265](docs/backlog/B-265-the-tongues-word-comes-in.md) `[ ]` | The tongue's word comes in over frames when refreshing starts | P2 | S | B-248 |
 | [B-266](docs/backlog/B-266-the-browser-keeps-no-earlier-instance.md) `[ ]` | In the browser a body takes back an instance it had before | P2 | S | B-251 |
