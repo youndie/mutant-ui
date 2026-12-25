@@ -29,6 +29,7 @@ import io.github.youndie.mutant.tokens.MutantMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sign
@@ -167,6 +168,9 @@ internal class MorphMoment(
  * One axis of how the picture's box differs from the slot's: where its near side is from the slot's and how much longer it
  * is, dp. A length that changes by itself leaves such a leap, which runs out over 330 ms. One that goes on the same way from
  * frame to frame is a length on the move and adds nothing: the picture goes with it.
+ *
+ * Beside that it may be carried (B-263): the whole of it, words and all, stands off its slot by what a body it is joined to left it
+ * when that one changed, and that runs out by the same curve.
  */
 internal class LeapAxis {
     private var near = 0.0
@@ -175,10 +179,23 @@ internal class LeapAxis {
     private var changedAt = Double.NEGATIVE_INFINITY
     private var sign = 0
 
-    /** The share of the leap left. */
+    private var carried = 0.0
+    private var carriedAt = Double.NEGATIVE_INFINITY
+
+    // What the frame of [seen] did so far: [over] is how far the slot went that no leap makes up for, [leapt] whether one began, and
+    // the rest the carry as it was before it.
+    private var seen = Double.NaN
+    private var over = 0.0
+    private var leapt = false
+    private var was = 0.0
+    private var wasNow = 0.0
+    private var wasAt = Double.NEGATIVE_INFINITY
+
+    /** The share left at [now] of what began at [at]. */
     private fun left(
         now: Double,
         steps: Boolean,
+        at: Double = this.at,
     ): Double {
         val p = if (at.isNaN()) 0.0 else stepped(now - at, MutantMotion.SLIDE_MS, steps)
         return (1 - p) * (1 - p)
@@ -187,7 +204,56 @@ internal class LeapAxis {
     fun runs(
         now: Double,
         steps: Boolean,
-    ) = (near != 0.0 || more != 0.0) && left(now, steps) > 0
+    ) = ((near != 0.0 || more != 0.0) && left(now, steps) > 0) || carriedNow(now, steps) != 0.0
+
+    fun carriedNow(
+        now: Double,
+        steps: Boolean,
+    ) = if (carried == 0.0) 0.0 else carried * left(now, steps, carriedAt)
+
+    private fun see(
+        now: Double,
+        steps: Boolean,
+    ) {
+        if (seen == now) return
+        seen = now
+        over = 0.0
+        leapt = false
+        was = carried
+        wasAt = carriedAt
+        wasNow = carriedNow(now, steps)
+    }
+
+    /** How far the slot went in the frame of [now] that no leap makes up for. */
+    fun overAt(now: Double): Double = if (seen == now) over else 0.0
+
+    fun leaptAt(now: Double): Boolean = seen == now && leapt
+
+    /**
+     * It stands together with bodies that all went [with] in the frame of [now], which is let be; how much further its slot went it is
+     * carried back, from now on, or, with [waits], from when it is told to [begin]. Asked again in a frame, the last counts.
+     */
+    fun carry(
+        with: Double,
+        now: Double,
+        steps: Boolean,
+        waits: Boolean,
+    ) {
+        see(now, steps)
+        val by = over - with
+        if (abs(by) < SAME) {
+            carried = was
+            carriedAt = wasAt
+        } else {
+            carried = wasNow - by
+            carriedAt = if (waits) Double.NaN else now
+        }
+    }
+
+    /** A carry that waits begins. */
+    fun begin(now: Double) {
+        if (carriedAt.isNaN()) carriedAt = now
+    }
 
     fun nearNow(
         now: Double,
@@ -199,11 +265,17 @@ internal class LeapAxis {
         steps: Boolean,
     ) = more * left(now, steps)
 
-    /** The whole of it, standing until [start]. */
+    /** The whole of it, standing until [start]; what is about it went [moved] in the frame of [now]. */
     fun stand(
         near: Double,
         more: Double,
+        moved: Double,
+        now: Double,
+        steps: Boolean,
     ) {
+        see(now, steps)
+        over = moved
+        leapt = true
         this.near = near
         this.more = more
         at = Double.NaN
@@ -211,11 +283,15 @@ internal class LeapAxis {
 
     fun start(now: Double) {
         at = now
+        begin(now)
     }
 
     fun drop() {
         near = 0.0
         more = 0.0
+        carried = 0.0
+        was = 0.0
+        wasNow = 0.0
     }
 
     /** The slot is [by] dp longer than it was, and its near side [moved] dp on from where that was. */
@@ -225,19 +301,30 @@ internal class LeapAxis {
         now: Double,
         steps: Boolean,
     ) {
-        if (by == 0.0) return
-        val on = now - changedAt <= NEXT_MS && sign == by.sign.toInt()
-        changedAt = now
-        sign = by.sign.toInt()
-        if (on) return
+        see(now, steps)
+        val on = by == 0.0 || (now - changedAt <= NEXT_MS && sign == by.sign.toInt())
+        if (by != 0.0) {
+            changedAt = now
+            sign = by.sign.toInt()
+        }
+        if (on) {
+            over += moved - moved.coerceIn(min(0.0, -by), max(0.0, -by))
+            return
+        }
         val m = moreNow(now, steps) - by
+        val had = nearNow(now, steps)
         // One of the two boxes lies in the other: what else moved the body moves its picture with it.
-        near = (nearNow(now, steps) - moved).coerceIn(min(0.0, -m), max(0.0, -m))
+        near = (had - moved).coerceIn(min(0.0, -m), max(0.0, -m))
+        over += moved - (had - near)
         more = m
         at = now
+        leapt = true
     }
 
     private companion object {
+        /** Two ways that are the same, dp. */
+        const val SAME = .01
+
         /** The longest from one frame to the next, ms: a clock's longest step. */
         const val NEXT_MS = MutantClock.MAX_STEP_MS
     }
@@ -260,6 +347,9 @@ internal class MorphTurn(
 
     /** What the last draw showed, with the slot's corner in its surface, dp; null for a body with no slime. */
     private var shown: ((now: Double) -> MorphFrom)? = null
+
+    /** The instance it is drawn from. */
+    private var on: Instance? = null
     private var coords: LayoutCoordinates? = null
     private var place: Offset? = null
     private var root = Offset.Zero
@@ -338,8 +428,57 @@ internal class MorphTurn(
         }
     }
 
+    // B-263: those carried with this body while it waits to begin.
+    private val followers = LinkedHashSet<MorphTurn>()
+    private var leader: MorphTurn? = null
+    private val carries = mutableIntStateOf(0)
+
+    /** Those that wait for this body begin without it. */
+    fun release(now: Double) {
+        for (f in followers) f.begin(now)
+        followers.clear()
+    }
+
+    private fun begin(now: Double) {
+        across.begin(now)
+        down.begin(now)
+    }
+
+    /** Whether it can go with a body it is joined to: it was there before, and its size and place are run at all. */
+    fun goes(): Boolean = shown != null && !stands && follows()
+
+    /** Whether the body began to go to another place or size in the frame of [now]. */
+    fun leaptAt(now: Double): Boolean = across.leaptAt(now) || down.leaptAt(now)
+
+    /** How far its slot went in that frame that its own way does not make up for, dp. */
+    fun overAt(now: Double): Offset = Offset(across.overAt(now).toFloat(), down.overAt(now).toFloat())
+
+    /** It stands with bodies that went [with] in the frame of [now], and is carried back what it went further ([LeapAxis.carry]). */
+    fun carry(
+        with: Offset,
+        now: Double,
+        waitsFor: MorphTurn?,
+    ) {
+        across.carry(with.x.toDouble(), now, steps, waitsFor != null)
+        down.carry(with.y.toDouble(), now, steps, waitsFor != null)
+        leader = waitsFor?.takeIf { it !== this }
+        leader?.followers?.add(this)
+        carries.intValue++
+    }
+
+    /** How far off its slot all of the body is, its words too, dp; null where it is not (B-263). */
+    fun carriedBy(clock: MutantClock): Offset? {
+        carries.intValue
+        if (stands) return null
+        if (!runs(clock)) return null
+        val now = clock.nowMs
+        val by = Offset(across.carriedNow(now, steps).toFloat(), down.carriedNow(now, steps).toFloat())
+        return by.takeIf { it != Offset.Zero }
+    }
+
     /** It is where it is laid out, with an instance of its own. */
     fun drop() {
+        member?.let { release(it.clock.nowMs) }
         from = null
         across.drop()
         down.drop()
@@ -365,8 +504,8 @@ internal class MorphTurn(
         h: Double,
     ): DoubleArray =
         doubleArrayOf(
-            across.nearNow(now, steps),
-            down.nearNow(now, steps),
+            across.carriedNow(now, steps) + across.nearNow(now, steps),
+            down.carriedNow(now, steps) + down.nearNow(now, steps),
             max(LEAST, w + across.moreNow(now, steps)),
             max(LEAST, h + down.moreNow(now, steps)),
         )
@@ -393,6 +532,12 @@ internal class MorphTurn(
     /** Whether the body is on its way; its reader then hears of the next frame. */
     fun runs(clock: MutantClock): Boolean {
         val now = clock.nowMs
+        // B-263: the one it goes with may be drawn after it in this frame, and begins in it all the same.
+        leader
+            ?.takeIf { it.waits }
+            ?.member
+            ?.begin
+            ?.invoke()
         val runs = buds() || turns(now)
         // B-257: under the pause what is built meanwhile is what it comes to rest as, for good.
         layered = runs && !stands
@@ -453,12 +598,15 @@ internal class MorphTurn(
     /** Whether it is still to be told what it comes to: the browser builds that between frames. */
     val waits: Boolean get() = from != null && since.isNaN()
 
-    /** After a layout, before the group hears of it: a body that comes takes what left, one of another size what it showed. */
+    /**
+     * After a layout, before the group hears of it: a body that comes takes what left, one of another size what it showed. Whether
+     * it has another size or another place in its group than it had.
+     */
     fun placed(
         at: LayoutCoordinates,
         now: Double,
         density: Float,
-    ) {
+    ): Boolean {
         coords = at
         val here = member?.group?.placeOf(at)
         val had = size
@@ -468,20 +616,44 @@ internal class MorphTurn(
             foreign = from != null
             from?.let { member.group.inherit(member, it) }
         }
+        val stood = had == at.size && place == here
         place = here
         val f = from
         if (f != null && since.isNaN() && here != null) {
-            across.stand(((f.place.x - here.x) / density).toDouble(), f.shape.w - at.size.width / density)
-            down.stand(((f.place.y - here.y) / density).toDouble(), f.shape.h - at.size.height / density)
+            val by = member.group.movedIn(now)
+            across.stand(
+                ((f.place.x - here.x) / density).toDouble(),
+                f.shape.w - at.size.width / density,
+                (by.x / density).toDouble(),
+                now,
+                steps,
+            )
+            down.stand(
+                ((f.place.y - here.y) / density).toDouble(),
+                f.shape.h - at.size.height / density,
+                (by.y / density).toDouble(),
+                now,
+                steps,
+            )
         }
-        if (had != null && had != at.size && !waits) resized(had, at, now, density)
+        val moved = at.positionInRoot() - root
+        if (had != null && !waits) {
+            if (had != at.size) {
+                resized(had, at, moved, now, density)
+            } else if (member != null) {
+                across.change(0.0, (moved.x / density).toDouble(), now, steps)
+                down.change(0.0, (moved.y / density).toDouble(), now, steps)
+            }
+        }
         if (member != null && turns(now)) member.group.turns(member)
         root = at.positionInRoot()
+        return !stood
     }
 
     private fun resized(
         had: IntSize,
         at: LayoutCoordinates,
+        moved: Offset,
         now: Double,
         density: Float,
     ) {
@@ -489,7 +661,6 @@ internal class MorphTurn(
         changedAt = now
         if (stands) return movedUnderPause()
         stretches = true
-        val moved = at.positionInRoot() - root
 
         fun of(
             axis: LeapAxis,
@@ -532,9 +703,17 @@ internal class MorphTurn(
         return unmoved <= 0
     }
 
-    /** The body has another instance than it showed, its own or one of a size it has left again: it goes on to that. */
-    fun goOn(now: Double) {
-        if (stands) return
+    /**
+     * It is drawn from [g] now. Where that is another than it showed, while its size is on the move, its own or one of a size it has
+     * left again, it goes on to that. Told by its own draw or by a neighbour's before it, whichever the frame has first (B-263).
+     */
+    fun drawnFrom(
+        g: Instance,
+        now: Double,
+    ) {
+        if (on === g) return
+        on = g
+        if (!stretches || stands) return
         from = shown?.invoke(now)
         // Words that were not to be seen yet come at the end of this run instead.
         if (!shapeRuns(now)) foreign = false
@@ -597,6 +776,7 @@ internal class MorphTurn(
         since = if (waited || f.ran == null) now else max(f.ran, now - MOST_BACK_MS)
         across.start(since)
         down.start(since)
+        release(since)
         if (f.pouring || f.fill != fill) moves.over(f.under, since)
         boil?.takeOver(f.boil, now)
     }
@@ -653,7 +833,11 @@ internal class MorphTurn(
         val of = listOf(now, g, frame, from, since, radius, slot.ox, slot.oy, box.toList(), slot.textZone.toList())
         lines?.takeIf { linesOf == of }?.let { return it }
         field.joinRadius = radius
-        return made(clock, g, frame, dead, slot, box, dripsOf).also {
+        // Carried, its words are off its slot as it is: it is drawn as one laid out there.
+        val by = across.carriedNow(now, steps) to down.carriedNow(now, steps)
+        box[0] -= by.first
+        box[1] -= by.second
+        return made(clock, g, frame, dead, slot.at(slot.ox + by.first, slot.oy + by.second), box, dripsOf).also {
             lines = it
             linesOf = of
         }
@@ -774,6 +958,12 @@ internal class MorphTurn(
         const val LEAST = 1.0
     }
 }
+
+/** This slot at another place. */
+private fun Slot.at(
+    x: Double,
+    y: Double,
+) = Slot(x, y, w, h, r, over, dripShare, wobble, round, calm, dead, marks, edge, textZone, cleanZone)
 
 /** This slot with other zones. */
 private fun Slot.with(

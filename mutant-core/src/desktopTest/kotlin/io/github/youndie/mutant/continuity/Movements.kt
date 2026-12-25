@@ -961,6 +961,22 @@ internal val movements: List<Movement> =
                 }
             }
         },
+        // B-263: the layout moves those after the one that changes.
+        Movement(
+            "the first of a joined row takes a longer word",
+            null,
+            listOf("MutantMorphGroup", "MutantMorphKey"),
+            500,
+            pace = 2 * WORD_WAY / SLIDE,
+        ) { on ->
+            MutantMorphGroup {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    MutantMorphKey("word") { MutantButton(if (on) "Стереть всё" else "Да", {}, key = "yes") }
+                    MutantIconButton(MutantIcons.Home, null, {}, key = "icon-home")
+                    MutantIconButton(MutantIcons.Search, null, {}, key = "icon-search")
+                }
+            }
+        },
         // B-248: a finger takes the pill in its second, and it is a tongue again.
         Movement(
             "pulled from the pill",

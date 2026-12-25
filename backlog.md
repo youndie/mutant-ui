@@ -85,15 +85,15 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
 | [B-238](docs/backlog/B-238-components-that-morph.md) `[ ]` | The kit's own components take the morph | P2 | L | B-235, B-236, B-237 |
-| [B-263](docs/backlog/B-263-a-neighbour-the-layout-moves.md) `[ ]` | A neighbour the layout moves goes to its place in one frame | P2 | M | B-256 |
 | [B-264](docs/backlog/B-264-a-scene-closed-in-the-gate-threw.md) `[ ]` | Closing a filmed scene threw once from inside Compose | P2 | S | - |
 | [B-265](docs/backlog/B-265-the-tongues-word-comes-in.md) `[ ]` | The tongue's word comes in over frames when refreshing starts | P2 | S | B-248 |
 | [B-266](docs/backlog/B-266-the-browser-keeps-no-earlier-instance.md) `[ ]` | In the browser a body takes back an instance it had before | P2 | S | B-251 |
 | [B-267](docs/backlog/B-267-the-shader-draws-holes-the-engine-leaves-out.md) `[ ]` | The shader leaves out the holes the engine leaves out | P2 | S | - |
+| [B-268](docs/backlog/B-268-a-neighbour-pushed-by-one-that-comes.md) `[ ]` | A neighbour pushed by one that comes or leaves goes to its place in one frame | P2 | M | B-263 |
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 | [B-262](docs/backlog/B-262-a-small-root-moved-in-its-window.md) `[ ]` | A window's only body, moved by its offset, draws nothing | P3 | S | B-255 |
 
-## Closed (249)
+## Closed (250)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -370,5 +370,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-237](docs/backlog/B-237-bodies-bud-and-return.md) `[x]` - A new body buds from its neighbour and returns into it
 - [B-239](docs/backlog/B-239-the-morph-in-the-sample.md) `[x]` - The morph in the sample, under a finger
 - [B-256](docs/backlog/B-256-a-body-keeps-its-necks-as-it-changes.md) `[x]` - A body keeps its necks as it becomes another
+- [B-263](docs/backlog/B-263-a-neighbour-the-layout-moves.md) `[x]` - A neighbour the layout moves goes to its place in one frame
 
 <!-- END INDEX -->

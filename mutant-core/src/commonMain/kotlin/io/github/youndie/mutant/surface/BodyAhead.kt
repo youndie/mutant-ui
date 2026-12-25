@@ -108,21 +108,28 @@ internal class HeldInstance {
     // B-225: the instance being built for the size a stretched body stands at.
     private var next: Deferred<Built>? = null
     private var nextFor: List<Any?>? = null
+    private var nextAt = Double.NaN
 
-    /** Starts [build] for [signature] on a background thread and returns null; what it made, waited for, the next time. */
+    /**
+     * Starts [build] for [signature] on a background thread and returns null; what it made, waited for, in a later frame than that of
+     * [now], in which the body and its neighbours may all ask (B-263).
+     */
     fun takeNext(
         signature: List<Any?>,
+        now: Double,
         scope: CoroutineScope,
         build: () -> Built,
     ): Built? {
         val n = next
         if (n != null && nextFor == signature) {
+            if (nextAt == now) return null
             next = null
             nextFor = null
             return n.awaitHere()
         }
         n?.cancel()
         nextFor = signature
+        nextAt = now
         next = scope.async(aheadDispatcher) { build() }
         return null
     }

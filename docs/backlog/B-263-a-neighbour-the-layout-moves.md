@@ -1,7 +1,7 @@
 ---
 id: B-263
 title: "A neighbour the layout moves goes to its place in one frame"
-status: open
+status: done
 priority: P2
 size: M
 stage: stage-8-morph
@@ -29,3 +29,25 @@ frames of the way at 60 Hz and one after; on the way back they stay one.
   - the row is in the continuity gate with no cut
 - Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/MorphTurn.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/MutantMorphGroup.kt`
+
+## Result (2026-12-25)
+
+When a body of a group begins a turn, all that are joined to it, each to the next, are taken together, before a neck is looked at. What the
+layout moved each of them by, but for what moved them all, is a carry: the whole body, words and all, stands off its slot by it, and it runs
+out by the turn's own curve. So a body two away goes along, in a row and in a column.
+
+- **Seen.** `NeighbourMovedTest` turns a row of three at four moments, by size and by key, from the left and from the right, by paths and as the browser
+  draws: 232 leaps and partings in its frames before, none now.
+- **What moves them all is not run after**: a scroll or a parent that moves in the same frame moves the pictures at once. Nor is a body moved with nobody
+  turning, nor one too far for a neck. Under reduce motion each is at its place at once.
+- **Found on the way**: a frame draws joined bodies in an order that changes from run to run, and a body that went over to the instance of its new size
+  showed its mosaic some 6 dp off if a neighbour was drawn before it. What a body is drawn from is now settled by whoever asks first in the frame, and
+  all of them see the same. Before, the row differed between runs of the same code; now eight runs are the same to the pixel.
+- **What a frame costs**, on the M1, three joined bodies on the way, medians of 880 frames: 4.30 and 4.32 ms, 3.94 before, by paths;
+  4.27 and 4.30, 4.01 before, in the browser's way. The two that stood are now drawn on their way too.
+- Numbers the design does not state: none new. The curve and its 330 ms are the turn's (B-236).
+- **Left out**: bodies pushed by one that comes out of a neighbour or goes back into it still leap, 74 px in one frame in a row of three. That is
+  [B-268](B-268-a-neighbour-pushed-by-one-that-comes.md).
+
+Tests: `NeighbourMovedTest`; the row is in the continuity gate, with no cut. Fifteen faults put in by hand: ten were caught at once, four went
+through and one did not compile; with the tests they asked for all fifteen are caught. No golden moved. Not looked at in a real browser or on a phone.
