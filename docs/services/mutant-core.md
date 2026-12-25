@@ -71,6 +71,7 @@ or any Material artefact; and its generator package does not depend on Compose.
 | `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/components/MutantDivider.kt` | `MutantDivider`, the tracking divider the top app bar and lists use ([B-25](../backlog/B-25-list-item-divider-badge.md)) |
 | `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/components/MutantBadge.kt` | `MutantBadge`, full and compact, the navigation bar's too ([B-25](../backlog/B-25-list-item-divider-badge.md)) |
 | `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/components/MutantSnackbar.kt` | `MutantSnackbar` and its ride in and out ([B-26](../backlog/B-26-snackbar.md)) |
+| `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/components/MutantSnackbarDock.kt` | `MutantSnackbarDock`: the screen's foot that a snackbar and a FAB share, the one lifting the other ([B-272](../backlog/B-272-snackbar-under-a-fab.md)) |
 | `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/components/MutantProgress.kt` | `MutantLinearProgress` (determinate and the running band), `MutantCircularProgress`, the reel ([B-27](../backlog/B-27-progress.md)) |
 | `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/components/MutantDialog.kt` | `MutantDialog`, `MutantDialogAction`, the held screen and the window's own clock ([B-28](../backlog/B-28-dialog.md)) |
 | `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/components/MutantEmptyState.kt` | `MutantEmptyState`, an illustration with its title, text and action ([B-29](../backlog/B-29-empty-state.md)) |
