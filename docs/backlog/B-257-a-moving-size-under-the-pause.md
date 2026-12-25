@@ -1,7 +1,7 @@
 ---
 id: B-257
 title: "Under reduce motion a moving size does not redraw the body anew"
-status: open
+status: wip
 priority: P2
 size: S
 stage: stage-7-smooth
