@@ -711,11 +711,6 @@ internal class MorphTurn(
         return slot.with(slot.textZone.put(), slot.cleanZone.put())
     }
 
-    private fun Slot.with(
-        text: DoubleArray,
-        clean: DoubleArray,
-    ) = Slot(ox, oy, w, h, r, over, dripShare, wobble, round, calm, dead, marks, edge, text, clean)
-
     /**
      * Notes what this draw shows: [g] at rest or, with a [moment], on its way. [fill] is its fill at rest,
      * [under] what of it shows now, [shapeOf] its shape where it is at rest.
@@ -778,6 +773,37 @@ internal class MorphTurn(
         /** The least side of a picture, dp, as of a slot a body is made for. */
         const val LEAST = 1.0
     }
+}
+
+/** This slot with other zones. */
+private fun Slot.with(
+    text: DoubleArray,
+    clean: DoubleArray,
+) = Slot(ox, oy, w, h, r, over, dripShare, wobble, round, calm, dead, marks, edge, text, clean)
+
+/** This slot [by] times as wide and as high, about the middle of its top, its words where they are (B-261). */
+internal fun Slot.stretched(by: Size): Slot {
+    val wide = w * by.width
+    val near = (w - wide) / 2
+
+    fun DoubleArray.put() = if (this[2] <= 0) this else doubleArrayOf(this[0] - near, this[1], this[2], this[3])
+    return Slot(
+        ox + near,
+        oy,
+        wide,
+        h * by.height,
+        r,
+        over,
+        dripShare,
+        wobble,
+        round,
+        calm,
+        dead,
+        marks,
+        edge,
+        textZone.put(),
+        cleanZone.put(),
+    )
 }
 
 /** The look [e] of the way from [a] to [b]: widths and lines go over, the fill is [b]'s, which pours. */
