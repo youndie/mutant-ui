@@ -21,7 +21,7 @@ reduce motion, the clean signal and the demo screens.
 
 | Group | Components |
 |---|---|
-| Actions | `MutantButton`, `MutantOutlinedButton`, `MutantTextButton`, `MutantIconButton`, `MutantFab`, `MutantExtendedFab`, `MutantSegmentedButton` |
+| Actions | `MutantButton`, `MutantOutlinedButton`, `MutantTextButton`, `MutantIconButton`, `MutantFab`, `MutantExtendedFab`, `MutantSpeedDial`, `MutantSegmentedButton` |
 | Selection and input | `MutantCheckbox`, `MutantRadioButton`, `MutantSwitch`, `MutantSlider`, `MutantChip`, `MutantTextField`, `MutantSearchBar`, `MutantDatePicker`, `MutantTimePicker` |
 | Containment | `MutantCard`, `MutantListItem`, `MutantDivider`, `MutantCarousel`, `MutantDataTable` |
 | Navigation | `MutantTopAppBar`, `MutantTabs`, `MutantNavigationBar`, `MutantNavigationDrawer`, `MutantMenu`, `MutantDropdown` |

@@ -245,6 +245,7 @@ class SampleStrings(
     val vText = t("text", "текст")
     val vFab = t("FAB", "FAB")
     val vExtended = t("extended", "расширенная")
+    val vDial = t("with actions", "с действиями")
     val vBlock = t("a block", "блок")
     val vRow = t("a row", "строка")
     val vTrailingText = t("trailing text", "текст в хвосте")

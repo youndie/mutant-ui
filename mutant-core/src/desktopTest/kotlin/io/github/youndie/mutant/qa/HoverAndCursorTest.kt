@@ -48,6 +48,7 @@ import io.github.youndie.mutant.components.MutantSearchSuggestions
 import io.github.youndie.mutant.components.MutantSegmentedButton
 import io.github.youndie.mutant.components.MutantSlider
 import io.github.youndie.mutant.components.MutantSnackbar
+import io.github.youndie.mutant.components.MutantSpeedDial
 import io.github.youndie.mutant.components.MutantSwitch
 import io.github.youndie.mutant.components.MutantTab
 import io.github.youndie.mutant.components.MutantTableColumn
@@ -75,6 +76,7 @@ class HoverAndCursorTest {
             "TextButton" to { e -> MutantTextButton("Пуск", {}, enabled = e) },
             "IconButton" to { e -> MutantIconButton(MutantIcons.Search, "Поиск", {}, enabled = e) },
             "Fab" to { _ -> MutantFab(MutantIcons.Add, "Добавить", {}) },
+            "SpeedDial" to { _ -> MutantSpeedDial(false, {}, MutantIcons.Add, "Добавить", emptyList(), {}) },
             "Chip" to { e -> MutantChip("Чип", false, {}, enabled = e) },
             "Checkbox" to { e -> MutantCheckbox(false, {}, label = "Галка", enabled = e) },
             "RadioButton" to { e -> MutantRadioButton(false, {}, label = "Радио", enabled = e) },
@@ -142,7 +144,16 @@ class HoverAndCursorTest {
         val disabledWithHand =
             controls
                 .filter { (n, c) ->
-                    n !in setOf("Fab", "Carousel", "Dropdown", "NavigationDrawer", "DatePicker", "TimePicker") &&
+                    n !in
+                        setOf(
+                            "Fab",
+                            "SpeedDial",
+                            "Carousel",
+                            "Dropdown",
+                            "NavigationDrawer",
+                            "DatePicker",
+                            "TimePicker",
+                        ) &&
                         hands(false, c) > 0
                 }.map { it.first }
         assertEquals(emptyList(), missing, "no hand")

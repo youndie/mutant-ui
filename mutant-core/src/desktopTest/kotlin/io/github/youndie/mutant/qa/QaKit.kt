@@ -68,6 +68,8 @@ import io.github.youndie.mutant.components.MutantSearchSuggestions
 import io.github.youndie.mutant.components.MutantSegmentedButton
 import io.github.youndie.mutant.components.MutantSlider
 import io.github.youndie.mutant.components.MutantSnackbar
+import io.github.youndie.mutant.components.MutantSpeedDial
+import io.github.youndie.mutant.components.MutantSpeedDialAction
 import io.github.youndie.mutant.components.MutantSwitch
 import io.github.youndie.mutant.components.MutantTab
 import io.github.youndie.mutant.components.MutantTableCellStyle
@@ -116,6 +118,18 @@ internal val subjects: List<Subject> =
         Subject("IconButton") { m, t -> MutantIconButton(MutantIcons.Search, t, {}, m, key = t) },
         Subject("Fab") { m, t -> MutantFab(MutantIcons.Add, t, {}, m, key = t) },
         Subject("ExtendedFab") { m, t -> MutantExtendedFab(t, MutantIcons.Add, {}, m) },
+        Subject("SpeedDial") { m, t ->
+            MutantSpeedDial(
+                true,
+                {},
+                MutantIcons.Add,
+                t,
+                listOf(MutantSpeedDialAction(t, MutantIcons.Edit)),
+                {},
+                m,
+                key = t,
+            )
+        },
         Subject("Chip") { m, t -> MutantChip(t, false, {}, m) },
         Subject("Chip.Selected") { m, t -> MutantChip(t, true, {}, m) },
         Subject("Checkbox") { m, t -> MutantCheckbox(true, {}, m, label = t) },

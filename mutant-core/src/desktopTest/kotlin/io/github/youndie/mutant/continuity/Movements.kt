@@ -69,6 +69,8 @@ import io.github.youndie.mutant.components.MutantSearchResult
 import io.github.youndie.mutant.components.MutantSegmentedButton
 import io.github.youndie.mutant.components.MutantSlider
 import io.github.youndie.mutant.components.MutantSnackbar
+import io.github.youndie.mutant.components.MutantSpeedDial
+import io.github.youndie.mutant.components.MutantSpeedDialAction
 import io.github.youndie.mutant.components.MutantSwitch
 import io.github.youndie.mutant.components.MutantTab
 import io.github.youndie.mutant.components.MutantTableColumn
@@ -870,6 +872,25 @@ internal val movements: List<Movement> =
                 }
             }
         },
+        Movement(
+            "a speed dial opens",
+            null,
+            listOf("MutantSpeedDial"),
+            700,
+            pace = 2 * DIAL_WAY / SLIDE,
+            tall = 280,
+        ) { on ->
+            MutantSpeedDial(
+                on,
+                {},
+                MutantIcons.Add,
+                null,
+                listOf(MutantIcons.Edit, MutantIcons.Share, MutantIcons.Search).map { MutantSpeedDialAction("", it) },
+                {},
+                Modifier.absoluteOffset(120.dp, 200.dp),
+                key = "dial",
+            )
+        },
         // Its glide aimed anew at every repeat, about five values behind (B-244).
         Movement(
             "slider by a key held",
@@ -1094,6 +1115,9 @@ private const val WIDE_LEAST = 120
 /** The furthest a side of a budding body goes, dp: out of the neighbour's middle to 60 dp from its corner, and to 160. */
 private const val BUD_WAY = 78
 private const val SPLIT_WAY = 190
+
+/** The same of the third action of a speed dial, 192 dp over its FAB. */
+private const val DIAL_WAY = 200
 
 /** 0 to 1 and back on the slide's curve, moved on every frame by its caller's own hand. */
 @Composable

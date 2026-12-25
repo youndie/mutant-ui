@@ -14,7 +14,9 @@ import kotlin.math.min
  * and a turn goes on from where the body is. Only the picture goes, from [START] of the neighbour's shorter side inside it
  * to the slot; the slot stands. All of it is the frame's thread's.
  */
-internal class MutantBud {
+internal class MutantBud(
+    private val group: MorphGroup,
+) {
     /** The [MutantMorphKey] of the body to come out of; null: the nearest one beside the place. */
     var named: Any? = null
 
@@ -46,6 +48,10 @@ internal class MutantBud {
 
     private var asked = Double.NaN
 
+    /** Its place among all that were composed anew in the group. */
+    var rank = 0
+        private set
+
     /**
      * B-268: those of its row, joined to its neighbour and each to the next, and how far its room moved each of them as the layout
      * opened it, dp. While it is on its way the pictures of [row] stand off their slots by what is still to open.
@@ -54,9 +60,8 @@ internal class MutantBud {
     var row: Map<MorphMember, Offset> = emptyMap()
         private set
 
-    /** Those that came with it, and its place among them. */
+    /** Those that came with it. */
     private var cascade: BudCascade? = null
-    private var turn = 0
 
     /** The layout moved those of its row by [by] to make its room. */
     fun opens(by: Map<MorphMember, Offset>) {
@@ -109,6 +114,7 @@ internal class MutantBud {
         pending = true
         leads = false
         asked = now
+        rank = group.ranks++
     }
 
     /** Whether the layout of now is that composition's; one laid out later has begun to tune in. */
@@ -131,7 +137,7 @@ internal class MutantBud {
         since = Double.NaN
         between(of, source, now)
         cascade = source.cascade?.takeIf { it.asked == now } ?: BudCascade(now).also { source.cascade = it }
-        turn = cascade?.next() ?: 0
+        cascade?.add(this)
         of.group.sets(of, new = true)
     }
 
@@ -180,8 +186,8 @@ internal class MutantBud {
 
     /**
      * The bodies of one neighbour go one after another, the brief's cascade, and all are home by its 500 ms. Those that
-     * come together ([with]) go in the order they are laid out, whichever the browser has built first (B-259); one built
-     * after its time goes at once.
+     * come together ([with]) go in the order they stand in the composition, whichever the browser has built first (B-259); one
+     * built after its time goes at once.
      */
     private fun inTurn(
         now: Double,
@@ -189,7 +195,7 @@ internal class MutantBud {
     ): Double {
         val source = checkNotNull(source)
         val free = max(now, source.budAt + CASCADE_MS)
-        val due = if (with == null) free else max(now, with.from(free) + turn * CASCADE_MS)
+        val due = if (with == null) free else max(now, with.from(free) + with.turnOf(this) * CASCADE_MS)
         val at = min(due, now + LAST_MS)
         source.budAt = max(source.budAt, at)
         return at
@@ -290,10 +296,18 @@ internal class MutantBud {
 internal class BudCascade(
     val asked: Double,
 ) {
-    private var turns = 0
+    private val ranks = ArrayList<Int>()
     private var first = Double.NaN
 
-    fun next(): Int = turns++
+    fun add(bud: MutantBud) {
+        ranks += bud.rank
+    }
+
+    /**
+     * How many go before [bud]. Compose tells of bodies as deep as each other in the order of their hashes, so the order they are told
+     * of in is no order at all (B-271).
+     */
+    fun turnOf(bud: MutantBud): Int = ranks.count { it < bud.rank }
 
     /** When its first is due: as the first body of it, whichever that is, can be drawn at [free]. */
     fun from(free: Double): Double {

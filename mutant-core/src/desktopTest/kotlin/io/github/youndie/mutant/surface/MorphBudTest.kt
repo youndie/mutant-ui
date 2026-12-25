@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.MutantClock
 import io.github.youndie.mutant.tokens.MutantBody
@@ -152,6 +153,54 @@ class MorphBudTest {
             }
         }
     }
+
+    /** Compose tells of bodies as deep as each other in the order of their hashes, another in every run (B-271). */
+    @Test
+    fun `they set out in the order they stand in the composition, in whatever order they are placed`() {
+        repeat(6) { visit ->
+            on = false
+            MorphStage(MutantClock(startMs = 5_000.0)) {
+                MutantMorphGroup {
+                    Layout({
+                        MutantMorphKey("one") { Lime("one", width = ONE, height = ONE) }
+                        for (i in 0..2) Box(Modifier.size(SMALL.dp)) { Bud(i) }
+                    }) { all, c ->
+                        val p = all.map { it.measure(c.copy(minWidth = 0, minHeight = 0)) }
+                        layout(c.maxWidth, c.maxHeight) {
+                            p[0].place(130, 180)
+                            for (i in 3 downTo 1) p[i].place(130 + (ONE - SMALL) / 2, 180 - 58 * i)
+                        }
+                    }
+                }
+            }.use { s ->
+                s.frames(8)
+                on = true
+                val film = List(40) { s.settled() }
+                val home =
+                    (1..3).map { i ->
+                        film.indexOfFirst { it[158, 180 - 58 * i + SMALL / 2] and 0xffffff == 0xffffff } * 16
+                    }
+                assertTrue(home.first() > 0, "visit $visit: the first comes home: $home")
+                for ((a, b) in home.zipWithNext()) assertTrue(b - a in 32..48, "visit $visit, 40 ms apart: $home")
+            }
+        }
+    }
+
+    @Composable
+    private fun Bud(i: Int) =
+        MutantAppear(on, from = "one") {
+            Lime("bud$i", width = SMALL, height = SMALL) {
+                Box(Modifier.fillMaxSize()) {
+                    Box(
+                        Modifier
+                            .absoluteOffset(16.dp, 16.dp)
+                            .size(12.dp)
+                            .mutantCleanZone()
+                            .background(Color.White),
+                    )
+                }
+            }
+        }
 
     @Test
     fun `turned back at any moment it goes on from where it is`() {

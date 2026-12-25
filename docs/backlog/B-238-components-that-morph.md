@@ -1,7 +1,7 @@
 ---
 id: B-238
 title: "The kit's own components take the morph"
-status: open
+status: done
 priority: P2
 size: L
 stage: stage-8-morph
@@ -36,3 +36,26 @@ one thing to come out of another.
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/components/MutantSnackbar.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/components/MutantMenu.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/components/MutantPullToRefresh.kt`
+
+## Decided, 2026-12-25
+
+The owner left the choice per component to this session («Сам прикинь и делай»). The measure for each: does one thing already
+come out of another there, and does the morph say so better than what the kit does now.
+
+| Component | Decision | Why |
+|---|---|---|
+| the FAB and its actions | taken, [B-271](B-271-speed-dial.md) | the actions come out of the FAB, and the kit has nothing for it |
+| a row of icon buttons | no component | a `MutantMorphGroup` round a `Row` is one body at rest already. Parting it at a press would move an icon under the finger |
+| the snackbar and the FAB | taken, [B-272](B-272-snackbar-under-a-fab.md) | today a snackbar covers a FAB, and an application moves one of them by hand |
+| the navigation bar and a FAB | not | nothing moves there. A join that stands for good welds the screen's own action to the navigation |
+| the menu | later, [B-275](B-275-menu-out-of-its-anchor.md) | a popup is a window of its own; its neck needs a copy of the anchor in register, which only a phone can show |
+| the tooltip | not | a hint is read, not reached; 330 ms of slime in front of it is a delay |
+| an icon button and a search bar | taken, [B-273](B-273-icon-button-becomes-a-search-bar.md) | both stand on the page, in one group |
+| a button and a dialog | taken, [B-274](B-274-button-becomes-a-dialog.md) | the dialog answers the button, and goes back into it |
+| a FAB and a sheet | not | a sheet is dragged and thrown down past the screen's foot; there is no way from there back into a FAB |
+| pull to refresh | not | [B-105](B-105-tongue-becomes-the-pill.md) made it one shape, and refused one body for the parity it would cost; that holds |
+
+- **Each is asked for**: a new component, or a parameter that does nothing by default. So nothing a consumer has changes, and no
+  rest of the design moves. The owner's word on the look of each comes after it is built.
+- **Corrected**: a sheet and a dialog are not windows. They are drawn in the page's own root, over it, with a clock of their own;
+  what a key has to cross there is two clocks and two groups, not two roots. A menu and a tooltip are popups, as said above.
