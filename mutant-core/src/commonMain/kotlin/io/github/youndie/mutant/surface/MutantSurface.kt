@@ -434,7 +434,7 @@ internal fun MutantSurface(
             false
         } else if (!turn.stood(clock.nowMs)) {
             true
-        } else if (keep.hasRecent(signature) || !offFrame) {
+        } else if (!offFrame || (waits && keep.hasRecent(signature))) {
             false
         } else if (waits) {
             val now = clock.nowMs
@@ -643,7 +643,7 @@ internal fun MutantSurface(
                     if (stretchedNow(slot, signature)) {
                         held
                     } else if (offFrame && !waits &&
-                        (held == null || (keep.held.signatureNow != signature && !keep.hasRecent(signature)))
+                        (held == null || keep.held.signatureNow != signature)
                     ) {
                         held
                     } else {
@@ -1119,6 +1119,22 @@ internal fun MutantSurface(
                     }
                 }
 
+                // The instance of this signature, built between frames or taken back from those the surface held before, with its
+                // frame; the one it replaces is drawn until then (B-162, B-266).
+                fun builtBetweenFrames(inTurn: Boolean) =
+                    keep.buildOffFrame(
+                        signature,
+                        scope,
+                        clock.restTimeMs(),
+                        aheadOn,
+                        inTurn,
+                        renew = ::inTime,
+                        picture = { (g, cache, dead), at ->
+                            if (still) null else buildAheadInSteps(g, cache, dead, at, null, grow = true)
+                        },
+                        build = build,
+                    )
+
                 // B-236: the body on its way from another, or, while what it comes to is not built, as that one left it.
                 fun drawTurn(
                     slot: Slot,
@@ -1283,37 +1299,10 @@ internal fun MutantSurface(
                 val stretched =
                     stretchedNow(slot, signature)
                 if (stretched && !waits && offFrame && turn.stood(clock.nowMs)) {
-                    val at = clock.restTimeMs()
-                    keep.held.buildOffFrame(
-                        signature,
-                        scope,
-                        on = aheadOn,
-                        taken = { built, (first, its) -> keep.ahead.preset(built.first, its, first) },
-                        renew = { built, (first, its) -> inTime(built, first, its) },
-                    ) {
-                        val built = build()
-                        val (bg, bcache, bdead) = built
-                        built to (buildAheadInSteps(bg, bcache, bdead, at, null, grow = true) to at)
-                    }
+                    builtBetweenFrames(inTurn = false)
                 }
-                val later =
-                    !stretched && !waits && offFrame && held != null && keep.held.signatureNow != signature &&
-                        !keep.hasRecent(signature)
-                if (later) {
-                    val at = clock.restTimeMs()
-                    keep.held.buildOffFrame(
-                        signature,
-                        scope,
-                        on = aheadOn,
-                        inTurn = fitted,
-                        taken = { built, first -> first?.let { (f, its) -> keep.ahead.preset(built.first, its, f) } },
-                        renew = { built, first -> first?.let { (f, its) -> inTime(built, f, its) } },
-                    ) {
-                        val built = build()
-                        val (bg, bcache, bdead) = built
-                        built to if (still) null else buildAheadInSteps(bg, bcache, bdead, at, null, grow = true) to at
-                    }
-                }
+                val later = !stretched && !waits && offFrame && held != null && keep.held.signatureNow != signature
+                if (later) builtBetweenFrames(inTurn = fitted)
                 if (later && turn.waits && turn.runs(clock)) return@drawWithCache drawTurn(slot, null)
                 val (g, cache, dead) = if (later || stretched) checkNotNull(held) else keep.of(signature, build)
                 turn.drawnFrom(g, clock.nowMs)
