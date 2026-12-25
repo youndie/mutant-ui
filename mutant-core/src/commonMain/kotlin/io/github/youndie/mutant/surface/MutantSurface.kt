@@ -596,6 +596,7 @@ internal fun MutantSurface(
             member.slime() && tuneBodies?.hidden != true &&
                 tune?.hides(clock, tuneStill) != true && !enableTune.hides(clock, tuneStill) && !sliding()
         }
+        member.asks = { tuneBodies?.bud?.asks(clock.nowMs) == true }
         member.there = { member.built() != null || turn.waits }
         member.comes = { turn.comes }
         member.begin = { if (member.built() != null) startTurn() }

@@ -1,7 +1,7 @@
 ---
 id: B-267
 title: "The shader leaves out the holes the engine leaves out"
-status: question
+status: open
 priority: P2
 size: S
 stage: stage-7-smooth
@@ -69,3 +69,5 @@ The decision above makes the shader like the paths and makes its webs jump more,
 2. **They are left out everywhere**, as the item says and the spike does. All platforms look as the design draws; the browser's webs jump as often as the phones' do
    now, for 5–13 % more of a tick's frame there. `SteadyWebsTest` would need another measure or another bound, which is the owner's word too.
 3. **It stays as it is**: open in the browser, left out elsewhere, and a cut in the browser where a way begins.
+
+**The owner's answer, 2026-12-25: 1, the small holes are drawn everywhere.** The decision at the top of this item and its first criterion are replaced by it.

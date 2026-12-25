@@ -1,7 +1,7 @@
 ---
 id: B-268
 title: "A neighbour pushed by one that comes or leaves goes to its place in one frame"
-status: open
+status: wip
 priority: P2
 size: M
 stage: stage-8-morph

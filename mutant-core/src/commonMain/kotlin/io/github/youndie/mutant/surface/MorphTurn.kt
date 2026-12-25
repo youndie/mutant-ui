@@ -250,6 +250,20 @@ internal class LeapAxis {
         }
     }
 
+    /** It stands [by] off its slot for another reason that ends in the frame of [now]: from now on that is carried. */
+    fun give(
+        by: Double,
+        now: Double,
+        steps: Boolean,
+    ) {
+        see(now, steps)
+        carried = carriedNow(now, steps) + by
+        carriedAt = now
+        was = carried
+        wasAt = now
+        wasNow = carried
+    }
+
     /** A carry that waits begins. */
     fun begin(now: Double) {
         if (carriedAt.isNaN()) carriedAt = now
@@ -466,14 +480,59 @@ internal class MorphTurn(
         carries.intValue++
     }
 
+    // B-268: the bodies on their way out of a neighbour or into it whose room moved this one, and by how much, dp.
+    private val pushes = LinkedHashMap<MutantBud, Offset>()
+
+    /** The room of [bud] moved the slot [by]; the picture goes as [bud] does. */
+    fun push(
+        bud: MutantBud,
+        by: Offset,
+    ) {
+        if (stands || by == Offset.Zero) return unpush(bud)
+        pushes[bud] = by
+        carries.intValue++
+    }
+
+    fun unpush(bud: MutantBud) {
+        pushes.remove(bud)
+    }
+
+    /** [bud] has gone and its room goes with it in this frame: where the picture stands it is carried from. */
+    fun outlive(
+        bud: MutantBud,
+        now: Double,
+    ) {
+        val by = pushes.remove(bud) ?: return
+        val left = bud.leftAt(now)
+        across.give(-by.x * left, now, steps)
+        down.give(-by.y * left, now, steps)
+        carries.intValue++
+    }
+
+    /**
+     * How far off its slot all of the body is now, dp: carried with a neighbour that turned, or pushed by one that buds. With
+     * [whole] it is where it stands as that one is all in its neighbour.
+     */
+    fun offAt(
+        now: Double,
+        whole: MutantBud? = null,
+    ): Offset {
+        var x = across.carriedNow(now, steps)
+        var y = down.carriedNow(now, steps)
+        for ((bud, by) in pushes) {
+            val left = if (bud === whole) 1.0 else bud.leftAt(now)
+            x -= by.x * left
+            y -= by.y * left
+        }
+        return Offset(x.toFloat(), y.toFloat())
+    }
+
     /** How far off its slot all of the body is, its words too, dp; null where it is not (B-263). */
     fun carriedBy(clock: MutantClock): Offset? {
         carries.intValue
         if (stands) return null
         if (!runs(clock)) return null
-        val now = clock.nowMs
-        val by = Offset(across.carriedNow(now, steps).toFloat(), down.carriedNow(now, steps).toFloat())
-        return by.takeIf { it != Offset.Zero }
+        return offAt(clock.nowMs).takeIf { it != Offset.Zero }
     }
 
     /** It is where it is laid out, with an instance of its own. */
@@ -482,6 +541,7 @@ internal class MorphTurn(
         from = null
         across.drop()
         down.drop()
+        pushes.clear()
         stretches = false
     }
 
@@ -495,7 +555,10 @@ internal class MorphTurn(
     private fun leaps(now: Double) = across.runs(now, steps) || down.runs(now, steps)
 
     /** Whether it is on its way from another body or its own size; asked outside a draw, it asks for no frame. */
-    fun turns(now: Double): Boolean = stretches || (!stands && (shapeRuns(now) || leaps(now)))
+    fun turns(now: Double): Boolean = changes(now) || (!stands && pushes.keys.any { it.travels(now) })
+
+    /** As [turns], but for a body that only stands off its slot for one that buds (B-268). */
+    fun changes(now: Double): Boolean = stretches || (!stands && (shapeRuns(now) || leaps(now)))
 
     /** The picture's box now, by the corner of a slot of [w] by [h] dp: left, top, width and height. */
     fun box(
@@ -503,12 +566,14 @@ internal class MorphTurn(
         w: Double,
         h: Double,
     ): DoubleArray =
-        doubleArrayOf(
-            across.carriedNow(now, steps) + across.nearNow(now, steps),
-            down.carriedNow(now, steps) + down.nearNow(now, steps),
-            max(LEAST, w + across.moreNow(now, steps)),
-            max(LEAST, h + down.moreNow(now, steps)),
-        )
+        offAt(now).let { off ->
+            doubleArrayOf(
+                off.x + across.nearNow(now, steps),
+                off.y + down.nearNow(now, steps),
+                max(LEAST, w + across.moreNow(now, steps)),
+                max(LEAST, h + down.moreNow(now, steps)),
+            )
+        }
 
     /** What was [was] in what it comes from and is [own] at home, now. */
     fun between(
@@ -834,10 +899,10 @@ internal class MorphTurn(
         lines?.takeIf { linesOf == of }?.let { return it }
         field.joinRadius = radius
         // Carried, its words are off its slot as it is: it is drawn as one laid out there.
-        val by = across.carriedNow(now, steps) to down.carriedNow(now, steps)
-        box[0] -= by.first
-        box[1] -= by.second
-        return made(clock, g, frame, dead, slot.at(slot.ox + by.first, slot.oy + by.second), box, dripsOf).also {
+        val by = offAt(now)
+        box[0] -= by.x
+        box[1] -= by.y
+        return made(clock, g, frame, dead, slot.at(slot.ox + by.x, slot.oy + by.y), box, dripsOf).also {
             lines = it
             linesOf = of
         }
