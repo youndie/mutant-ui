@@ -151,7 +151,8 @@ internal class HeldInstance {
      * only when the frames leave it time). What the build made beside the instance goes to [taken] with it. A build for
      * another signature takes the place of one under way; [inTurn], it waits for that one to be taken (B-249): where each
      * takes longer than a tick, a body of a new size at every tick would otherwise keep its first to the end.
-     * What was built beside the instance goes through [renew] before the two are taken (B-251).
+     * What was built beside the instance goes through [renew] before the two are taken (B-251); the one held is let go to
+     * [letGo] then (B-266).
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun <X> buildOffFrame(
@@ -161,6 +162,7 @@ internal class HeldInstance {
         on: CoroutineDispatcher = aheadDispatcher,
         inTurn: Boolean = false,
         renew: suspend (Built, X) -> X = { _, x -> x },
+        letGo: () -> Unit = {},
         build: suspend () -> Pair<Built, X>,
     ) {
         // One whose surface left with it under way is never taken: it holds nothing up.
@@ -177,6 +179,7 @@ internal class HeldInstance {
                 if (pending != signature) return@launch
                 val beside = renew(made.first, made.second)
                 if (pending != signature) return@launch
+                letGo()
                 if (of(signature) { made.first } === made.first) taken(made.first, beside)
                 arrivals++
             }
@@ -342,21 +345,66 @@ internal class BodyKeep : androidx.compose.runtime.RememberObserver {
         build: () -> Built,
     ): Built {
         val h = held.current
-        val was = held.signatureNow
-        if (h != null && signature == was) return h
-        if (h != null && was != null) {
-            recent.remove(was)
-            recent[was] = h to ahead.latest(h.first)
-            while (recent.size > RECENT) recent.remove(recent.keys.first())
+        if (h != null && signature == held.signatureNow) {
+            held.settle()
+            return h
         }
-        val back = recent.remove(signature) ?: return held.of(signature, build)
+        val back = recent.remove(signature)
+        putBy()
+        if (back == null) return held.of(signature, build)
         held.adopt(signature, back.first)
         back.second?.let { (a, at) -> ahead.preset(back.first.first, at, a) }
         return back.first
     }
 
+    /** Puts the instance held by, among the recent, for another to take its place. */
+    private fun putBy() {
+        val h = held.current ?: return
+        val was = held.signatureNow ?: return
+        recent.remove(was)
+        recent[was] = h to ahead.latest(h.first)
+        while (recent.size > RECENT) recent.remove(recent.keys.first())
+    }
+
     /** Whether this surface held an instance for [signature] before, and keeps it (B-162). */
     fun hasRecent(signature: List<Any?>): Boolean = recent.containsKey(signature)
+
+    /**
+     * Has the instance for [signature] take the place of the one held, between frames as [HeldInstance.buildOffFrame] does, with a
+     * frame of the tick [at], or later if it comes late ([renew]): one this surface held before, if it keeps it, and else [build]'s
+     * (B-266). [picture] builds a frame of either, null for none. The one it replaces is put by.
+     */
+    fun buildOffFrame(
+        signature: List<Any?>,
+        scope: CoroutineScope,
+        at: Double,
+        on: CoroutineDispatcher,
+        inTurn: Boolean = false,
+        renew: suspend (Built, Ahead, Double) -> Pair<Ahead, Double>,
+        picture: suspend (Built, Double) -> Ahead?,
+        build: () -> Built,
+    ) {
+        val back = recent[signature]
+        held.buildOffFrame(
+            signature,
+            scope,
+            on = on,
+            inTurn = inTurn,
+            taken = { built, first: Pair<Ahead, Double>? ->
+                first?.let { (frame, its) -> ahead.preset(built.first, its, frame) }
+            },
+            renew = { built, first -> first?.let { (frame, its) -> renew(built, frame, its) } },
+            letGo = {
+                if (held.signatureNow != signature) {
+                    recent.remove(signature)
+                    putBy()
+                }
+            },
+        ) {
+            val built = back?.first ?: build()
+            built to (back?.second ?: picture(built, at)?.let { it to at })
+        }
+    }
 
     /** Takes back what a surface of [signature] left in the pool; false if there is none, or this one has its own. */
     fun restore(signature: List<Any?>): Boolean {

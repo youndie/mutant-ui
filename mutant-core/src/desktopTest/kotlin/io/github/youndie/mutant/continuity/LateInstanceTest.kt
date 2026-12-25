@@ -4,16 +4,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.components.MutantButton
+import io.github.youndie.mutant.gen.Instance
 import io.github.youndie.mutant.surface.MutantMorphGroup
 import io.github.youndie.mutant.surface.MutantSurface
 import io.github.youndie.mutant.surface.mutantCleanZone
 import io.github.youndie.mutant.tokens.MutantBody
 import io.github.youndie.mutant.tokens.MutantMotion
+import kotlin.math.abs
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -78,6 +84,102 @@ class LateInstanceTest {
     }
 
     /**
+     * B-266: [content] changed, changed back, and changed again, each time long enough to be built: the first body it was and the one
+     * it was given are all there is, and each comes back as itself, with nothing built in a frame and no step back.
+     */
+    private fun builtOnce(content: @Composable (on: Boolean, saw: (Instance) -> Unit) -> Unit) {
+        for (late in listOf(0, 8)) {
+            val seen = ArrayList<Instance>()
+            var again by mutableStateOf(false)
+            val m =
+                Movement("put by", null, emptyList(), 4 * EACH_MS, pace = .0) { on ->
+                    content(on != again) { if (seen.lastOrNull() !== it) seen += it }
+                }
+            val wrong = ArrayList<String>()
+            film(m, Take(60, browser = true, late = late)) { shot ->
+                again = shot.ms.toInt() / EACH_MS % 2 == 1
+                wrong += shot.back + shot.built.map { "$it is built in the frame at ${shot.ms.toInt()}" }
+            }
+            assertEquals(emptyList(), wrong, "$late late")
+            assertEquals(5, seen.size, "$late late: how many times another body came")
+            assertEquals(2, seen.map { System.identityHashCode(it) }.distinct().size, "$late late: built")
+        }
+    }
+
+    @Test
+    fun `focus given and taken builds two bodies however often`() =
+        builtOnce { on, saw ->
+            MutantSurface(MutantBody.Card, "late", Modifier.size(200.dp, 60.dp), focused = on, probe = saw) {}
+        }
+
+    @Test
+    fun `a zone that goes and comes back builds two bodies`() =
+        builtOnce { on, saw ->
+            MutantSurface(MutantBody.Card, "late", Modifier.size(200.dp, 60.dp), probe = saw) {
+                Box { Box(Modifier.mutantCleanZone().size(if (on) 140.dp else 60.dp, 20.dp)) }
+            }
+        }
+
+    @Test
+    fun `a size that goes and comes back builds two bodies`() =
+        builtOnce { on, saw ->
+            MutantSurface(MutantBody.Card, "late", Modifier.size(if (on) 240.dp else 200.dp, 60.dp), probe = saw) {}
+        }
+
+    @Test
+    fun `a body keeps three besides the one it has`() {
+        val seen = ArrayList<Int>()
+        var look by mutableStateOf(GONE_ROUND.first())
+        val m =
+            Movement("put by", null, emptyList(), GONE_ROUND.size * EACH_MS, pace = .0) {
+                MutantSurface(MutantBody.Card, "late", Modifier.size(200.dp, 60.dp), probe = {
+                    System.identityHashCode(it).let { id -> if (seen.lastOrNull() != id) seen += id }
+                }) {
+                    Box { Box(Modifier.mutantCleanZone().size(look.dp, 20.dp)) }
+                }
+            }
+        film(m, Take(60, browser = true)) { look = GONE_ROUND[minOf(it.ms.toInt() / EACH_MS, GONE_ROUND.lastIndex)] }
+        assertEquals(GONE_ROUND.size, seen.size, "how many times another body came")
+        assertEquals(GONE_ROUND.distinct().size, seen.distinct().size, "built")
+    }
+
+    @Test
+    fun `words that widen and narrow before the body is built leave it the one there is`() {
+        val seen = HashSet<Int>()
+        val m =
+            Movement("late", null, emptyList(), 900, pace = .0) { on ->
+                MutantSurface(MutantBody.Card, "late", Modifier.size(200.dp, 60.dp), probe = {
+                    seen += System.identityHashCode(it)
+                }) {
+                    Box { Box(Modifier.mutantCleanZone().size(if (on) 140.dp else 60.dp, 20.dp)) }
+                }
+            }
+        film(m, Take(60, browser = true, turnAt = 6, late = 8)) {}
+        assertEquals(1, seen.size, "bodies drawn")
+    }
+
+    @Test
+    fun `a size that comes back is stretched to until its body is there`() {
+        var wide by mutableStateOf(false)
+        val m =
+            Movement("size", null, emptyList(), 4 * EACH_MS, pace = .0) {
+                MutantSurface(MutantBody.Card, "late", Modifier.size(if (wide) 240.dp else 200.dp, 60.dp)) {}
+            }
+        val edges = ArrayList<Int>()
+        film(m, Take(60, browser = true, late = 8)) { shot ->
+            wide = shot.ms.toInt() / EACH_MS % 2 == 1
+            val ground = shot.px[0]
+            edges += (WIDE - 1 downTo 0).first { x -> shot.px[40 * WIDE + x] != ground }
+        }
+        assertEquals(
+            emptyList(),
+            edges.zipWithNext().filter { (a, b) -> abs(b - a) > EDGE_STEP },
+            "its edge leaps: $edges",
+        )
+        assertTrue(edges.max() - edges.min() > 30, "it went to and fro: $edges")
+    }
+
+    /**
      * [content] changed and changed back, at phases of the tick, its new body half a tick, one and two ticks late, with the
      * builds after it on time and late too. That one is [asked] for at one of these frames after the change. Nothing is built in a frame for it, but for a lost signal, whose tear is drawn by paths ([tears]).
      */
@@ -112,6 +214,15 @@ class LateInstanceTest {
 
     private companion object {
         const val FRAME_MS = 17
+
+        /** How long each of a body's two looks stands, ms: a size builds its body after a tick of it. */
+        const val EACH_MS = 600
+
+        /** The most its edge goes in a frame of 60 Hz on its way from one size to the other, and a tick of its boil, px. */
+        const val EDGE_STEP = 6
+
+        /** The widths of the words of four looks, dp, in the order they are shown. */
+        val GONE_ROUND = listOf(40, 70, 100, 130, 100, 40, 70, 130)
         const val PRESSED_MS = 40
 
         /** The frame, at 60 Hz, a body let go after [PRESSED_MS] is cold at: up at 50 ms, 480 to cool. */
