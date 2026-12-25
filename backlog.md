@@ -85,7 +85,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
 | [B-238](docs/backlog/B-238-components-that-morph.md) `[ ]` | The kit's own components take the morph | P2 | L | B-235, B-236, B-237 |
-| [B-260](docs/backlog/B-260-the-desktop-suite-fits-its-heap.md) `[ ]` | The desktop suite keeps nothing from one test to the next | P2 | M | - |
+| [B-260](docs/backlog/B-260-the-desktop-suite-fits-its-heap.md) `[~]` | The desktop suite keeps nothing from one test to the next | P2 | M | - |
 | [B-261](docs/backlog/B-261-a-tongue-keeps-its-outline-between-ticks.md) `[ ]` | A pulled tongue keeps its outline and its drips between ticks | P2 | S | - |
 | [B-263](docs/backlog/B-263-a-neighbour-the-layout-moves.md) `[ ]` | A neighbour the layout moves goes to its place in one frame | P2 | M | B-256 |
 | [B-264](docs/backlog/B-264-a-scene-closed-in-the-gate-threw.md) `[ ]` | Closing a filmed scene threw once from inside Compose | P2 | S | - |

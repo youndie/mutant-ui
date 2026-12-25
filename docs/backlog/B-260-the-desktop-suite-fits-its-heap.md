@@ -1,7 +1,7 @@
 ---
 id: B-260
 title: "The desktop suite keeps nothing from one test to the next"
-status: open
+status: wip
 priority: P2
 size: M
 stage: stage-7-smooth
