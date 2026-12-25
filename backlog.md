@@ -85,17 +85,17 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
 | [B-238](docs/backlog/B-238-components-that-morph.md) `[ ]` | The kit's own components take the morph | P2 | L | B-235, B-236, B-237 |
-| [B-257](docs/backlog/B-257-a-moving-size-under-the-pause.md) `[ ]` | Under reduce motion a moving size does not redraw the body anew | P2 | S | B-225 |
 | [B-260](docs/backlog/B-260-the-desktop-suite-fits-its-heap.md) `[ ]` | The desktop suite keeps nothing from one test to the next | P2 | M | - |
 | [B-261](docs/backlog/B-261-a-tongue-keeps-its-outline-between-ticks.md) `[ ]` | A pulled tongue keeps its outline and its drips between ticks | P2 | S | - |
 | [B-263](docs/backlog/B-263-a-neighbour-the-layout-moves.md) `[ ]` | A neighbour the layout moves goes to its place in one frame | P2 | M | B-256 |
 | [B-264](docs/backlog/B-264-a-scene-closed-in-the-gate-threw.md) `[ ]` | Closing a filmed scene threw once from inside Compose | P2 | S | - |
 | [B-265](docs/backlog/B-265-the-tongues-word-comes-in.md) `[ ]` | The tongue's word comes in over frames when refreshing starts | P2 | S | B-248 |
 | [B-266](docs/backlog/B-266-the-browser-keeps-no-earlier-instance.md) `[ ]` | In the browser a body takes back an instance it had before | P2 | S | B-251 |
+| [B-267](docs/backlog/B-267-the-shader-draws-holes-the-engine-leaves-out.md) `[ ]` | The shader leaves out the holes the engine leaves out | P2 | S | - |
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 | [B-262](docs/backlog/B-262-a-small-root-moved-in-its-window.md) `[ ]` | A window's only body, moved by its offset, draws nothing | P3 | S | B-255 |
 
-## Closed (246)
+## Closed (247)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -355,6 +355,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-252](docs/backlog/B-252-safari-on-an-iphone-draws-eighteen-frames-a-second.md) `[x]` - Safari on an iPhone holds the display's pace
 - [B-253](docs/backlog/B-253-the-gate-passes-by-its-seeds.md) `[x]` - The continuity gate does not pass or fail by a body's seed
 - [B-255](docs/backlog/B-255-moved-by-offset-a-body-stands-still.md) `[x]` - A body moved far by an offset goes on living
+- [B-257](docs/backlog/B-257-a-moving-size-under-the-pause.md) `[x]` - Under reduce motion a moving size does not redraw the body anew
 - [B-258](docs/backlog/B-258-a-test-too-slow-for-the-runner.md) `[x]` - The outline tests finish well inside the runner's limit
 - [B-259](docs/backlog/B-259-buds-go-in-their-order.md) `[x]` - Buds set out in the order they are laid out
 

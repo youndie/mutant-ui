@@ -568,7 +568,7 @@ The owner's choice of 2026-11-14 ([B-51](../backlog/B-51-size-change-moves-the-f
 
 Both are departures from the generator, for a jump the engine itself makes.
 
-Since [B-225](../backlog/B-225-a-body-whose-size-moves.md) (2026-12-24) the jump is a way: on a running clock the body keeps the instance it has, stretched to the slot with its corners kept, until the size has stood for a tick, and then goes over to its own as D26's bodies do. At rest it is the generator's, as before. Under the pause it changes in one frame ([B-257](../backlog/B-257-a-moving-size-under-the-pause.md)).
+Since [B-225](../backlog/B-225-a-body-whose-size-moves.md) (2026-12-24) the jump is a way: on a running clock the body keeps the instance it has, stretched to the slot with its corners kept, until the size has stood for a tick, and then goes over to its own as D26's bodies do. At rest it is the generator's, as before. Under the pause a change is drawn in its own frame, as before; a size that changes again within 15 frames is on the move, and stretches the instance until it has stood for as many, with no way at the end ([B-257](../backlog/B-257-a-moving-size-under-the-pause.md)).
 
 ### D18. A running body's webs between drips are steadied
 

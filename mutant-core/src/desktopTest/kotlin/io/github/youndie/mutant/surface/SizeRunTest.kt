@@ -28,6 +28,7 @@ import kotlin.math.abs
 import kotlin.math.min
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** B-225: a body whose size changes goes with it, and has an instance of its own once that has stood for a tick. */
@@ -301,6 +302,204 @@ class SizeRunTest {
             wide = 240
             assertTrue(20 + 240 - s.frame().right() in 0..6)
             assertEquals(2, drawn.size)
+        }
+    }
+
+    private fun paused(
+        look: MorphLook,
+        content: @Composable () -> Unit = { Body() },
+    ) = stage(
+        MorphLook(browser = look.browser, reduceMotion = true, asImage = look.asImage),
+        MutantClock(startMs = 5_000.0).apply { paused = true },
+        content,
+    )
+
+    /** B-257: the first change cannot tell that it is the first of many, and is drawn as its own. */
+    @Test
+    fun `under the pause dragged from 200 to 400 over 60 frames it is drawn from two instances`() {
+        for (look in looks) {
+            wide = 200
+            drawn.clear()
+            paused(look).use { s ->
+                s.frames(12)
+                assertEquals(listOf(200.0), drawn.map { it.slot.w })
+                drawn.clear()
+                repeat(60) {
+                    wide = 200 + 200 * (it + 1) / 60
+                    val now = s.frames(1)
+                    // The browser has the first one's own two frames late (B-162); past 300 the edge is out of the window.
+                    if (20 + wide > 300 || (look.browser && it <= 2)) return@repeat
+                    val off = 20 + wide - now.right()
+                    assertTrue(off in -2..6, "$off px short at frame $it, browser ${look.browser}")
+                }
+                assertTrue(drawn.all { it.slot.w <= 203 }, "${drawn.map { it.slot.w }}, browser ${look.browser}")
+                s.frames(40)
+                val of = drawn.map { it.slot.w }.filter { it > 200 }
+                assertEquals(listOf(203.0, 400.0), of, "browser ${look.browser}")
+                assertFalse(s.asks(), "at rest, browser ${look.browser}")
+            }
+        }
+    }
+
+    @Test
+    fun `under the pause one change is its own at once and asks for no more`() {
+        wide = 120
+        drawn.clear()
+        paused(MorphLook()).use { s ->
+            s.frames(12)
+            assertFalse(s.asks())
+            wide = 240
+            val own = s.frame()
+            assertEquals(listOf(120.0, 240.0), drawn.map { it.slot.w })
+            assertEquals(0, s.frames(40).differs(own))
+            assertFalse(s.asks())
+        }
+    }
+
+    @Test
+    fun `under the pause dragged slowly it waits for its frames of rest`() {
+        for (look in looks) {
+            wide = 120
+            paused(look).use { s ->
+                s.frames(12)
+                wide += 1
+                s.frames(10)
+                drawn.clear()
+                repeat(6) {
+                    wide += 1
+                    s.frames(10)
+                }
+                assertEquals(listOf(121.0), drawn.map { it.slot.w }, "browser ${look.browser}")
+                s.frames(20)
+                assertEquals(listOf(121.0, 127.0), drawn.map { it.slot.w }, "browser ${look.browser}")
+            }
+        }
+    }
+
+    /** Its neighbour, too: under the pause nothing draws it again by itself. */
+    @Test
+    fun `under the pause it comes to rest as after one change`() {
+        val alone: @Composable () -> Unit = { Body() }
+        val joined: @Composable () -> Unit = {
+            MutantMorphGroup {
+                Box(Modifier.fillMaxSize()) {
+                    Body()
+                    Lime("beside", Modifier.absolutePadding(left = 20.dp, top = 40.dp + tall.dp + 4.dp), 90)
+                }
+            }
+        }
+        // The neighbour drawn before it.
+        val under: @Composable () -> Unit = {
+            MutantMorphGroup {
+                Box(Modifier.fillMaxSize()) {
+                    Lime("beside", Modifier.absolutePadding(left = 20.dp, top = 40.dp + tall.dp + 4.dp), 90)
+                    Body()
+                }
+            }
+        }
+        for (look in looks) {
+            for ((i, content) in listOf(alone, joined, under).withIndex()) {
+                fun last(steps: Int): Shown {
+                    wide = 120
+                    return paused(look, content).use { s ->
+                        s.frames(12)
+                        repeat(steps) {
+                            wide += 60 / steps
+                            s.frames(1)
+                        }
+                        s.frames(50)
+                    }
+                }
+                assertEquals(0, last(20).differs(last(1)), "scene $i, browser ${look.browser}")
+            }
+        }
+    }
+
+    @Test
+    fun `under the pause a success shows at once while it is dragged`() {
+        wide = 120
+        paused(MorphLook()).use { s ->
+            s.frames(12)
+            repeat(4) {
+                wide += 4
+                s.frames(1)
+            }
+            drawn.clear()
+            state = BodyState.Success
+            assertTrue(20 + wide - s.frame().right() in 0..6)
+            assertEquals(listOf(wide.toDouble()), drawn.map { it.slot.w })
+        }
+        state = BodyState.Rest
+    }
+
+    @Test
+    fun `under the pause its focus shows at once while it is dragged`() {
+        wide = 120
+        var focused by mutableStateOf(false)
+        paused(MorphLook()) { Body(focused = focused) }.use { s ->
+            s.frames(12)
+            repeat(4) {
+                wide += 4
+                s.frames(1)
+            }
+            drawn.clear()
+            focused = true
+            s.frame()
+            assertEquals(listOf(wide.toDouble()), drawn.map { it.slot.w })
+        }
+    }
+
+    /** A still draws what it is given: nothing in it waits for a frame. */
+    @Test
+    fun `on a frozen clock each size is its own`() {
+        wide = 120
+        drawn.clear()
+        stage(clock = MutantClock(startMs = 5_000.0, frozen = true)).use { s ->
+            repeat(3) {
+                s.frame()
+                assertFalse(s.asks())
+                wide += 10
+            }
+            assertEquals(listOf(120.0, 130.0, 140.0), drawn.map { it.slot.w })
+        }
+    }
+
+    @Test
+    fun `under the pause composed again between two sizes it stays stretched`() {
+        wide = 120
+        val sources = List(2) { MutableInteractionSource() }
+        var turned by mutableIntStateOf(0)
+        paused(MorphLook()) { Body(sources[turned % 2]) }.use { s ->
+            s.frames(12)
+            wide += 4
+            s.frames(1)
+            drawn.clear()
+            repeat(6) {
+                wide += 4
+                s.frames(1)
+                turned++
+                s.frames(2)
+            }
+            assertEquals(listOf(124.0), drawn.map { it.slot.w })
+        }
+    }
+
+    @Test
+    fun `the pause lifted after a drag nothing is played`() {
+        for (look in looks) {
+            wide = 120
+            val clock = MutantClock(startMs = 5_000.0).apply { paused = true }
+            stage(look, clock).use { s ->
+                s.frames(12)
+                repeat(10) {
+                    wide += 6
+                    s.frames(1)
+                }
+                val rest = s.frames(50)
+                clock.paused = false
+                // Within the tick the pause stood at.
+                assertEquals(0, s.frames(3).differs(rest), "browser ${look.browser}")
+            }
         }
     }
 
