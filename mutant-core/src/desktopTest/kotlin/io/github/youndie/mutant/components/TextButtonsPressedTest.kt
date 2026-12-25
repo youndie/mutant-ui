@@ -34,6 +34,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -200,6 +201,27 @@ class TextButtonsPressedTest {
         return hit.toDouble() / all
     }
 
+    /** B-215: the [ink] around the band is the band and nothing else: as wide as the word's box, 2 dp tall, [gap] dp under it. */
+    private fun lineIsTheBand(
+        what: String,
+        px: PixelMap,
+        box: Rect,
+        ink: Color,
+        d: Float,
+        gap: Float,
+    ) {
+        val xs = box.left.roundToInt() until box.right.roundToInt()
+        val top = (box.bottom + gap * d).roundToInt()
+        val ys = top until top + (2 * d).roundToInt()
+        val off =
+            (ys.first - AROUND..ys.last + AROUND).flatMap { y ->
+                (xs.first - AROUND..xs.last + AROUND)
+                    .filter { x -> near(px[x, y], ink) != (x in xs && y in ys) }
+                    .map { x -> x to y }
+            }
+        assertEquals(emptyList(), off, "$what: the line fills $xs by $ys, and no pixel around it")
+    }
+
     /** Pixels of [a] differing from [b] over the label's box and the band under it. */
     private fun differ(
         a: PixelMap,
@@ -276,6 +298,14 @@ class TextButtonsPressedTest {
             for (d in listOf(1f, 2f)) {
                 val film = snackbar(colors, d, reduceMotion = false)
                 check("snackbar, $name, density $d", film, colors.onNoSignalAccent, d, TEXT_GAP, null)
+                lineIsTheBand(
+                    "snackbar, $name, density $d",
+                    film.held,
+                    film.label,
+                    colors.onNoSignalAccent,
+                    d,
+                    TEXT_GAP,
+                )
             }
         }
     }
@@ -296,6 +326,9 @@ class TextButtonsPressedTest {
 
         /** The label's box to the line: the text button's divider gap, which the snackbar's line takes too (dp). */
         const val TEXT_GAP = 5f
+
+        /** Pixels looked at on each side of the line. */
+        const val AROUND = 2
 
         /** Colour distance, summed over the channels, under which a pixel reads as the ink. */
         const val NEAR = .25f

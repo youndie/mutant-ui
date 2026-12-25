@@ -58,7 +58,8 @@ reproduce the vendored golden, except the entries it lists with their cause.
 **Mutation testing** (kaputt, through sborka's `io.github.youndie.sborka.mutation`) is wired on `mutant-core` and
 inert until `mutationTest` is named: `./gradlew --no-configuration-cache :mutant-core:mutationTest` mutates the lines
 changed since `origin/main`; `-Pmutation.since=<rev>` moves the base and `-Pmutation.target=<glob>,<glob>` narrows it to
-files. Desktop tests only, and slow — a few files of a recent fix take hours; B-215 holds what it found.
+files. Desktop tests only, and slow — a few files of a recent fix take hours; `-Pmutation.tests=<Class>,<Class>` tries the
+mutants on those tests alone, in about a minute, and a survivor then is one they miss. B-215 holds what it found.
 
 **The motion bench** (B-216) plays research D27's gestures on every host, from one scene in the sample's common code
 (`sample/.../motion/`), and `python3 scripts/motion-summary.py <frames.csv> …` reads what any of them records:
