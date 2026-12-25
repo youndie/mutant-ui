@@ -148,6 +148,23 @@ class DialogFromBodyTest {
         }
 
     @Test
+    fun `turned back after the screen was long held, it is home in time`() =
+        stage { s, rest ->
+            val at = checkNotNull(rest.acid())
+            // The dialog's clock is a second ahead of the screen's by now.
+            open = true
+            s.frames(60)
+            open = false
+            s.frames(6)
+            open = true
+            s.frames(5)
+            open = false
+            s.frames(24)
+            val home = checkNotNull(s.settled().acid())
+            assertTrue(abs(home.first - at.first) <= 3 && abs(home.last - at.last) <= 6, "$at, then $home")
+        }
+
+    @Test
     fun `with no body of the key, or one with no slime, it tunes in as without one`() {
         fun film(
             from: Any?,
