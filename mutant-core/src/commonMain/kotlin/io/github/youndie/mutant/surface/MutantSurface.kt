@@ -48,6 +48,7 @@ import io.github.youndie.mutant.tokens.MutantBody
 import io.github.youndie.mutant.tokens.MutantColors
 import io.github.youndie.mutant.tokens.MutantFill
 import io.github.youndie.mutant.tokens.MutantGrid
+import io.github.youndie.mutant.tokens.MutantMotion
 import io.github.youndie.mutant.tokens.MutantProfile
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
@@ -167,6 +168,11 @@ internal fun MutantSurface(
     val turn = remember(morphKey, member) { MorphTurn(morphKey, member) }
     if (morphKey != null && member != null) {
         androidx.compose.runtime.DisposableEffect(turn) { onDispose { turn.leave(clock.nowMs) } }
+        androidx.compose.runtime.DisposableEffect(turn, group) {
+            val of = member.group
+            clock.keyed[morphKey] = of
+            onDispose { if (clock.keyed[morphKey] === of) clock.keyed -= morphKey }
+        }
     }
     keep.pooled = LocalMutantPoolBodies.current ?: !firstFrameWaits
     val stillOnce = LocalMutantStillLayersOnce.current
@@ -276,9 +282,12 @@ internal fun MutantSurface(
     if (signal.lost) enableTune.follow(true, clock.nowMs, still = true)
     enableTune.restartFor(signal.enablings, clock.nowMs, tuneStill)
     val steps = io.github.youndie.mutant.theme.LocalMutantSteppedMotion.current
+    turn.clean = state == BodyState.Success && group?.lends != null
+    // Its words come at the end of the way, on its own fill.
+    moves.pourMost = if (turn.clean) MutantMotion.SLIDE_MS else Double.POSITIVE_INFINITY
     turn.hold(
         tuneStill,
-        state != BodyState.Disabled && state != BodyState.Success,
+        (state != BodyState.Disabled && state != BodyState.Success) || turn.clean,
         tuneBodies?.hidesNow(clock) == true,
         steps,
         wear,
@@ -319,7 +328,7 @@ internal fun MutantSurface(
                 val k = heatNow ?: if (pausedPress) 1.0 else boil.at(now)
                 val from = moves.pourUnder
                 val g = drawn.value
-                val p = g?.let { stepped(now - moves.pourSince, pourDuration(it.slot.h), steppedNow) } ?: 1.0
+                val p = g?.let { stepped(now - moves.pourSince, moves.pourMs(it.slot.h), steppedNow) } ?: 1.0
                 // A pour asked for before the body first draws starts when it does: the old fill stands until then.
                 val pouring = from != null && !instantNow && (g == null || p < 1)
                 // A pour is drawn on every frame, and its front read on every frame with it.
@@ -579,7 +588,7 @@ internal fun MutantSurface(
 
     // Asked by the body's draw or by a neighbour's before it (B-256).
     fun startTurn() = turn.start(clock, bodyFill, moves, boil.takeIf { heatMachine == null && heat == null })
-    turn.follows = { engineSize == null && !fitted }
+    turn.follows = { engineSize == null && !fitted && !turn.clean }
     turn.scope = scope.takeIf { offFrame }
     turn.buildsInFrame = waits
     if (member != null) {
@@ -595,7 +604,7 @@ internal fun MutantSurface(
         member.group.steps = steps
         member.slime = { state != BodyState.Disabled && state != BodyState.Success }
         member.joins = {
-            member.slime() && tuneBodies?.hidden != true &&
+            member.slime() && !turn.lent && tuneBodies?.hidden != true &&
                 tune?.hides(clock, tuneStill) != true && !enableTune.hides(clock, tuneStill) && !sliding()
         }
         member.asks = { tuneBodies?.bud?.asks(clock.nowMs) == true }
@@ -692,6 +701,7 @@ internal fun MutantSurface(
     }
     Box(
         modifier
+            .then(if (morphKey != null) Modifier.lent(turn) else Modifier)
             .then(if (interactionSource != null) Modifier.mutantPressHoldWatch(pressHold) else Modifier)
             .onGloballyPositioned {
                 pressHold.coords = it
@@ -1186,7 +1196,7 @@ internal fun MutantSurface(
                                     paths,
                                     m.look,
                                     colors,
-                                    m.speckle ?: speckleOf(to),
+                                    m.speckle ?: if (turn.clean) Speckle.None else speckleOf(to),
                                     origin,
                                     m.dead,
                                     decor,
@@ -1318,6 +1328,36 @@ internal fun MutantSurface(
                     drawn.value = g
                 }
                 probe?.invoke(g)
+                if (turn.clean && shownState == BodyState.Success) {
+                    // B-274: a clean frame on its way from the body it comes out of, or that goes on from it, which has slime.
+                    val now = clock.nowMs
+                    val poured = if (instant) 1.0 else stepped(now - moves.pourSince, moves.pourMs(slot.h), steps)
+                    val under = moves.pourUnder?.takeIf { poured < 1 }
+                    if (under != null) clock.frame
+                    val plain = Instance(g.slot, g.k, g.bottomRadius, g.wave, g.shape, emptyList(), g.seed)
+                    val own =
+                        BodyLook(look.fill, look.highlight, look.ink, look.outline, shadow = null)
+                    val moment =
+                        if (turn.runs(clock) || under != null) {
+                            turn.moment(clock, plain, null, null, slot, own)
+                        } else {
+                            null
+                        }
+                    turn.showed(clock, plain, null, moment, { moment?.look ?: own }, bodyFill, Speckle.None, boil, d, {
+                        turn.shapeOf(plain, null)
+                    }) { at -> moves.picture(g, bodyFill, at, steps, instant) }
+                    if (moment != null) {
+                        val pour =
+                            under?.let { was ->
+                                BodyPour(
+                                    gen.pourFront(g, poured).toPath(),
+                                    was.base,
+                                    was.bands.filter { it.p > poured }.map { it.path(g) to it.color },
+                                )
+                            }
+                        return@drawWithCache drawTurn(slot, moment, g, pour)
+                    }
+                }
                 if (shownState == BodyState.Disabled || shownState == BodyState.Success) {
                     if (shownState == BodyState.Disabled && slot.edge && slot.w >= 40 &&
                         g.mosaicTiles.isEmpty()
@@ -1422,7 +1462,7 @@ internal fun MutantSurface(
                 }
                 val now = clock.nowMs
                 val pourP =
-                    pourAt?.first ?: if (instant) 1.0 else stepped(now - moves.pourSince, pourDuration(slot.h), steps)
+                    pourAt?.first ?: if (instant) 1.0 else stepped(now - moves.pourSince, moves.pourMs(slot.h), steps)
                 val pourUnder = pourAt?.second?.let { MutantPourUnder(it) } ?: moves.pourUnder
                 val run = moves.slideRun
                 val slideP = slideAt?.first ?: run.progress(now, instant, steps)
@@ -1684,6 +1724,14 @@ private const val OFF_SCREEN_REACH = 64
 
 /** The print theme's default slip, dp (tokens `genome.slip`: «тема «Копия» 1.5»). */
 private const val PRINT_SLIP: Double = 1.5
+
+/** B-274: the body and its words, not drawn while another shows in their stead, and drawn elsewhere while they are lifted. */
+private fun Modifier.lent(turn: MorphTurn): Modifier =
+    drawWithContent {
+        if (turn.lent) return@drawWithContent
+        val to = turn.lifted
+        if (to == null) drawContent() else to.record { this@drawWithContent.drawContent() }
+    }
 
 /** What one frame of a body is drawn with. */
 internal data class BodyPicture(

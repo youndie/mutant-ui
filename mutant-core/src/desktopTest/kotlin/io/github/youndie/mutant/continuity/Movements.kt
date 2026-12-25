@@ -504,6 +504,23 @@ internal val movements: List<Movement> =
         ) { on ->
             MutantDialog(on, "Стереть запись?", {}, key = "dialog") { MutantDialogAction("Да", {}, key = "dialog-ok") }
         },
+        // B-274: a button and the dialog it opens, each on a clock of its own.
+        Movement(
+            "a button becomes a dialog",
+            Gesture.Dialog,
+            listOf("MutantDialog", "MutantMorphKey"),
+            700,
+            pace = 2 * DIALOG_WAY / SLIDE + KEY_POUR,
+            tall = 260,
+            cuts = listOf(keyStills),
+        ) { on ->
+            MutantMorphGroup(Modifier.padding(start = 24.dp, top = 180.dp)) {
+                MutantMorphKey("erase") { MutantButton("Стереть", {}, key = "button") }
+            }
+            MutantDialog(on, "Стереть запись?", {}, key = "dialog", from = "erase") {
+                MutantDialogAction("Да", {}, key = "dialog-ok")
+            }
+        },
         Movement(
             "sheet",
             Gesture.Sheet,
@@ -1137,6 +1154,9 @@ private const val MORPH_WAY = 30
 
 /** The furthest a side of the body goes, dp: the left one of the card and the right one of the button. */
 private const val KEY_WAY = 232
+
+/** The furthest a side of the button goes to be the dialog's, dp (B-274). */
+private const val DIALOG_WAY = 180
 
 /** How much longer the search bar is than its button, dp (B-273). */
 private const val SEARCH_WAY = 252

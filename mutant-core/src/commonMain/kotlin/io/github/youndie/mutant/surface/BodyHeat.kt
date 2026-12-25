@@ -156,17 +156,22 @@ internal class HeatMachine {
         impulses++
     }
 
-    /** Goes on cooling from where [o] stands at [now]: the body it heated has become this one (B-236). */
+    /**
+     * Goes on cooling from where [o] stands at [now]: the body it heated has become this one (B-236). [o]'s clock is [ahead]
+     * of this one's, ms (B-274).
+     */
     fun takeOver(
         o: HeatMachine,
         now: Double,
+        ahead: Double = 0.0,
     ) {
         if (held) return
-        if (o.at(now) > at(now)) {
-            press.land(now, o.at(now))
-            letGo = if (o.on) now else o.letGo
+        val its = now + ahead
+        if (o.at(its) > at(now)) {
+            press.land(now, o.at(its))
+            letGo = if (o.on) now else o.letGo - ahead
         }
-        if (o.hoverAt(now) > hoverAt(now)) hover.land(now, o.hoverAt(now))
+        if (o.hoverAt(its) > hoverAt(now)) hover.land(now, o.hoverAt(its))
         impulses++
     }
 

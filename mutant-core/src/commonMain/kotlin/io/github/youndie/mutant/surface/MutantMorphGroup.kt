@@ -152,6 +152,17 @@ internal class MorphGroup(
         return if (at.isAttached) c.localPositionOf(at, Offset.Zero) else null
     }
 
+    /** What a body that comes with a key goes on from where none of this group left it: one of another group (B-274). */
+    var lends: (() -> MorphFrom?)? = null
+
+    /** The way of the body with [key]. */
+    fun turnOf(key: Any): MorphTurn? = members.find { it.key == key }?.turn
+
+    /** The body with [key] shows again, or shows no more. */
+    fun keyChanged(key: Any) {
+        members.find { it.key == key }?.let { changed(it) }
+    }
+
     // B-236: what the keyed bodies that left in this frame showed.
     private val left = HashMap<Any, MorphFrom>()
 

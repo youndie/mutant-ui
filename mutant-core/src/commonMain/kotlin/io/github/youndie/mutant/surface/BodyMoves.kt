@@ -213,6 +213,12 @@ internal class BodyMoves {
     var pourSince: Double = Double.NEGATIVE_INFINITY
         private set
 
+    /** The longest a pour may take here, ms (B-274). */
+    var pourMost = Double.POSITIVE_INFINITY
+
+    /** How long a pour takes over a body [h] dp high, ms. */
+    fun pourMs(h: Double): Double = minOf(pourDuration(h), pourMost)
+
     /** The slide: the request's own run where it brings one, else the body's. */
     var slideRun: MutantSlideRun = ownRun
         private set
@@ -248,7 +254,7 @@ internal class BodyMoves {
                     // Not yet drawn: the pour has not started, and the body shows what it poured over.
                     h == null -> 0.0
 
-                    else -> stepped(now - pourSince, pourDuration(h), steps)
+                    else -> stepped(now - pourSince, pourMs(h), steps)
                 }
             pourUnder =
                 when {
@@ -307,7 +313,7 @@ internal class BodyMoves {
         instant: Boolean,
     ): Pair<MutantPourUnder, Boolean> {
         val under = pourUnder
-        val p = if (instant) 1.0 else stepped(now - pourSince, pourDuration(g.slot.h), steps)
+        val p = if (instant) 1.0 else stepped(now - pourSince, pourMs(g.slot.h), steps)
         if (under == null || p >= 1) return MutantPourUnder(fill) to false
         val bands = (under.bands.filter { it.p > p } + MutantPourBand(fill, p)).map { it.left(g) }
         return MutantPourUnder(under.base, bands) to true

@@ -81,6 +81,44 @@ internal class MorphShape(
             )
         }
 
+        /**
+         * The clean frame of [el] (B-274): its plain rounded rectangle, on a grid of the generator's kind, with no noise on its
+         * edge, no drips and no mosaic.
+         */
+        fun clean(el: Slot): MorphShape {
+            val step = if (el.w > 200) 1.5 else .9
+            val nx = ceil((el.w + 14) / step).toInt() + 1
+            val ny = ceil((el.h + 31) / step).toInt() + 1
+            val body = FloatArray(nx * ny)
+            for (j in 0 until ny) {
+                val qy = abs(j * step - FieldMorph.TOP - el.h / 2) - el.h / 2 + el.r
+                for (i in 0 until nx) {
+                    val qx = abs(i * step - FieldMorph.LEFT - el.w / 2) - el.w / 2 + el.r
+                    val out = jsHypot(max(qx, 0.0), max(qy, 0.0))
+                    body[j * nx + i] = (min(max(qx, qy), 0.0) + out - el.r).toFloat()
+                }
+            }
+            return MorphShape(
+                el.ox,
+                el.oy,
+                el.w,
+                el.h,
+                el.r,
+                0.0,
+                el.r,
+                body,
+                FloatArray(nx * ny),
+                nx,
+                ny,
+                step,
+                0,
+                emptyList(),
+                emptyList(),
+                GenPath(emptyList()),
+                el.textZone,
+            )
+        }
+
         /** The node the generator takes a block's value from, and that value. */
         private fun middles(
             g: Instance,
@@ -650,22 +688,22 @@ internal class FieldMorph {
         }
     }
 
-    private companion object {
+    internal companion object {
         /** The engine's grid starts this far left of the slot and above it, dp. */
         const val LEFT = 7.0
         const val TOP = 13.0
 
         /** How deep inside the slot the outline, the highlight and what moves them can lie, dp. */
-        const val RIM = 16.0
+        private const val RIM = 16.0
 
         /** How deep in the words' zone, which has 6 dp of its own round them, a flow line is gone, dp. */
-        const val ROOM = 4.0
+        private const val ROOM = 4.0
 
         /** The furthest a node of a block is from its middle, of the block's side. */
-        const val HALF_DIAGONAL = .7071
+        private const val HALF_DIAGONAL = .7071
 
         /** The grid grows for a body that bulges past it, as the generator's does (B-97), dp. */
-        const val PAD = 8.0
-        const val MOST_PAD = 32.0
+        private const val PAD = 8.0
+        private const val MOST_PAD = 32.0
     }
 }

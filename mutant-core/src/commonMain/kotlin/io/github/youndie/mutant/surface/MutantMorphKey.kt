@@ -28,6 +28,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
  * The key is that of the first body in [content], not of those inside it. Two bodies with one key at once are each by
  * themselves. While it runs the body keeps its necks to its neighbours, and tears or catches one where its picture leaves their
  * reach or comes into it (B-256).
+ *
+ * A dialog is outside of every group. Given the key as its `from`, it comes out of the body with it and goes back into it
+ * (B-274).
  */
 @Composable
 public fun MutantMorphKey(

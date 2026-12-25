@@ -26,6 +26,8 @@ import io.github.youndie.mutant.components.MutantCardTitle
 import io.github.youndie.mutant.components.MutantDialog
 import io.github.youndie.mutant.components.MutantDialogAction
 import io.github.youndie.mutant.components.MutantSegmentedButton
+import io.github.youndie.mutant.surface.MutantMorphGroup
+import io.github.youndie.mutant.surface.MutantMorphKey
 
 // The sections of Overlays, in the catalogue's order (`SpecCatalogue.kt`); `ComponentsPage` lays them out.
 
@@ -51,9 +53,26 @@ internal fun Dialogs(s: SampleStrings) {
                     MutantCardTitle(s.untitled)
                     MutantCardSubtitle(s.sideA)
                 }
-                MutantButton(s.openDialog, { open = true }, Modifier.focusRequester(opener), key = "open-dialog")
+                // B-274: the dialog comes out of the button and goes back into it.
+                MutantMorphGroup {
+                    MutantMorphKey("open-dialog") {
+                        MutantButton(
+                            s.openDialog,
+                            { open = true },
+                            Modifier.focusRequester(opener),
+                            key = "open-dialog",
+                        )
+                    }
+                }
             }
-            MutantDialog(open, s.eraseQuestion, { open = false }, text = s.eraseText, returnFocusTo = opener) {
+            MutantDialog(
+                open,
+                s.eraseQuestion,
+                { open = false },
+                text = s.eraseText,
+                returnFocusTo = opener,
+                from = "open-dialog",
+            ) {
                 MutantDialogAction(s.cancel, { open = false })
                 MutantDialogAction(s.erase, { open = false }, primary = true)
             }

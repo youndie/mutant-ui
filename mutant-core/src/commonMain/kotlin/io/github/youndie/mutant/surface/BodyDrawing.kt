@@ -136,6 +136,9 @@ internal class Speckle(
     companion object {
         const val TILE: Float = 40f
 
+        /** A clean frame's: none. */
+        val None = Speckle(emptyList(), 0f)
+
         fun of(
             cassette: String,
             stageKey: String,
