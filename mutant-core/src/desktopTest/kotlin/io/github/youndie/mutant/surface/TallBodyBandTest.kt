@@ -3,6 +3,7 @@ package io.github.youndie.mutant.surface
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -24,6 +25,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.MutantClock
@@ -136,6 +138,42 @@ class TallBodyBandTest {
                 "$name: $off of ${image[i].size} pixels more than $EDGE_LEVELS levels from the vector body",
             )
         }
+    }
+
+    /** B-262: the window's root is no larger than the body, which stands out of it; the image goes by the window. */
+    @Test
+    fun `a window's only body moved out of its root draws from its image what its vectors draw`() {
+        fun run(asImage: Boolean): Pair<List<Color>, Int> {
+            var shot = emptyList<Color>()
+            var images = 0
+            runDesktopComposeUiTest {
+                mainClock.autoAdvance = false
+                setContent {
+                    CompositionLocalProvider(
+                        LocalMutantBodyAsImage provides asImage,
+                        LocalMutantTickWaits provides true,
+                        LocalMutantFrameProbe provides { _, image, _ -> if (image) images++ },
+                    ) {
+                        ProvideMutantClock(remember { MutantClock() }) {
+                            val at = Modifier.offset(600.dp, 300.dp).size(200.dp, 100.dp)
+                            MutantSurface(MutantBody.Card, "card/b262", at) {}
+                        }
+                    }
+                }
+                // The first image comes with the fifth tick, 37 frames in.
+                repeat(80) { mainClock.advanceTimeByFrame() }
+                // Of the window: a node's own picture ends at the root.
+                val px = captureToImage().toPixelMap()
+                shot = List(280 * 180) { px[560 + it % 280, 260 + it / 280] }
+            }
+            return shot to images
+        }
+        val (image, used) = run(asImage = true)
+        val (vectors, _) = run(asImage = false)
+        assertTrue(used >= 3, "ticks drawn from images: $used")
+        assertTrue(vectors.toSet().size > 2, "a body is there")
+        val off = image.indices.count { premultipliedGap(image[it], vectors[it]) > EDGE_LEVELS }
+        assertTrue(off <= image.size * EDGE_SHARE, "$off of ${image.size} pixels")
     }
 
     private fun ComposeUiTest.tallCard(

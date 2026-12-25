@@ -70,7 +70,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (13)
+## Open (12)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -85,10 +85,9 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
 | [B-238](docs/backlog/B-238-components-that-morph.md) `[ ]` | The kit's own components take the morph | P2 | L | B-235, B-236, B-237 |
-| [B-262](docs/backlog/B-262-a-small-root-moved-in-its-window.md) `[ ]` | A window's only body, moved by its offset, draws nothing | P3 | S | B-255 |
 | [B-269](docs/backlog/B-269-two-that-bud-from-both-sides.md) `[ ]` | Two that bud at once from both sides part the row until they meet | P3 | S | B-268 |
 
-## Closed (256)
+## Closed (257)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -354,6 +353,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-259](docs/backlog/B-259-buds-go-in-their-order.md) `[x]` - Buds set out in the order they are laid out
 - [B-260](docs/backlog/B-260-the-desktop-suite-fits-its-heap.md) `[x]` - The desktop suite keeps nothing from one test to the next
 - [B-261](docs/backlog/B-261-a-tongue-keeps-its-outline-between-ticks.md) `[x]` - A pulled tongue keeps its outline and its drips between ticks
+- [B-262](docs/backlog/B-262-a-small-root-moved-in-its-window.md) `[x]` - A window's only body, moved by its offset, draws nothing
 - [B-264](docs/backlog/B-264-a-scene-closed-in-the-gate-threw.md) `[x]` - Closing a filmed scene threw once from inside Compose
 - [B-265](docs/backlog/B-265-the-tongues-word-comes-in.md) `[x]` - The tongue's word comes in over frames when refreshing starts
 - [B-266](docs/backlog/B-266-the-browser-keeps-no-earlier-instance.md) `[x]` - In the browser a body takes back an instance it had before
