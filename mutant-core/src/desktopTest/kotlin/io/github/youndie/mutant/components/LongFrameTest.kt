@@ -30,6 +30,7 @@ import io.github.youndie.mutant.surface.LocalMutantBodyAsImage
 import io.github.youndie.mutant.surface.LocalMutantTickWaits
 import io.github.youndie.mutant.surface.MutantAppear
 import io.github.youndie.mutant.surface.MutantScreen
+import io.github.youndie.mutant.surface.onUiThread
 import io.github.youndie.mutant.theme.MutantScreenClock
 import io.github.youndie.mutant.theme.MutantTheme
 import org.jetbrains.skia.Bitmap
@@ -124,46 +125,50 @@ class LongFrameTest {
         longAt: Int = -1,
         longMs: Long = 16,
         start: Boolean = true,
-    ): List<List<Int>> {
-        var on by mutableStateOf(false)
-        val scene =
-            ImageComposeScene(420, 420, Density(1f)) {
-                // The picture of a tick must not depend on how fast the thread building it ran.
-                CompositionLocalProvider(LocalMutantTickWaits provides true, LocalMutantBodyAsImage provides false) {
-                    MutantTheme(reduceMotion = false) {
-                        MutantScreenClock {
-                            Box(Modifier.size(420.dp).background(MutantTheme.colors.background).padding(16.dp)) {
-                                kind.content(on)
+    ): List<List<Int>> =
+        onUiThread {
+            var on by mutableStateOf(false)
+            val scene =
+                ImageComposeScene(420, 420, Density(1f)) {
+                    // The picture of a tick must not depend on how fast the thread building it ran.
+                    CompositionLocalProvider(
+                        LocalMutantTickWaits provides true,
+                        LocalMutantBodyAsImage provides false,
+                    ) {
+                        MutantTheme(reduceMotion = false) {
+                            MutantScreenClock {
+                                Box(Modifier.size(420.dp).background(MutantTheme.colors.background).padding(16.dp)) {
+                                    kind.content(on)
+                                }
                             }
                         }
                     }
                 }
-            }
-        try {
-            var now = 0L
+            try {
+                var now = 0L
 
-            fun frame(ms: Long): List<Int> {
-                now += ms * 1_000_000
-                val image = scene.render(now)
-                val bitmap = Bitmap.makeFromImage(image)
-                val bytes = checkNotNull(bitmap.readPixels())
-                return List(bytes.size / 4) { i ->
-                    (bytes[4 * i].toInt() and 255) or ((bytes[4 * i + 1].toInt() and 255) shl 8) or
-                        ((bytes[4 * i + 2].toInt() and 255) shl 16)
+                fun frame(ms: Long): List<Int> {
+                    now += ms * 1_000_000
+                    val image = scene.render(now)
+                    val bitmap = Bitmap.makeFromImage(image)
+                    val bytes = checkNotNull(bitmap.readPixels())
+                    return List(bytes.size / 4) { i ->
+                        (bytes[4 * i].toInt() and 255) or ((bytes[4 * i + 1].toInt() and 255) shl 8) or
+                            ((bytes[4 * i + 2].toInt() and 255) shl 16)
+                    }
                 }
+                repeat(24) { scene.render(now + 16_000_000L * (it + 1)) }
+                now += 16_000_000L * 24
+                on = start
+                kind.press?.takeIf { start }?.let {
+                    scene.sendPointerEvent(PointerEventType.Press, it, type = PointerType.Touch)
+                    scene.sendPointerEvent(PointerEventType.Release, it, type = PointerType.Touch)
+                }
+                return@onUiThread List(count) { frame(if (it == longAt) longMs else 16) }
+            } finally {
+                scene.close()
             }
-            repeat(24) { scene.render(now + 16_000_000L * (it + 1)) }
-            now += 16_000_000L * 24
-            on = start
-            kind.press?.takeIf { start }?.let {
-                scene.sendPointerEvent(PointerEventType.Press, it, type = PointerType.Touch)
-                scene.sendPointerEvent(PointerEventType.Release, it, type = PointerType.Touch)
-            }
-            return List(count) { frame(if (it == longAt) longMs else 16) }
-        } finally {
-            scene.close()
         }
-    }
 
     private fun assertDelayed(longAt: Int) {
         val wrong = ArrayList<String>()

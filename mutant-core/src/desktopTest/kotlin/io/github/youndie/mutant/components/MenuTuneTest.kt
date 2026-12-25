@@ -30,6 +30,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import io.github.youndie.mutant.surface.onUiThread
 import io.github.youndie.mutant.theme.MutantTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -168,22 +169,25 @@ class MenuTuneTest {
         var rows by mutableStateOf(items)
         private var frame = 0
         private val scene =
-            ImageComposeScene(260, 230, Density(1f)) {
-                MutantTheme {
-                    Box(Modifier.size(260.dp, 230.dp).background(MutantTheme.colors.background)) {
-                        MutantMenu(on, {}, rows, if (rows.isEmpty()) -1 else 1, {}, key = "m")
+            onUiThread {
+                ImageComposeScene(260, 230, Density(1f)) {
+                    MutantTheme {
+                        Box(Modifier.size(260.dp, 230.dp).background(MutantTheme.colors.background)) {
+                            MutantMenu(on, {}, rows, if (rows.isEmpty()) -1 else 1, {}, key = "m")
+                        }
                     }
                 }
             }
 
         /** The picture [frames] on, at 60 Hz: how many colours it has and a digest of it. */
-        fun after(frames: Int): Pair<Int, Int> {
-            repeat(frames - 1) { scene.render(frame++ * FRAME) }
-            val shot = scene.render(frame++ * FRAME).toComposeImageBitmap().toPixelMap()
-            return shot.buffer.toHashSet().size to shot.buffer.contentHashCode()
-        }
+        fun after(frames: Int): Pair<Int, Int> =
+            onUiThread {
+                repeat(frames - 1) { scene.render(frame++ * FRAME) }
+                val shot = scene.render(frame++ * FRAME).toComposeImageBitmap().toPixelMap()
+                shot.buffer.toHashSet().size to shot.buffer.contentHashCode()
+            }
 
-        override fun close() = scene.close()
+        override fun close() = onUiThread { scene.close() }
     }
 
     @Test

@@ -37,7 +37,7 @@ internal class MorphLook(
     val asImage: Boolean = true,
 )
 
-/** B-233's scene: [WIDE] × [TALL] px at 1 dp a pixel, its frames 16 ms apart, its clock [clock]. */
+/** B-233's scene: [WIDE] × [TALL] px at 1 dp a pixel, its frames 16 ms apart, its clock [clock]. It lives on the UI's thread. */
 internal class MorphStage(
     val clock: MutantClock = MutantClock(startMs = 5_000.0, frozen = true),
     look: MorphLook = MorphLook(),
@@ -50,42 +50,47 @@ internal class MorphStage(
         private set
     private var now = 0L
     private var root: Job? = null
+    private val faults = SceneFaults()
     private val scene =
-        ImageComposeScene(WIDE, TALL, Density(1f)) {
-            root = rememberCoroutineScope().coroutineContext.job.top()
-            CompositionLocalProvider(
-                LocalMutantFirstFrameWaits provides if (look.browser) false else null,
-                LocalMutantBodyOnGpu provides look.browser,
-                LocalMutantPoolBodies provides (look.browser || look.pool),
-                LocalMutantTickWaits provides !look.browser,
-                LocalMutantBodyAsImage provides look.asImage,
-                LocalMutantFrameProbe provides { _, image, _ ->
-                    draws++
-                    if (image) images++
-                },
-            ) {
-                MutantTheme(reduceMotion = look.reduceMotion) {
-                    ProvideMutantClock(clock) {
-                        Box(Modifier.fillMaxSize().background(MutantTheme.colors.background)) { content() }
+        onUiThread {
+            ImageComposeScene(WIDE, TALL, Density(1f), coroutineContext = faults.context) {
+                root = rememberCoroutineScope().coroutineContext.job.top()
+                CompositionLocalProvider(
+                    LocalMutantFirstFrameWaits provides if (look.browser) false else null,
+                    LocalMutantBodyOnGpu provides look.browser,
+                    LocalMutantPoolBodies provides (look.browser || look.pool),
+                    LocalMutantTickWaits provides !look.browser,
+                    LocalMutantBodyAsImage provides look.asImage,
+                    LocalMutantFrameProbe provides { _, image, _ ->
+                        draws++
+                        if (image) images++
+                    },
+                ) {
+                    MutantTheme(reduceMotion = look.reduceMotion) {
+                        ProvideMutantClock(clock) {
+                            Box(Modifier.fillMaxSize().background(MutantTheme.colors.background)) { content() }
+                        }
                     }
                 }
             }
         }
 
     /** The next frame's pixels. */
-    fun frame(): Shown {
-        now += 16
-        val bitmap = Bitmap.makeFromImage(scene.render(now * 1_000_000))
-        val px = IntArray(WIDE * TALL)
-        val argb = ImageInfo(WIDE, TALL, ColorType.BGRA_8888, ColorAlphaType.PREMUL)
-        ByteBuffer
-            .wrap(checkNotNull(bitmap.readPixels(argb)))
-            .order(ByteOrder.LITTLE_ENDIAN)
-            .asIntBuffer()
-            .get(px)
-        bitmap.close()
-        return Shown(px)
-    }
+    fun frame(): Shown =
+        onUiThread {
+            now += 16
+            val bitmap = Bitmap.makeFromImage(scene.render(now * 1_000_000))
+            val px = IntArray(WIDE * TALL)
+            val argb = ImageInfo(WIDE, TALL, ColorType.BGRA_8888, ColorAlphaType.PREMUL)
+            ByteBuffer
+                .wrap(checkNotNull(bitmap.readPixels(argb)))
+                .order(ByteOrder.LITTLE_ENDIAN)
+                .asIntBuffer()
+                .get(px)
+            bitmap.close()
+            faults.raise()
+            Shown(px)
+        }
 
     /** The next frame once all that was asked for off the frame is built, however busy the machine. */
     fun settled(): Shown {
@@ -109,13 +114,13 @@ internal class MorphStage(
     fun click(
         x: Int,
         y: Int,
-    ) {
+    ) = onUiThread {
         for (type in listOf(PointerEventType.Press, PointerEventType.Release)) {
             scene.sendPointerEvent(type, Offset(x.toFloat(), y.toFloat()))
         }
     }
 
-    override fun close() = scene.close()
+    override fun close() = onUiThread { scene.close() }
 
     companion object {
         const val WIDE = 320
