@@ -867,7 +867,6 @@ internal class PullGlide(
             doneAt = Double.NaN
             riding = false
             askedAt = if (still) Double.NaN else now
-            runs++
             if (shown.pill * shown.whole > LEAST_SCALE) turn(shown, now)
         } else if (was == true) {
             doneAt = now

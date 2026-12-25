@@ -25,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.theme.MutantTheme
 import kotlin.math.abs
@@ -370,33 +371,62 @@ class PullToRefreshMotionTest {
     }
 
     @Test
-    fun `on the screen the word comes in over the frames and stays`() {
-        for (byHand in listOf(true, false)) {
+    fun `a tongue no longer than the short one has no word`() {
+        assertEquals(0f, hung(40f, refreshing = true).tongueWord)
+        assertEquals(.5f, hung((40f + REFRESH_AT) / 2, refreshing = true).tongueWord)
+        assertEquals(1f, hung(REFRESH_AT, refreshing = true).tongueWord)
+    }
+
+    /**
+     * Frames of the word from refreshing begun on: how much of it shows in each, which is no frame's jump, and in the end is all.
+     * One word, at its own size, is there from the first of them that has the tongue.
+     */
+    private fun ComposeUiTest.wordComes(
+        how: String,
+        readFrom: Float,
+    ) {
+        val sizes = HashSet<IntSize>()
+        val seen =
+            List(2 * FRAMES) {
+                mainClock.advanceTimeByFrame()
+                val nodes = onAllNodes(hasText("ОБНОВЛЯЕМ"), useUnmergedTree = true).fetchSemanticsNodes()
+                assertTrue(nodes.size <= 1, "$how, frame $it: the word is drawn ${nodes.size} times")
+                sizes += nodes.map { word -> word.size }
+                if (gap() >= readFrom) wordShows() else Double.NaN
+            }.filterNot { it.isNaN() }
+        val steps = seen.zipWithNext { a, b -> b - a }
+        assertTrue(steps.all { abs(it) <= steepest(1f, FRAME_MS) + .05 }, "$how: $seen")
+        assertTrue(seen.takeLast(FRAMES).all { it > .9 }, "$how, there to stay: $seen")
+        assertEquals(1, sizes.size, "$how, the word's sizes: $sizes")
+    }
+
+    @Test
+    fun `let go past the line, the word comes in over the frames and stays`() {
+        // At the line itself nothing glides: the word alone moves.
+        for (held in listOf(MAX_PULL, REFRESH_AT)) {
             runComposeUiTest {
-                val refreshing = screen()
-                if (byHand) {
-                    pull(MAX_PULL * 2 + 40f)
-                    mainClock.advanceTimeBy(500)
-                    assertTrue(wordShows() < .4, "no word under the finger: ${wordShows()}")
-                    onNodeWithTag("list").performTouchInput { up() }
-                } else {
-                    refreshing(true)
-                }
-                val seen =
-                    List(2 * FRAMES) {
-                        mainClock.advanceTimeByFrame()
-                        val nodes =
-                            onAllNodes(hasText("ОБНОВЛЯЕМ"), useUnmergedTree = true).fetchSemanticsNodes().size
-                        assertTrue(nodes <= 1, "by hand $byHand, frame $it: the word is drawn $nodes times")
-                        // The tongue is there to be read once it is all but the long one.
-                        if (byHand || gap() > REFRESH_AT - 2) wordShows() else Double.NaN
-                    }.filterNot { it.isNaN() }
-                val steps = seen.zipWithNext { a, b -> b - a }
-                assertTrue(steps.all { abs(it) <= steepest(1f, FRAME_MS) + .05 }, "by hand $byHand: $seen")
-                assertTrue(seen.takeLast(FRAMES).all { it > .9 }, "by hand $byHand, there to stay: $seen")
+                screen()
+                pull(2 * held + SLOP)
+                assertEquals(held, gap())
+                mainClock.advanceTimeBy(500)
+                val bare = wordShows()
+                assertTrue(bare < .4, "no word under the finger: $bare")
+                onNodeWithTag("list").performTouchInput { up() }
+                mainClock.advanceTimeByFrame()
+                assertTrue(wordShows() - bare <= steepest(1f, FRAME_MS) + .05, "held at $held: ${wordShows()} at once")
+                wordComes("held at $held", REFRESH_AT)
             }
         }
     }
+
+    @Test
+    fun `refreshing by code, the word comes in over the frames and stays`() =
+        runComposeUiTest {
+            val refreshing = screen()
+            refreshing(true)
+            // The tongue is there to be read once it is all but the long one.
+            wordComes("by code", REFRESH_AT - 2)
+        }
 
     @Test
     fun `the glide eases out, landing at rest`() {
@@ -429,6 +459,9 @@ class PullToRefreshMotionTest {
 
         /** A finger's pull, dp of the gap a ms; the pill's width with the label of the page, the long tongue's size. */
         const val HAND = .2f
+
+        /** What a finger moves before it pulls, px. */
+        const val SLOP = 18f
         const val PILL = 102f
         const val WIDEST = 124f
         const val TALL = 34f

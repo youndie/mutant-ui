@@ -41,5 +41,8 @@ tongue passes the short one, and is whole as the gap lands on 74. Let go past th
 
 **Checked.** `refreshing begun, the tongue's word comes in no faster than its ease`: from eight gaps, by code and past the line, at 60 and 120 Hz.
 `turned at any moment of the pill…` has no exception for a new tongue; in its place, what is drawn under a hundredth of its size has no place to be held to.
-On the screen, by a finger and by code, the word is read from the pixels: it never steps back, and is drawn once in every frame, the one it passes into the body in too. A pull still composes
-in three frames at most. The frames were looked at in a strip. MUTANTS Not looked at in a browser or on a phone.
+On the screen, by a finger let go past the line and at the line itself, and by code, the word is read from the pixels: no frame of it jumps, and it is drawn once in every frame, the one it passes into the body in too. A pull still composes
+in three frames at most. The frames were looked at in a strip. 
+
+Eleven faults put in by hand, ten caught, beside a control with nothing broken; four of the ten only after the tests were added to. The one alive: the word stays over the body for good, which draws the same.
+A twelfth showed a line that did nothing, which is gone. Not looked at in a browser or on a phone.
