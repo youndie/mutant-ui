@@ -1,12 +1,17 @@
 package io.github.youndie.mutant.sample
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.components.MutantButton
 import io.github.youndie.mutant.components.MutantButtonState
 import io.github.youndie.mutant.components.MutantExtendedFab
@@ -14,6 +19,8 @@ import io.github.youndie.mutant.components.MutantFab
 import io.github.youndie.mutant.components.MutantIconButton
 import io.github.youndie.mutant.components.MutantOutlinedButton
 import io.github.youndie.mutant.components.MutantSegmentedButton
+import io.github.youndie.mutant.components.MutantSpeedDial
+import io.github.youndie.mutant.components.MutantSpeedDialAction
 import io.github.youndie.mutant.components.MutantTextButton
 import io.github.youndie.mutant.icons.MutantIcons
 
@@ -64,6 +71,27 @@ internal fun Fabs(s: SampleStrings) {
             MutantFab(MutantIcons.Add, s.newRecording, {}, key = "fab-pressed", interactionSource = held(true))
         }
     }
+    TryIt(s) {
+        var open by remember { mutableStateOf(false) }
+        // B-271: the dial takes its FAB's room alone, so the page keeps the actions' over it.
+        Cell(s.vDial) {
+            Box(Modifier.height(DIAL_ROOM), contentAlignment = Alignment.BottomStart) {
+                MutantSpeedDial(
+                    open,
+                    { open = it },
+                    MutantIcons.Add,
+                    s.newRecording,
+                    listOf(
+                        MutantSpeedDialAction(s.rename, MutantIcons.Edit),
+                        MutantSpeedDialAction(s.share, MutantIcons.Share),
+                        MutantSpeedDialAction(s.erase, MutantIcons.Delete),
+                    ),
+                    {},
+                    key = "fab-dial",
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -86,3 +114,6 @@ internal fun Segments(s: SampleStrings) {
         }
     }
 }
+
+/** The FAB and three actions over it, 64 dp each, and the waves of the last. */
+private val DIAL_ROOM = 256.dp

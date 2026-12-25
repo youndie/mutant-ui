@@ -43,6 +43,7 @@ import io.github.youndie.mutant.components.MutantSearchSuggestions
 import io.github.youndie.mutant.components.MutantSegmentedButton
 import io.github.youndie.mutant.components.MutantSlider
 import io.github.youndie.mutant.components.MutantSnackbar
+import io.github.youndie.mutant.components.MutantSpeedDial
 import io.github.youndie.mutant.components.MutantSwitch
 import io.github.youndie.mutant.components.MutantTab
 import io.github.youndie.mutant.components.MutantTableColumn
@@ -77,6 +78,7 @@ class KeyboardFocusSweepTest {
             Control("IconButton") { f -> MutantIconButton(MutantIcons.Search, "Поиск", f) },
             Control("Fab") { f -> MutantFab(MutantIcons.Add, "Добавить", f) },
             Control("ExtendedFab") { f -> MutantExtendedFab("Запись", MutantIcons.Add, f) },
+            Control("SpeedDial") { f -> MutantSpeedDial(false, { f() }, MutantIcons.Add, "Добавить", emptyList(), {}) },
             Control("Chip") { f -> MutantChip("Чип", false, f) },
             Control("Chip.Selected") { f -> MutantChip("Чип", true, f) },
             Control("Checkbox") { f -> MutantCheckbox(false, { f() }, label = "Галка") },

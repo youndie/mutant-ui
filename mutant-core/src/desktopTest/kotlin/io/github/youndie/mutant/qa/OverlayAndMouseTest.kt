@@ -51,6 +51,7 @@ import io.github.youndie.mutant.components.MutantNavigationItem
 import io.github.youndie.mutant.components.MutantOutlinedButton
 import io.github.youndie.mutant.components.MutantRadioButton
 import io.github.youndie.mutant.components.MutantSnackbar
+import io.github.youndie.mutant.components.MutantSpeedDial
 import io.github.youndie.mutant.components.MutantSwitch
 import io.github.youndie.mutant.components.MutantTab
 import io.github.youndie.mutant.components.MutantTabs
@@ -221,6 +222,9 @@ class OverlayAndMouseTest {
             Target("TextButton") { f -> MutantTextButton("Пуск", f, Modifier.testTag("t")) },
             Target("IconButton") { f -> MutantIconButton(MutantIcons.Search, "Поиск", f, Modifier.testTag("t")) },
             Target("Fab") { f -> MutantFab(MutantIcons.Add, "Добавить", f, Modifier.testTag("t")) },
+            Target("SpeedDial") { f ->
+                MutantSpeedDial(false, { f() }, MutantIcons.Add, "Добавить", emptyList(), {}, Modifier.testTag("t"))
+            },
             Target("Chip") { f -> MutantChip("Чип", false, f, Modifier.testTag("t")) },
             Target("Checkbox") { f -> MutantCheckbox(false, { f() }, Modifier.testTag("t"), label = "Галка") },
             Target("RadioButton") { f -> MutantRadioButton(false, f, Modifier.testTag("t"), label = "Радио") },

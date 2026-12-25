@@ -70,7 +70,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (11)
+## Open (15)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -84,9 +84,13 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P2 | M | - |
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
-| [B-238](docs/backlog/B-238-components-that-morph.md) `[ ]` | The kit's own components take the morph | P2 | L | B-235, B-236, B-237 |
+| [B-271](docs/backlog/B-271-speed-dial.md) `[~]` | A FAB whose actions bud out of it | P2 | M | - |
+| [B-272](docs/backlog/B-272-snackbar-under-a-fab.md) `[ ]` | A snackbar lifts the FAB and joins it | P2 | M | - |
+| [B-273](docs/backlog/B-273-icon-button-becomes-a-search-bar.md) `[ ]` | An icon button becomes the search bar | P2 | S/M | - |
+| [B-274](docs/backlog/B-274-button-becomes-a-dialog.md) `[ ]` | A button becomes the dialog it opens | P2 | L | - |
+| [B-275](docs/backlog/B-275-menu-out-of-its-anchor.md) `[ ]` | A menu comes out of the button that opened it | P3 | L | B-240 |
 
-## Closed (259)
+## Closed (260)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -368,6 +372,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-235](docs/backlog/B-235-two-looks-in-one-body.md) `[x]` - Two fills, two states, one body
 - [B-236](docs/backlog/B-236-one-body-becomes-another.md) `[x]` - One body becomes another
 - [B-237](docs/backlog/B-237-bodies-bud-and-return.md) `[x]` - A new body buds from its neighbour and returns into it
+- [B-238](docs/backlog/B-238-components-that-morph.md) `[x]` - The kit's own components take the morph
 - [B-239](docs/backlog/B-239-the-morph-in-the-sample.md) `[x]` - The morph in the sample, under a finger
 - [B-256](docs/backlog/B-256-a-body-keeps-its-necks-as-it-changes.md) `[x]` - A body keeps its necks as it becomes another
 - [B-263](docs/backlog/B-263-a-neighbour-the-layout-moves.md) `[x]` - A neighbour the layout moves goes to its place in one frame

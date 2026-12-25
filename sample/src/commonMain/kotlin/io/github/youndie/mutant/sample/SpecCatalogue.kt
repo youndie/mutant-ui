@@ -76,7 +76,7 @@ internal enum class SpecId(
     ),
     Fab(
         SpecGroup.Actions,
-        listOf("MutantFab", "MutantExtendedFab"),
+        listOf("MutantFab", "MutantExtendedFab", "MutantSpeedDial"),
         "Floating action",
         "Плавающая кнопка",
         "The screen's most used action, over its content.",
