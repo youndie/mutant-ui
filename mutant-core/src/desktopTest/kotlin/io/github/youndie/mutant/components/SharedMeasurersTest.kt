@@ -18,6 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /** B-260: the labels' shared layouts go with the window they were laid out in. */
 class SharedMeasurersTest {
@@ -78,14 +79,18 @@ class SharedMeasurersTest {
     @Test
     fun `a zoomed window lets go of the sizes it went through`() {
         var zoom by mutableStateOf(1f)
+        val wide = ArrayList<Int>()
         window({
-            CompositionLocalProvider(LocalDensity provides Density(zoom)) { MutantText(AnnotatedString("one")) }
+            CompositionLocalProvider(LocalDensity provides Density(zoom)) {
+                MutantText(AnnotatedString("one"), onTextLayout = { wide += it.size.width })
+            }
         }) { w ->
             for (i in 0..8) {
                 zoom = 1f + i / 8f
                 w.render(i * 16_000_000L)
             }
             assertEquals(2, kept)
+            assertTrue(wide.last() > 1.8 * wide.first(), "laid out at the size of now: $wide")
         }
     }
 
@@ -120,6 +125,19 @@ class SharedMeasurersTest {
         second.onForgotten()
         SharedMeasurers.Use(key(2f)).onForgotten()
         assertNotSame(second.measurer, SharedMeasurers.Use(key()).also { it.onForgotten() }.measurer)
+    }
+
+    @Test
+    fun `one taken up again stays while others go`() {
+        val first = SharedMeasurers.Use(key())
+        first.onForgotten()
+        val again = SharedMeasurers.Use(key())
+        assertSame(first.measurer, again.measurer)
+        SharedMeasurers.Use(key(2f)).onForgotten()
+        val beside = SharedMeasurers.Use(key())
+        assertSame(again.measurer, beside.measurer)
+        beside.onForgotten()
+        again.onForgotten()
     }
 
     @Test
