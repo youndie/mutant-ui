@@ -61,6 +61,8 @@ import kotlin.math.min
  * a list shows from a body under the list; one that shows no slime (disabled, or a clean frame of success); and one that is
  * tuning in or out or sliding in its own slot. One that becomes another by a [MutantMorphKey], or takes another size, keeps
  * its necks all the way, and tears or catches where its picture leaves the reach or comes into it (B-256).
+ * Those joined to it that the layout moves in the same frame, as the rest of a row, go to their places with it: their pictures
+ * and words do, and their touch targets are there at once (B-263).
  *
  * Bodies of different fills join too, each keeping its own up to where the later one ends.
  *

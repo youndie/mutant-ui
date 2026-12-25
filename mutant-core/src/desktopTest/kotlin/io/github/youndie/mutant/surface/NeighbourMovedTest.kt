@@ -97,11 +97,12 @@ class NeighbourMovedTest {
             for (keyed in listOf(false, true)) {
                 for (among in listOf(Arrangement.Start, Arrangement.End)) {
                     for (two in listOf(false, true)) {
-                        for (turnedAt in if (browser) listOf(9) else listOf(1, 7, 14, 40)) {
+                        for (turnedAt in if (browser) listOf(9, 40) else listOf(1, 7, 14, 40)) {
                             val name = "browser $browser, keyed $keyed, $among, two $two, turned at $turnedAt"
                             stage(browser) { Three(keyed, among, two) }.use { s ->
                                 var last = s.frames(30)
                                 assertEquals(1, last.pieces(), name)
+                                val was = last.ends().let { (l, r) -> r - l }
                                 for (i in 1..turnedAt + 40) {
                                     on = i <= turnedAt
                                     val now = if (browser) s.settled() else s.frame()
@@ -113,6 +114,11 @@ class NeighbourMovedTest {
                                         wrong += "$name, frame $i: from $l–$r to $l1–$r1, the words by $word"
                                     }
                                     last = now
+                                    if (i == 40 && turnedAt == 40) {
+                                        val more = now.ends().let { (l, r) -> r - l } - was
+                                        val by = MORE - LESS + if (two) 20 else 0
+                                        if (abs(more - by) > 3) wrong += "$name: wider by $more, not $by"
+                                    }
                                 }
                             }
                         }
@@ -173,13 +179,34 @@ class NeighbourMovedTest {
         }
     }
 
-    /** The last stands too far from the second for a neck. */
+    /** The last stands too far from the first for a neck, in its reach and out of it. */
     @Test
     fun `one that is not joined is where it is laid out at once`() {
+        for (gap in listOf(20, 40)) {
+            stage {
+                MutantMorphGroup(Modifier.absoluteOffset(8.dp, 60.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap.dp)) {
+                        Lime("first", width = if (on) 100 else 60)
+                        Lime("third", width = 60) {
+                            Box(Modifier.absoluteOffset(10.dp, 18.dp).size(12.dp).background(Color.White))
+                        }
+                    }
+                }
+            }.use { s ->
+                val was = s.frames(30).words()
+                on = true
+                assertEquals(was + 40, s.frame().words(), "$gap dp apart")
+            }
+        }
+    }
+
+    @Test
+    fun `where the gaps change and nobody does it is where it is laid out at once`() {
         stage {
             MutantMorphGroup(Modifier.absoluteOffset(8.dp, 60.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) {
-                    Lime("first", width = if (on) 100 else 60)
+                Row(horizontalArrangement = Arrangement.spacedBy(if (on) 9.dp else 4.dp)) {
+                    Lime("first", width = 60)
+                    Lime("second", width = 60)
                     Lime("third", width = 60) {
                         Box(Modifier.absoluteOffset(10.dp, 18.dp).size(12.dp).background(Color.White))
                     }
@@ -188,7 +215,7 @@ class NeighbourMovedTest {
         }.use { s ->
             val was = s.frames(30).words()
             on = true
-            assertEquals(was + 40, s.frame().words())
+            assertEquals(was + 10, s.frame().words())
         }
     }
 

@@ -15,6 +15,8 @@ import kotlinx.coroutines.cancel
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 /**
  * B-249: a body asked for at another size at every tick, each taking longer than a tick to build. The builds stand in a queue
@@ -69,6 +71,15 @@ class BuildsInTurnTest {
         for (w in 60..70) surface.ask(w, inTurn = false)
         built()
         assertEquals(70, width)
+        surface.cancel()
+    }
+
+    /** B-263: a body and its neighbours all ask in one frame. */
+    @Test
+    fun `none who asks has it in the frame it is first asked for in`() {
+        val surface = surface()
+        repeat(3) { assertNull(held.takeNext(listOf(60), 16.0, surface) { bodyOf(60) }) }
+        assertNotNull(held.takeNext(listOf(60), 32.0, surface) { bodyOf(60) })
         surface.cancel()
     }
 
