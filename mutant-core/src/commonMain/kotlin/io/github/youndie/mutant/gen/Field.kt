@@ -635,16 +635,21 @@ internal class IsoLines(
             if (holeWidth(l) >= minHole) continue
             val a = starts[l]
             val b = starts[l + 1]
+            var ia = fd.nx
+            var ib = 0
             var ja = fd.ny
             var jb = 0
             for (i in a until b) {
+                val x = (xs[i] - fd.x0) / fd.step + fd.pad
+                ia = min(ia, floor(x).toInt())
+                ib = max(ib, ceil(x).toInt())
                 val y = (ys[i] - fd.y0) / fd.step + fd.pad
                 ja = min(ja, floor(y).toInt())
                 jb = max(jb, ceil(y).toInt())
             }
             for (j in max(ja, 0)..min(jb, fd.ny - 1)) {
                 val y = fd.y0 + (j - fd.pad) * fd.step
-                for (i in 0 until fd.nx) {
+                for (i in max(ia, 0)..min(ib, fd.nx - 1)) {
                     if (fd.values[j * fd.nx + i] >= iso && within(a, b, fd.x0 + (i - fd.pad) * fd.step, y)) {
                         fd.values[j * fd.nx + i] = (iso - SHUT).toFloat()
                         fd.layers?.whole?.set(j * fd.nx + i, (iso - SHUT).toFloat())

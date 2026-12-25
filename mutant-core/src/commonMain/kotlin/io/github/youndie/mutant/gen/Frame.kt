@@ -107,9 +107,11 @@ internal class FrameSteps(
         val el = g.slot
         val fd = field.field()
         val flow = if (g.flowLines.isEmpty()) GenPath.Empty else gen.flowLinePath(g, t, boilPhase, boil)
-        val lines = if (paths || fd.layers != null) march(fd, 0.0) else null
-        val contour = if (paths && lines != null) smoothPath(lines, OUTLINE_STEP, MIN_HOLE) else GenPath.Empty
-        if (fd.layers != null) lines?.shutHoles(MIN_HOLE)
+        val lines = march(fd, 0.0)
+        val contour = if (paths) smoothPath(lines, OUTLINE_STEP, MIN_HOLE) else GenPath.Empty
+        // Whoever draws from the field leaves out the holes the outline does (B-267). A frame made with its paths may be drawn
+        // from its field too, as a body that has just cooled is.
+        lines.shutHoles(MIN_HOLE)
         if (!paths) return BodyFrame(contour, GenPath.Empty, flow, prims, fd, boilPhase, boil, steadyWebs)
         val highlight =
             smoothPath(
