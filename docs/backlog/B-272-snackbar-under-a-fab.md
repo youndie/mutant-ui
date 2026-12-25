@@ -43,6 +43,7 @@ What the design does not state (D15):
   message takes the old one's place in one frame.
 - What sinks is cut at the dock's foot alone, so it may stand on a navigation bar; over the FAB nothing is cut.
 - No parity cell and no golden moves: a snackbar by itself is what it was.
+- Where it is given no width to go across, as in a row that scrolls, it is as wide as the wider of the two: the QA sweeps threw on it at first.
 - What it leaves: the pace on phones and in a real browser is [B-240](B-240-the-morph-on-every-platform.md)'s. A `MutantSpeedDial` in it is
   lifted but joins nothing, its bodies being a group of their own.
 

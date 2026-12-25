@@ -56,11 +56,14 @@ public fun MutantSnackbarDock(
             val foot = FOOT.roundToPx() + windowInsets.getBottom(this)
             val bar = measurables[0].measure(c.copy(minHeight = 0))
             val main = measurables[1].measure(c.copy(minWidth = 0, minHeight = 0))
+            // With no width to go across, as wide as the wider of the two.
+            val side = SIDE.roundToPx()
+            val w = if (c.hasBoundedWidth) c.maxWidth else maxOf(bar.width, main.width + 2 * side, c.minWidth)
             dock.below = foot + DRIPS.roundToPx()
-            layout(c.maxWidth, main.height + foot) {
+            layout(w, main.height + foot) {
                 val base = main.height
                 bar.placeRelative(0, base - bar.height)
-                main.placeRelativeWithLayer(c.maxWidth - main.width - SIDE.roundToPx(), base - main.height) {
+                main.placeRelativeWithLayer(w - main.width - side, base - main.height) {
                     if (bar.height > 0) {
                         translationY = -((1 - dock.out()) * (bar.height + GAP.roundToPx())).toFloat()
                     }
