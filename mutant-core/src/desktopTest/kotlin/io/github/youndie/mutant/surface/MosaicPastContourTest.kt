@@ -183,36 +183,37 @@ class MosaicPastContourTest {
     private fun sheet(
         colors: MutantColors,
         d: Float,
-    ): ByteArray {
-        val wDp = 760
-        val hDp = 470
-        val scene =
-            ImageComposeScene((wDp * d).toInt(), (hDp * d).toInt(), Density(d)) {
-                Row(
-                    Modifier.fillMaxSize().background(colors.page).padding(24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(40.dp),
-                ) {
-                    for (past in listOf(false, true)) {
-                        MutantTheme(colors = colors, mosaicPastContour = past) {
-                            ProvideMutantClock(MutantClock(startMs = STILL_MS, frozen = true)) {
-                                Column(Modifier.width(336.dp), verticalArrangement = Arrangement.spacedBy(32.dp)) {
-                                    BasicText(
-                                        if (past) "B-137: past the contour" else "As designed",
-                                        style = TextStyle(color = colors.text, fontSize = 14.sp),
-                                    )
-                                    Content()
+    ): ByteArray =
+        onUiThread {
+            val wDp = 760
+            val hDp = 470
+            val scene =
+                ImageComposeScene((wDp * d).toInt(), (hDp * d).toInt(), Density(d)) {
+                    Row(
+                        Modifier.fillMaxSize().background(colors.page).padding(24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(40.dp),
+                    ) {
+                        for (past in listOf(false, true)) {
+                            MutantTheme(colors = colors, mosaicPastContour = past) {
+                                ProvideMutantClock(MutantClock(startMs = STILL_MS, frozen = true)) {
+                                    Column(Modifier.width(336.dp), verticalArrangement = Arrangement.spacedBy(32.dp)) {
+                                        BasicText(
+                                            if (past) "B-137: past the contour" else "As designed",
+                                            style = TextStyle(color = colors.text, fontSize = 14.sp),
+                                        )
+                                        Content()
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
-        // The bodies are built off the first frame (B-75) and drawn from a later one.
-        var image: org.jetbrains.skia.Image? = null
-        repeat(6) { image = scene.render(it * 16_000_000L) }
-        scene.close()
-        return image!!.encodeToData(EncodedImageFormat.PNG)!!.bytes
-    }
+            // The bodies are built off the first frame (B-75) and drawn from a later one.
+            var image: org.jetbrains.skia.Image? = null
+            repeat(6) { image = scene.render(it * 16_000_000L) }
+            scene.close()
+            return@onUiThread image!!.encodeToData(EncodedImageFormat.PNG)!!.bytes
+        }
 
     @Composable
     private fun Content() {

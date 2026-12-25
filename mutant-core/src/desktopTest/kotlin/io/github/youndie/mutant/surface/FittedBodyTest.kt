@@ -28,62 +28,63 @@ class FittedBodyTest {
     private var own = 0
 
     /** Eight sizes, one every [EVERY] frames; [inFrame] as the desktop and the phones draw, else each build [LATE] frames long. */
-    private fun grown(inFrame: Boolean) {
-        BodyPool.clear()
-        val queue = ArrayDeque<Pair<Int, Runnable>>()
-        var frame = 0
-        var building = false
-        val byHand =
-            object : CoroutineDispatcher() {
-                override fun dispatch(
-                    context: CoroutineContext,
-                    block: Runnable,
-                ) {
-                    // One that lets the thread go goes on in the same frame.
-                    if (building) queue.addFirst(frame to block) else queue.addLast(frame + LATE to block)
-                }
-            }
-        var width by mutableIntStateOf(FIRST)
-        val scene =
-            ImageComposeScene(200, 80, Density(1f)) {
-                CompositionLocalProvider(
-                    LocalMutantFirstFrameWaits provides inFrame,
-                    LocalMutantBodyOnGpu provides false,
-                    LocalMutantAheadOn provides (if (inFrame) aheadDispatcher else byHand),
-                    LocalMutantFrameProbe provides { _, _, _ -> own++ },
-                ) {
-                    MutantTheme(reduceMotion = false) {
-                        MutantSurface(
-                            MutantBody.Btn,
-                            "fitted",
-                            Modifier.size(width.dp, 30.dp),
-                            probe = { drawn += width to it.slot.w.toInt() },
-                            fitted = true,
-                        ) { Box(Modifier) }
+    private fun grown(inFrame: Boolean) =
+        onUiThread {
+            BodyPool.clear()
+            val queue = ArrayDeque<Pair<Int, Runnable>>()
+            var frame = 0
+            var building = false
+            val byHand =
+                object : CoroutineDispatcher() {
+                    override fun dispatch(
+                        context: CoroutineContext,
+                        block: Runnable,
+                    ) {
+                        // One that lets the thread go goes on in the same frame.
+                        if (building) queue.addFirst(frame to block) else queue.addLast(frame + LATE to block)
                     }
                 }
-            }
-        try {
-            fun frames(count: Int) =
-                repeat(count) {
-                    frame++
-                    building = true
-                    while (queue.isNotEmpty() && queue.first().first <= frame) queue.removeFirst().second.run()
-                    building = false
-                    scene.render(frame * 16_000_000L)
+            var width by mutableIntStateOf(FIRST)
+            val scene =
+                ImageComposeScene(200, 80, Density(1f)) {
+                    CompositionLocalProvider(
+                        LocalMutantFirstFrameWaits provides inFrame,
+                        LocalMutantBodyOnGpu provides false,
+                        LocalMutantAheadOn provides (if (inFrame) aheadDispatcher else byHand),
+                        LocalMutantFrameProbe provides { _, _, _ -> own++ },
+                    ) {
+                        MutantTheme(reduceMotion = false) {
+                            MutantSurface(
+                                MutantBody.Btn,
+                                "fitted",
+                                Modifier.size(width.dp, 30.dp),
+                                probe = { drawn += width to it.slot.w.toInt() },
+                                fitted = true,
+                            ) { Box(Modifier) }
+                        }
+                    }
                 }
-            frames(6 * LATE)
-            drawn.clear()
-            own = 0
-            repeat(8) {
-                width += 8
-                frames(EVERY)
+            try {
+                fun frames(count: Int) =
+                    repeat(count) {
+                        frame++
+                        building = true
+                        while (queue.isNotEmpty() && queue.first().first <= frame) queue.removeFirst().second.run()
+                        building = false
+                        scene.render(frame * 16_000_000L)
+                    }
+                frames(6 * LATE)
+                drawn.clear()
+                own = 0
+                repeat(8) {
+                    width += 8
+                    frames(EVERY)
+                }
+            } finally {
+                scene.close()
+                BodyPool.clear()
             }
-        } finally {
-            scene.close()
-            BodyPool.clear()
         }
-    }
 
     @Test
     fun `where its frame waits it is drawn at each size as itself`() {

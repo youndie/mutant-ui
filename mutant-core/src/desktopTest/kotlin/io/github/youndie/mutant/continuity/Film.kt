@@ -30,7 +30,9 @@ import io.github.youndie.mutant.surface.LocalMutantDrawnTimeProbe
 import io.github.youndie.mutant.surface.LocalMutantFirstFrameWaits
 import io.github.youndie.mutant.surface.LocalMutantPoolBodies
 import io.github.youndie.mutant.surface.LocalMutantTickWaits
+import io.github.youndie.mutant.surface.SceneFaults
 import io.github.youndie.mutant.surface.aheadDispatcher
+import io.github.youndie.mutant.surface.onUiThread
 import io.github.youndie.mutant.theme.DEFAULT_CASSETTE
 import io.github.youndie.mutant.theme.MutantTheme
 import kotlinx.coroutines.CoroutineDispatcher
@@ -87,8 +89,21 @@ internal class Shot(
     val ticked: Boolean = false,
 )
 
-/** Films [m] and hands each frame to [see], the one before the movement starts first. */
+/**
+ * Films [m] on the UI's thread and hands each frame to [see], the one before the movement starts first. Whatever it throws, it says
+ * what was filmed (B-264).
+ */
 internal fun film(
+    m: Movement,
+    take: Take,
+    see: (Shot) -> Unit,
+) = try {
+    onUiThread { filmed(m, take, see) }
+} catch (e: Throwable) {
+    throw AssertionError("${m.name}, $take: $e", e)
+}
+
+private fun filmed(
     m: Movement,
     take: Take,
     see: (Shot) -> Unit,
@@ -101,8 +116,9 @@ internal fun film(
     val built = ArrayList<String>()
     var root: Job? = null
     val held = if (take.late > 0 || take.slow > 0) LateBuilds(take.late) else null
+    val faults = SceneFaults()
     val scene =
-        ImageComposeScene(WIDE, m.tall, Density(1f)) {
+        ImageComposeScene(WIDE, m.tall, Density(1f), coroutineContext = faults.context) {
             root = rememberCoroutineScope().coroutineContext.job.top()
             CompositionLocalProvider(
                 LocalMutantFirstFrameWaits provides if (take.browser) false else null,
@@ -148,6 +164,7 @@ internal fun film(
                     .asIntBuffer()
                     .get(out)
                 bitmap.close()
+                faults.raise()
                 out
             }
         val step = 1000.0 / take.hz

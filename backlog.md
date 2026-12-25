@@ -70,7 +70,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (18)
+## Open (17)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -85,7 +85,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
 | [B-238](docs/backlog/B-238-components-that-morph.md) `[ ]` | The kit's own components take the morph | P2 | L | B-235, B-236, B-237 |
-| [B-264](docs/backlog/B-264-a-scene-closed-in-the-gate-threw.md) `[ ]` | Closing a filmed scene threw once from inside Compose | P2 | S | - |
 | [B-265](docs/backlog/B-265-the-tongues-word-comes-in.md) `[ ]` | The tongue's word comes in over frames when refreshing starts | P2 | S | B-248 |
 | [B-266](docs/backlog/B-266-the-browser-keeps-no-earlier-instance.md) `[ ]` | In the browser a body takes back an instance it had before | P2 | S | B-251 |
 | [B-267](docs/backlog/B-267-the-shader-draws-holes-the-engine-leaves-out.md) `[ ]` | The shader leaves out the holes the engine leaves out | P2 | S | - |
@@ -93,7 +92,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-215](docs/backlog/B-215-mutation-survivors.md) `[ ]` | What kaputt's mutants say about four recent fixes | P3 | S | - |
 | [B-262](docs/backlog/B-262-a-small-root-moved-in-its-window.md) `[ ]` | A window's only body, moved by its offset, draws nothing | P3 | S | B-255 |
 
-## Closed (250)
+## Closed (251)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -358,6 +357,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-259](docs/backlog/B-259-buds-go-in-their-order.md) `[x]` - Buds set out in the order they are laid out
 - [B-260](docs/backlog/B-260-the-desktop-suite-fits-its-heap.md) `[x]` - The desktop suite keeps nothing from one test to the next
 - [B-261](docs/backlog/B-261-a-tongue-keeps-its-outline-between-ticks.md) `[x]` - A pulled tongue keeps its outline and its drips between ticks
+- [B-264](docs/backlog/B-264-a-scene-closed-in-the-gate-threw.md) `[x]` - Closing a filmed scene threw once from inside Compose
 
 **Bodies in a group join, part, bud and become one another on every host within the same bar**
 

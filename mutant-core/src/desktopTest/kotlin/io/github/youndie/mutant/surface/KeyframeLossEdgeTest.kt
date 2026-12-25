@@ -43,49 +43,50 @@ class KeyframeLossEdgeTest {
         val ground: Int,
     )
 
-    private fun loss(hz: Int): List<Frame> {
-        var ran = false
-        var draws = 0
-        var cut = false
-        val scene =
-            ImageComposeScene(WIDE, TALL, Density(1f)) {
-                MutantTheme {
-                    ProvideMutantClock(MutantClock(startMs = 3_000.0)) {
-                        KeyframeLossBody(Modifier.fillMaxSize().background(GROUND), GROUND, null, {
-                            val mosh = LocalMutantMoshScene.current
-                            val body = rememberMoshBody(mosh)
-                            Box(
-                                Modifier
-                                    .fillMaxSize()
-                                    .onGloballyPositioned { body.coords = it }
-                                    .drawWithCache {
-                                        moshBehind(mosh, body, snapshot = { drawRect(BODY) }) {
-                                            draws++
-                                            cut = mosh?.cutPath() != null
-                                            drawRect(BODY)
-                                        }
-                                    },
-                            )
-                        }, probe = { ran = it })
+    private fun loss(hz: Int): List<Frame> =
+        onUiThread {
+            var ran = false
+            var draws = 0
+            var cut = false
+            val scene =
+                ImageComposeScene(WIDE, TALL, Density(1f)) {
+                    MutantTheme {
+                        ProvideMutantClock(MutantClock(startMs = 3_000.0)) {
+                            KeyframeLossBody(Modifier.fillMaxSize().background(GROUND), GROUND, null, {
+                                val mosh = LocalMutantMoshScene.current
+                                val body = rememberMoshBody(mosh)
+                                Box(
+                                    Modifier
+                                        .fillMaxSize()
+                                        .onGloballyPositioned { body.coords = it }
+                                        .drawWithCache {
+                                            moshBehind(mosh, body, snapshot = { drawRect(BODY) }) {
+                                                draws++
+                                                cut = mosh?.cutPath() != null
+                                                drawRect(BODY)
+                                            }
+                                        },
+                                )
+                            }, probe = { ran = it })
+                        }
                     }
                 }
-            }
-        val out = ArrayList<Frame>()
-        try {
-            for (i in 0 until 3 * hz) {
-                draws = 0
-                val image = scene.render(i * 1_000_000_000L / hz).toComposeImageBitmap().toPixelMap()
-                var ground = 0
-                for (y in 0 until TALL) {
-                    for (x in 0 until WIDE) if (image[x, y].let { it.green > .5f && it.red < .1f }) ground++
+            val out = ArrayList<Frame>()
+            try {
+                for (i in 0 until 3 * hz) {
+                    draws = 0
+                    val image = scene.render(i * 1_000_000_000L / hz).toComposeImageBitmap().toPixelMap()
+                    var ground = 0
+                    for (y in 0 until TALL) {
+                        for (x in 0 until WIDE) if (image[x, y].let { it.green > .5f && it.red < .1f }) ground++
+                    }
+                    out += Frame(ran, draws, cut, ground)
                 }
-                out += Frame(ran, draws, cut, ground)
+            } finally {
+                scene.close()
             }
-        } finally {
-            scene.close()
+            return@onUiThread out
         }
-        return out
-    }
 
     private fun held(look: (hz: Int, seen: List<Frame>) -> Unit) {
         for (hz in listOf(60, 120)) {
@@ -145,31 +146,32 @@ class KeyframeLossEdgeTest {
     private fun at(
         n: Int,
         running: Boolean,
-    ): IntArray {
-        val first = moshPlan("5", 1, WIDE, TALL)
-        val clock = if (running) MutantClock(startMs = 3_000.0) else MutantClock(startMs = 3_000.0, frozen = true)
-        val scene =
-            ImageComposeScene(WIDE, TALL, Density(1f)) {
-                MutantTheme {
-                    ProvideMutantClock(clock) {
-                        val stands = if (running) null else (n * 125 + 1) / first.durationMs
-                        KeyframeLossBody(Modifier.fillMaxSize().background(GROUND), GROUND, stands, { Told() })
+    ): IntArray =
+        onUiThread {
+            val first = moshPlan("5", 1, WIDE, TALL)
+            val clock = if (running) MutantClock(startMs = 3_000.0) else MutantClock(startMs = 3_000.0, frozen = true)
+            val scene =
+                ImageComposeScene(WIDE, TALL, Density(1f)) {
+                    MutantTheme {
+                        ProvideMutantClock(clock) {
+                            val stands = if (running) null else (n * 125 + 1) / first.durationMs
+                            KeyframeLossBody(Modifier.fillMaxSize().background(GROUND), GROUND, stands, { Told() })
+                        }
                     }
                 }
+            try {
+                var frame = 0L
+                var image = scene.render(0)
+                // The loss starts at the first tick past 3500: at 3625.
+                while (if (running) clock.nowMs < 3_625 + n * 125 else frame < 20) {
+                    image = scene.render(++frame * 16_000_000)
+                }
+                val m = image.toComposeImageBitmap().toPixelMap()
+                return@onUiThread IntArray(WIDE * TALL) { m[it % WIDE, it / WIDE].toArgb() }
+            } finally {
+                scene.close()
             }
-        try {
-            var frame = 0L
-            var image = scene.render(0)
-            // The loss starts at the first tick past 3500: at 3625.
-            while (if (running) clock.nowMs < 3_625 + n * 125 else frame < 20) {
-                image = scene.render(++frame * 16_000_000)
-            }
-            val m = image.toComposeImageBitmap().toPixelMap()
-            return IntArray(WIDE * TALL) { m[it % WIDE, it / WIDE].toArgb() }
-        } finally {
-            scene.close()
         }
-    }
 
     @Test
     fun `at each step a running loss shows what a frozen one shows there`() {
@@ -183,38 +185,39 @@ class KeyframeLossEdgeTest {
     }
 
     @Test
-    fun `under the pause a loss is gone and off the screen it asks for nothing`() {
-        val clock = MutantClock(startMs = 3_000.0)
-        var reduce by mutableStateOf(false)
-        var shown by mutableStateOf(true)
-        var ran = false
-        val scene =
-            ImageComposeScene(WIDE, TALL, Density(1f)) {
-                MutantTheme(reduceMotion = reduce) {
-                    ProvideMutantClock(clock) {
-                        val over = Modifier.fillMaxSize().background(GROUND)
-                        if (shown) KeyframeLossBody(over, GROUND, null, { Told() }, probe = { ran = it })
+    fun `under the pause a loss is gone and off the screen it asks for nothing`() =
+        onUiThread {
+            val clock = MutantClock(startMs = 3_000.0)
+            var reduce by mutableStateOf(false)
+            var shown by mutableStateOf(true)
+            var ran = false
+            val scene =
+                ImageComposeScene(WIDE, TALL, Density(1f)) {
+                    MutantTheme(reduceMotion = reduce) {
+                        ProvideMutantClock(clock) {
+                            val over = Modifier.fillMaxSize().background(GROUND)
+                            if (shown) KeyframeLossBody(over, GROUND, null, { Told() }, probe = { ran = it })
+                        }
                     }
                 }
+            try {
+                var frame = 0L
+                while (!ran && frame < 100) scene.render(++frame * 16_000_000)
+                assertTrue(ran, "no loss came")
+                // Three steps in, so that its blocks have been pulled off their places.
+                repeat(24) { scene.render(++frame * 16_000_000) }
+                reduce = true
+                val m = scene.render(++frame * 16_000_000).toComposeImageBitmap().toPixelMap()
+                val wrong = (0 until WIDE * TALL).count { m[it % WIDE, it / WIDE] != toldAt(it % WIDE, it / WIDE) }
+                assertEquals(0, wrong, "pixels off the body in the pause's first frame")
+                assertEquals(1, clock.onRestTick.size)
+                shown = false
+                scene.render(++frame * 16_000_000)
+                assertEquals(0, clock.onRestTick.size, "told of ticks after it left")
+            } finally {
+                scene.close()
             }
-        try {
-            var frame = 0L
-            while (!ran && frame < 100) scene.render(++frame * 16_000_000)
-            assertTrue(ran, "no loss came")
-            // Three steps in, so that its blocks have been pulled off their places.
-            repeat(24) { scene.render(++frame * 16_000_000) }
-            reduce = true
-            val m = scene.render(++frame * 16_000_000).toComposeImageBitmap().toPixelMap()
-            val wrong = (0 until WIDE * TALL).count { m[it % WIDE, it / WIDE] != toldAt(it % WIDE, it / WIDE) }
-            assertEquals(0, wrong, "pixels off the body in the pause's first frame")
-            assertEquals(1, clock.onRestTick.size)
-            shown = false
-            scene.render(++frame * 16_000_000)
-            assertEquals(0, clock.onRestTick.size, "told of ticks after it left")
-        } finally {
-            scene.close()
         }
-    }
 
     private fun toldAt(
         x: Int,

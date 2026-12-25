@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import io.github.youndie.mutant.surface.onUiThread
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
@@ -43,7 +44,7 @@ class SharedMeasurersTest {
     private fun window(
         content: @Composable () -> Unit,
         body: (ImageComposeScene) -> Unit = { it.render(0) },
-    ) {
+    ) = onUiThread {
         val scene = ImageComposeScene(200, 100, Density(1f), content = content)
         try {
             body(scene)
