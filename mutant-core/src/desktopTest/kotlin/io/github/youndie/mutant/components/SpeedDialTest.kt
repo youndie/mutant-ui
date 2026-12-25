@@ -3,12 +3,17 @@ package io.github.youndie.mutant.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
@@ -34,6 +39,7 @@ import io.github.youndie.mutant.clock.MutantClock
 import io.github.youndie.mutant.icons.MutantIcons
 import io.github.youndie.mutant.qa.press
 import io.github.youndie.mutant.surface.MorphStage
+import io.github.youndie.mutant.surface.Shown
 import io.github.youndie.mutant.theme.MutantTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -59,7 +65,7 @@ class SpeedDialTest {
     ) = runComposeUiTest {
         mainClock.autoAdvance = false
         setContent {
-            val body = @androidx.compose.runtime.Composable {
+            val body = @Composable {
                 MutantTheme(reduceMotion = reduceMotion) {
                     Box(Modifier.size(300.dp, 400.dp)) {
                         MutantSpeedDial(
@@ -154,6 +160,53 @@ class SpeedDialTest {
         }
 
     @Test
+    fun `closed, it leaves Escape and the arrows to what is around it`() {
+        val heard = ArrayList<Key>()
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            setContent {
+                MutantTheme {
+                    Box(
+                        Modifier.onKeyEvent {
+                            if (it.type == KeyEventType.KeyDown) heard += it.key
+                            false
+                        },
+                    ) {
+                        MutantSpeedDial(open, { open = it }, MutantIcons.Add, "Добавить", actions, {})
+                    }
+                }
+            }
+            press(Key.Tab)
+            heard.clear()
+            val keys = listOf(Key.Escape, Key.DirectionUp, Key.DirectionDown)
+            keys.forEach { press(it) }
+            assertEquals(keys, heard)
+        }
+    }
+
+    @Test
+    fun `the FAB shows a plus while it is closed and a cross while it is open`() {
+        MorphStage(MutantClock(startMs = 5_000.0)) {
+            MutantSpeedDial(
+                open,
+                { open = it },
+                MutantIcons.Add,
+                null,
+                emptyList(),
+                {},
+                Modifier.absoluteOffset(130.dp, 150.dp),
+                key = "dial",
+            )
+        }.use { s ->
+            // 6 dp over the middle a plus has its line, and 5 dp up and across a cross has its own.
+            fun inked(p: Shown) = listOf(p[158, 172], p[163, 173]).map { it shr 8 and 255 < 90 }
+            assertEquals(listOf(true, false), inked(s.frames(4)))
+            open = true
+            assertEquals(listOf(false, true), inked(s.frames(4)))
+        }
+    }
+
+    @Test
     fun `the system's back closes it, and is let through while it is closed`() {
         var through = 0
         val input = DirectNavigationEventInput()
@@ -215,7 +268,7 @@ class SpeedDialTest {
             open = true
             // The rows between the first action and the FAB, and between the two: the page shows all across at home alone.
             val gaps = listOf(150 - 16 until 150, 150 - 80 until 150 - 64)
-            val parted = { p: io.github.youndie.mutant.surface.Shown ->
+            val parted = { p: Shown ->
                 gaps.map { g -> g.any { y -> (100..216).all { p[it, y] == page } } }
             }
             var joined = 0
