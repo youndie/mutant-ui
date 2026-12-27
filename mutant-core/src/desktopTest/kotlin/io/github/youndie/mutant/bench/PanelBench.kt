@@ -88,7 +88,8 @@ private fun play(
         repeat(30) { next() }
         println(
             "$panel $width dp ${if (waits == false) "free " else "waits"} opening ${n + 1}: " +
-                took.take(6).joinToString(" ") { "%6.1f".format(it / 1000.0) } + "   later %.1f ms".format(took.drop(6).max() / 1000.0),
+                took.take(6).joinToString(" ") { "%6.1f".format(it / 1000.0) } +
+                "   later %.1f ms".format(took.drop(6).max() / 1000.0),
         )
     }
     scene.close()
@@ -96,6 +97,16 @@ private fun play(
 
 fun main(args: Array<String>) {
     println("# B-277 panel bench, commit ${args.firstOrNull() ?: "unknown"}, ${System.getProperty("java.version")}")
-    for (panel in Panel.entries) for (width in listOf(390, 1280)) for (waits in listOf(null, false)) play(panel, waits, width)
+    for (panel in Panel.entries) {
+        for (width in listOf(390, 1280)) {
+            for (waits in listOf(null, false)) {
+                play(
+                    panel,
+                    waits,
+                    width,
+                )
+            }
+        }
+    }
     kotlin.system.exitProcess(0)
 }

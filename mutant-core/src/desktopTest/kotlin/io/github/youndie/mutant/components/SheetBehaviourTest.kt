@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.MutantClock
 import io.github.youndie.mutant.clock.ProvideMutantClock
 import io.github.youndie.mutant.surface.KeyframeLossBody
+import io.github.youndie.mutant.surface.LocalMutantTickWaits
 import io.github.youndie.mutant.theme.MutantScreenClock
 import io.github.youndie.mutant.theme.MutantTheme
 import kotlin.math.abs
@@ -68,7 +69,7 @@ class SheetBehaviourTest {
         val clock = MutantClock()
         mainClock.autoAdvance = false
         setContent {
-            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+            CompositionLocalProvider(LocalDensity provides Density(1f), LocalMutantTickWaits provides true) {
                 MutantTheme(reduceMotion = reduceMotion) {
                     ProvideMutantClock(clock) {
                         Box(Modifier.size(360.dp, 600.dp).testTag("screen")) {

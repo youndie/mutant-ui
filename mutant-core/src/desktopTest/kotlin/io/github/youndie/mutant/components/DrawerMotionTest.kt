@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.surface.KeyframeLossBody
+import io.github.youndie.mutant.surface.LocalMutantTickWaits
 import io.github.youndie.mutant.theme.MutantScreenClock
 import io.github.youndie.mutant.theme.MutantTheme
 import kotlin.math.abs
@@ -69,6 +70,7 @@ class DrawerMotionTest {
         val stage = Stage()
         setContent {
             CompositionLocalProvider(
+                LocalMutantTickWaits provides true,
                 LocalDensity provides Density(1f),
                 LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
             ) {

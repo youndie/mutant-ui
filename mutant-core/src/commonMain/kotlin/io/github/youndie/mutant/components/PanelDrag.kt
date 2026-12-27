@@ -18,8 +18,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import io.github.youndie.mutant.clock.MutantClock
-import io.github.youndie.mutant.surface.SetOut
 import io.github.youndie.mutant.clock.heard
+import io.github.youndie.mutant.surface.SetOut
 import io.github.youndie.mutant.surface.stepped
 import io.github.youndie.mutant.tokens.MutantMotion
 import kotlin.math.abs
