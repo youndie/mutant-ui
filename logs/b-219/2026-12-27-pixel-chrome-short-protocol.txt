@@ -1,0 +1,4 @@
+Written 2026-12-27 19:20:01, before the first number, at the owner's word.
+Three runs of 11 visits were void by the floor: V8's wasm code GC stalls the blank page about 300 s after the page opens (4 of 5 runs, trace in pixel-chrome-traced).
+So: 12 processes of 3 visits (222 s each), 60 counted gestures of the rarest kinds. All 12 count, none is dropped or repeated for its numbers.
+Temperature is recorded before and after, not waited for. The bench's tab is closed after each run. Bars and reader as in D27, unchanged.

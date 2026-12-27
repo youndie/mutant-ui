@@ -70,16 +70,23 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (11)
+## Open (18)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
 | [B-219](docs/backlog/B-219-the-baseline-on-every-platform.md) `[ ]` | The motion baseline on every platform | P0 | M | B-216, B-217, B-218 |
+| [B-276](docs/backlog/B-276-the-bench-lets-go-of-a-played-page.md) `[ ]` | The motion bench lets go of a page it has played | P0 | S | - |
+| [B-277](docs/backlog/B-277-a-sheet-and-a-drawer-open-within-a-frame.md) `[ ]` | A sheet and a drawer open without a long frame | P0 | M | - |
+| [B-280](docs/backlog/B-280-the-blank-page-wakes-the-collector.md) `[ ]` | The bench's blank page does not wake the browser's collector | P0 | S | B-276 |
 | [B-223](docs/backlog/B-223-a-hot-and-a-pouring-body-by-the-shader.md) `[ ]` | A pressed, pouring, sliding or hovered body stays on the shader | P1 | L | B-219 |
 | [B-226](docs/backlog/B-226-a-screens-first-visit.md) `[ ]` | A screen composed for the first time holds the bar | P1 | M | B-219 |
 | [B-234](docs/backlog/B-234-the-joined-body-by-the-shader.md) `[ ]` | A joined body drawn by the shader | P1 | M | B-233 |
 | [B-240](docs/backlog/B-240-the-morph-on-every-platform.md) `[ ]` | The morph holds the bar on every platform | P1 | M | B-216, B-234, B-236, B-237, B-239 |
 | [B-254](docs/backlog/B-254-the-warm-up-on-windows.md) `[ ]` | The warm-up of GPU programs, measured on Windows | P1 | S | B-227 |
+| [B-278](docs/backlog/B-278-the-venom-in-a-drawer.md) `[ ]` | The venom runs down a drawer without a long frame | P1 | S | - |
+| [B-279](docs/backlog/B-279-the-first-menu-in-a-browser.md) `[ ]` | The first menu of a page opens within the bar | P1 | S | - |
+| [B-281](docs/backlog/B-281-less-garbage-on-the-jvm.md) `[ ]` | The collector does not stop a gesture on the JVM | P1 | M | B-276, B-277, B-278 |
+| [B-282](docs/backlog/B-282-what-stops-safari.md) `[ ]` | What stops a gesture in Safari | P1 | M | B-276, B-277, B-279 |
 | [B-109](docs/backlog/B-109-bodies-as-vectors-in-the-browser.md) `[ ]` | Resting bodies as vectors in the browser | P2 | S | - |
 | [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P2 | M | - |
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
