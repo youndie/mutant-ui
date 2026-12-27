@@ -52,6 +52,11 @@ runs. The item stays open: the phones and Windows are to come.
 | Dialog | held | held | held |
 | KeyframeLossUnderAScroll | **not held**: p95 4 T, max 5 T | held | **not held**: p95 3 T, max 4 T |
 
+**The table is not the last word on two of its columns.** The bench kept every page it had played ([B-276](B-276-the-bench-lets-go-of-a-played-page.md)), so the heap grew by some 70 MB
+a visit. In Safari 34 of the 35 long intervals that were not the page's own work, and 16 of the 22 that were, fell in the last three visits of eleven; on the JVM the longest pause of the
+collector grew from 31 to 63 ms. Both columns are measured again once it is mended. What stands: Chrome's column, and on the JVM a sheet and a drawer coming in and the
+venom in a drawer, which are the thread's own work and the same in every visit.
+
 What is not told by the table:
 
 - **The JVM's red is three places and the collector.** Of 162 intervals over 2.5 T, 111 are the event thread's work, of which 105 are a sheet coming in, a drawer coming
@@ -61,7 +66,7 @@ What is not told by the table:
 | Host | Cell | Why |
 |---|---|---|
 | Chrome, Android | void, every kind | the floor: [B-280](B-280-the-blank-page-wakes-the-collector.md) |
-| Android | not measured | out of memory in the fourth visit: [B-276](B-276-the-kit-fits-a-phones-heap.md) |
+| Android | not measured | out of memory in the fourth visit, the bench's own doing: [B-276](B-276-the-bench-lets-go-of-a-played-page.md) |
 | iOS; Safari, iOS | not measured | the phone was not there |
 | Desktop JVM and Chrome, Windows | not measured | no machine |
 
