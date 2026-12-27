@@ -1,0 +1,183 @@
+# 2026-12-27-pixel-chrome-short-01-frames.csv
+#   commit 41b01cce, wasm bdd79b7e8d75 53150ae84bf1, browser android
+#   host browser
+#   page 411x728 at 2.625x, Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36
+#   gpu ANGLE (ARM, Mali-G78, OpenGL ES 3.2)
+#   hidden 0 ms of the run
+#   a secure page
+#   clock steps by 5 us, builds ahead through scheduler.postTask
+#   interval from one requestAnimationFrame callback to the next, by performance.now(); a frame the compositor shows late is not seen
+#   collector the browser does not say
+#   visits 3, 222 s
+#   T 16.63 ms, 60.1 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 3 of 3
+# 2026-12-27-pixel-chrome-short-02-frames.csv
+#   commit 41b01cce, wasm bdd79b7e8d75 53150ae84bf1, browser android
+#   host browser
+#   page 411x728 at 2.625x, Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36
+#   gpu ANGLE (ARM, Mali-G78, OpenGL ES 3.2)
+#   hidden 0 ms of the run
+#   a secure page
+#   clock steps by 5 us, builds ahead through scheduler.postTask
+#   interval from one requestAnimationFrame callback to the next, by performance.now(); a frame the compositor shows late is not seen
+#   collector the browser does not say
+#   visits 3, 222 s
+#   T 16.61 ms, 60.2 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 3 of 3
+# 2026-12-27-pixel-chrome-short-03-frames.csv
+#   commit 41b01cce, wasm bdd79b7e8d75 53150ae84bf1, browser android
+#   host browser
+#   page 411x728 at 2.625x, Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36
+#   gpu ANGLE (ARM, Mali-G78, OpenGL ES 3.2)
+#   hidden 0 ms of the run
+#   a secure page
+#   clock steps by 5 us, builds ahead through scheduler.postTask
+#   interval from one requestAnimationFrame callback to the next, by performance.now(); a frame the compositor shows late is not seen
+#   collector the browser does not say
+#   visits 3, 222 s
+#   T 16.61 ms, 60.2 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 3 of 3
+# 2026-12-27-pixel-chrome-short-04-frames.csv
+#   commit 41b01cce, wasm bdd79b7e8d75 53150ae84bf1, browser android
+#   host browser
+#   page 411x728 at 2.625x, Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36
+#   gpu ANGLE (ARM, Mali-G78, OpenGL ES 3.2)
+#   hidden 0 ms of the run
+#   a secure page
+#   clock steps by 5 us, builds ahead through scheduler.postTask
+#   interval from one requestAnimationFrame callback to the next, by performance.now(); a frame the compositor shows late is not seen
+#   collector the browser does not say
+#   visits 3, 222 s
+#   T 16.64 ms, 60.1 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 3 of 3
+# 2026-12-27-pixel-chrome-short-05-frames.csv
+#   commit 41b01cce, wasm bdd79b7e8d75 53150ae84bf1, browser android
+#   host browser
+#   page 411x728 at 2.625x, Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36
+#   gpu ANGLE (ARM, Mali-G78, OpenGL ES 3.2)
+#   hidden 0 ms of the run
+#   a secure page
+#   clock steps by 5 us, builds ahead through scheduler.postTask
+#   interval from one requestAnimationFrame callback to the next, by performance.now(); a frame the compositor shows late is not seen
+#   collector the browser does not say
+#   visits 3, 222 s
+#   T 16.62 ms, 60.2 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 3 of 3
+# 2026-12-27-pixel-chrome-short-06-frames.csv
+#   commit 41b01cce, wasm bdd79b7e8d75 53150ae84bf1, browser android
+#   host browser
+#   page 411x728 at 2.625x, Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36
+#   gpu ANGLE (ARM, Mali-G78, OpenGL ES 3.2)
+#   hidden 0 ms of the run
+#   a secure page
+#   clock steps by 5 us, builds ahead through scheduler.postTask
+#   interval from one requestAnimationFrame callback to the next, by performance.now(); a frame the compositor shows late is not seen
+#   collector the browser does not say
+#   visits 3, 222 s
+#   T 16.61 ms, 60.2 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 3 of 3
+# 2026-12-27-pixel-chrome-short-07-frames.csv
+#   commit 41b01cce, wasm bdd79b7e8d75 53150ae84bf1, browser android
+#   host browser
+#   page 411x728 at 2.625x, Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36
+#   gpu ANGLE (ARM, Mali-G78, OpenGL ES 3.2)
+#   hidden 0 ms of the run
+#   a secure page
+#   clock steps by 5 us, builds ahead through scheduler.postTask
+#   interval from one requestAnimationFrame callback to the next, by performance.now(); a frame the compositor shows late is not seen
+#   collector the browser does not say
+#   visits 3, 222 s
+#   T 16.62 ms, 60.2 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 3 of 3
+# 2026-12-27-pixel-chrome-short-08-frames.csv
+#   commit 41b01cce, wasm bdd79b7e8d75 53150ae84bf1, browser android
+#   host browser
+#   page 411x728 at 2.625x, Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36
+#   gpu ANGLE (ARM, Mali-G78, OpenGL ES 3.2)
+#   hidden 0 ms of the run
+#   a secure page
+#   clock steps by 5 us, builds ahead through scheduler.postTask
+#   interval from one requestAnimationFrame callback to the next, by performance.now(); a frame the compositor shows late is not seen
+#   collector the browser does not say
+#   visits 3, 222 s
+#   T 16.64 ms, 60.1 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 3 of 3
+# 2026-12-27-pixel-chrome-short-09-frames.csv
+#   commit 41b01cce, wasm bdd79b7e8d75 53150ae84bf1, browser android
+#   host browser
+#   page 411x728 at 2.625x, Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36
+#   gpu ANGLE (ARM, Mali-G78, OpenGL ES 3.2)
+#   hidden 0 ms of the run
+#   a secure page
+#   clock steps by 5 us, builds ahead through scheduler.postTask
+#   interval from one requestAnimationFrame callback to the next, by performance.now(); a frame the compositor shows late is not seen
+#   collector the browser does not say
+#   visits 3, 222 s
+#   T 16.63 ms, 60.1 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 3 of 3
+# 2026-12-27-pixel-chrome-short-10-frames.csv
+#   commit 41b01cce, wasm bdd79b7e8d75 53150ae84bf1, browser android
+#   host browser
+#   page 411x728 at 2.625x, Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36
+#   gpu ANGLE (ARM, Mali-G78, OpenGL ES 3.2)
+#   hidden 0 ms of the run
+#   a secure page
+#   clock steps by 5 us, builds ahead through scheduler.postTask
+#   interval from one requestAnimationFrame callback to the next, by performance.now(); a frame the compositor shows late is not seen
+#   collector the browser does not say
+#   visits 3, 222 s
+#   T 16.62 ms, 60.2 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 3 of 3
+# 2026-12-27-pixel-chrome-short-11-frames.csv
+#   commit 41b01cce, wasm bdd79b7e8d75 53150ae84bf1, browser android
+#   host browser
+#   page 411x728 at 2.625x, Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36
+#   gpu ANGLE (ARM, Mali-G78, OpenGL ES 3.2)
+#   hidden 0 ms of the run
+#   a secure page
+#   clock steps by 5 us, builds ahead through scheduler.postTask
+#   interval from one requestAnimationFrame callback to the next, by performance.now(); a frame the compositor shows late is not seen
+#   collector the browser does not say
+#   visits 3, 222 s
+#   T 16.61 ms, 60.2 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 3 of 3
+# 2026-12-27-pixel-chrome-short-12-frames.csv
+#   commit 41b01cce, wasm bdd79b7e8d75 53150ae84bf1, browser android
+#   host browser
+#   page 411x728 at 2.625x, Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36
+#   gpu ANGLE (ARM, Mali-G78, OpenGL ES 3.2)
+#   hidden 0 ms of the run
+#   a secure page
+#   clock steps by 5 us, builds ahead through scheduler.postTask
+#   interval from one requestAnimationFrame callback to the next, by performance.now(); a frame the compositor shows late is not seen
+#   collector the browser does not say
+#   visits 3, 222 s
+#   T 16.64 ms, 60.1 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 3 of 3
+
+gesture                   counted  longest p50            p95            max  missed          first  work p50    p95  stopped  verdict
+Blank                         132   18.2 (1 T)     59.1 (4 T)     78.7 (5 T)  0.19 %     35.0 (2 T)       2.0    4.5        -  the floor: over 2 T in more than 5 %, over 3 T
+PressAndRelease                96   29.3 (2 T)     67.8 (4 T)     73.4 (4 T) 10.25 %     44.6 (3 T)      15.1   30.2        -  void by the floor (not held: over 2 T in more than 5 %, over 3 T, missed over 2 %)
+Pour                           60   20.4 (1 T)     31.0 (2 T)     38.1 (2 T)  0.67 %     33.0 (2 T)       5.7   19.1        -  void by the floor (held)
+Melt                           96   20.7 (1 T)     29.2 (2 T)     36.6 (2 T)  0.55 %     28.5 (2 T)       6.1   18.2        -  void by the floor (held)
+Slide                          96   20.7 (1 T)     35.0 (2 T)     38.3 (2 T)  2.66 %     29.4 (2 T)       6.1   20.4        -  void by the floor (not held: missed over 2 %)
+Venom                          96   25.4 (2 T)     46.7 (3 T)     52.8 (3 T)  4.02 %     32.5 (2 T)      11.5   23.0        -  void by the floor (not held: over 2 T in more than 5 %, missed over 2 %)
+Tabs                           60   21.0 (1 T)     22.6 (1 T)     23.9 (1 T)  0.00 %     21.8 (1 T)       4.6   10.9        -  void by the floor (held)
+Carousel                       60   30.4 (2 T)     36.4 (2 T)     39.6 (2 T)  9.84 %     42.8 (3 T)      17.7   25.9        -  void by the floor (not held: missed over 2 %)
+CardTunesInAndOut              60   23.7 (1 T)     27.3 (2 T)     28.9 (2 T)  0.64 %     25.7 (2 T)      15.0   20.6        -  void by the floor (held)
+PullToRefresh                  60   21.8 (1 T)     25.1 (2 T)     26.8 (2 T)  0.17 %     99.1 (6 T)       6.1   18.8        -  void by the floor (not held: first run over 3 T)
+ScrollAndFling                 60   21.1 (1 T)     27.6 (2 T)     30.1 (2 T)  0.19 %     25.9 (2 T)       4.9   10.6        -  void by the floor (held)
+Menu                           60   24.2 (1 T)     35.6 (2 T)     38.6 (2 T)  1.63 %     63.5 (4 T)      11.5   17.2        -  void by the floor (not held: first run over 3 T)
+Tooltip                        60   24.8 (1 T)     29.9 (2 T)     37.0 (2 T)  0.88 %     29.7 (2 T)       7.7   21.1        -  void by the floor (held)
+Snackbar                       60   20.3 (1 T)     22.7 (1 T)     52.0 (3 T)  0.08 %     28.8 (2 T)       4.6   11.2        -  void by the floor (held)
+ScreenChange                   60   38.0 (2 T)     45.0 (3 T)     48.5 (3 T)  3.96 %     46.8 (3 T)      14.2   23.4        -  void by the floor (not held: over 2 T in more than 5 %, missed over 2 %)
+Sheet                          60   24.2 (1 T)     29.8 (2 T)     30.2 (2 T)  0.60 %     43.9 (3 T)       3.7   16.5        -  void by the floor (held)
+SheetDragged                   60   28.8 (2 T)     32.6 (2 T)     33.3 (2 T)  4.97 %     25.3 (2 T)       6.5   24.4        -  void by the floor (not held: missed over 2 %)
+Drawer                         60   37.8 (2 T)     52.6 (3 T)     57.0 (3 T)  3.26 %     44.2 (3 T)       3.4   14.7        -  void by the floor (not held: over 2 T in more than 5 %, missed over 2 %)
+DrawerDragged                  60   34.9 (2 T)     42.9 (3 T)     55.3 (3 T) 15.35 %     43.2 (3 T)       4.1   32.1        -  void by the floor (not held: over 2 T in more than 5 %, missed over 2 %)
+Dialog                         60   20.8 (1 T)     22.9 (1 T)     25.2 (2 T)  0.03 %     51.8 (3 T)       3.7    9.1        -  void by the floor (held)
+KeyframeLossUnderAScroll       60   20.6 (1 T)     22.2 (1 T)     29.2 (2 T)  0.01 %     22.1 (1 T)       4.2   10.3        -  void by the floor (held)
+Late                           36   28.8 (2 T)     83.6 (5 T)    143.9 (9 T)  1.88 %     29.1 (2 T)       2.0    5.4        -  the control: missed, as it must be
+
+longest: a gesture's longest interval, ms, as whole T; first: the longest of the first runs; work: the main
+thread's, ms a frame; stopped: by the collector, ms a gesture (this host does not say)

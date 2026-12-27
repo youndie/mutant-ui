@@ -1,0 +1,18 @@
+17:27:27 before jvm 1 Now drawing from 'AC Power' load averages: 1.96 2.37 3.88 top: 35.2 WindowServer;8.0 Claude Helper (Renderer);6.1 Claude Helper;
+17:41:08 after jvm 1 Now drawing from 'AC Power' load averages: 2.76 2.63 3.15 top: 98.7 java;8.6 WindowServer;4.4 Terminal;
+17:41:08 before jvm 2 Now drawing from 'AC Power' load averages: 2.76 2.63 3.15 top: 53.6 java;45.1 launchd;10.0 WindowServer;
+17:54:48 after jvm 2 Now drawing from 'AC Power' load averages: 2.25 2.40 2.71 top: 99.0 java;14.9 com.docker.backend;9.5 WindowServer;
+17:54:48 before jvm 3 Now drawing from 'AC Power' load averages: 2.25 2.40 2.71 top: 89.3 java;9.7 WindowServer;9.1 com.docker.backend;
+18:08:27 after jvm 3 Now drawing from 'AC Power' load averages: 3.72 3.36 3.03 top: 109.0 PerfPowerServices;106.7 java;15.5 runningboardd;
+18:08:28 before chrome 1 Now drawing from 'AC Power' load averages: 3.72 3.36 3.03 top: 33.1 PerfPowerServices;31.7 java;28.2  28.2 com.macpaw.CleanMyMac5.HealthMonitor;
+18:22:00 after chrome 1 Now drawing from 'AC Power' load averages: 1.63 2.13 2.49 top: 279.3 Claude Helper (Renderer);43.9 Claude;24.4 Claude Helper;
+18:22:00 before chrome 2 Now drawing from 'AC Power' load averages: 1.63 2.13 2.49 top: 177.8 Claude Helper (Renderer);32.7 Claude;25.6 mdworker_shared;
+18:35:32 after chrome 2 Now drawing from 'AC Power' load averages: 1.74 1.89 2.11 top: 62.1 Claude;46.6 Claude Helper (Renderer);39.8 Claude Helper;
+18:35:32 before chrome 3 Now drawing from 'AC Power' load averages: 1.74 1.89 2.11 top: 40.7 Claude;36.2 top;32.4 Claude Helper (Renderer);
+18:49:04 after chrome 3 Now drawing from 'AC Power' load averages: 2.07 2.13 2.06 top: 138.1 Claude;46.5 Claude Helper (Renderer);44.4 Claude Helper;
+18:49:04 before safari 1 Now drawing from 'AC Power' load averages: 2.07 2.13 2.06 top: 39.8 Claude;14.2 Claude Helper;14.1 mdworker_shared;
+19:02:40 after safari 1 Now drawing from 'AC Power' load averages: 2.22 2.35 2.46 top: 67.5 com.apple.WebKit.WebContent;37.6 WindowServer;14.6 com.apple.WebKit.GPU;
+19:02:40 before safari 2 Now drawing from 'AC Power' load averages: 2.22 2.35 2.46 top: 55.2 com.apple.WebKit.WebContent;34.1 biomesyncd;26.3 WindowServer;
+19:16:12 after safari 2 Now drawing from 'AC Power' load averages: 2.48 2.69 2.63 top: 95.3 com.apple.WebKit.WebContent;35.7 WindowServer;21.5 Safari;
+19:16:12 before safari 3 Now drawing from 'AC Power' load averages: 2.48 2.69 2.63 top: 60.3 com.apple.WebKit.WebContent;36.4 biomesyncd;24.0 WindowServer;
+19:29:44 after safari 3 Now drawing from 'AC Power' load averages: 2.21 2.33 2.48 top: 64.6 com.apple.WebKit.WebContent;38.4 WindowServer;15.5 com.apple.WebKit.GPU;
