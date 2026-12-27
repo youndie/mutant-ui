@@ -70,7 +70,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (17)
+## Open (18)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -90,6 +90,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P2 | M | - |
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
+| [B-283](docs/backlog/B-283-the-demo-of-joining-bodies.md) `[ ]` | The demo shows bodies that join, wherever it is shown | P2 | L | - |
 | [B-275](docs/backlog/B-275-menu-out-of-its-anchor.md) `[ ]` | A menu comes out of the button that opened it | P3 | L | B-240 |
 
 ## Closed (265)
