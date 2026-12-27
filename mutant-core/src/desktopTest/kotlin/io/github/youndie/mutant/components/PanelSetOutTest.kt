@@ -22,6 +22,7 @@ import io.github.youndie.mutant.surface.HeldInstance
 import io.github.youndie.mutant.surface.LocalMutantSetOut
 import io.github.youndie.mutant.surface.MutantSurface
 import io.github.youndie.mutant.surface.SetOut
+import io.github.youndie.mutant.surface.onUiThread
 import io.github.youndie.mutant.theme.MutantTheme
 import io.github.youndie.mutant.tokens.MutantBody
 import kotlinx.coroutines.CoroutineScope
@@ -83,92 +84,96 @@ class PanelSetOutTest {
     }
 
     @Test
-    fun it_sets_out_in_the_frame_that_finds_its_bodies() {
-        val slow = Slow()
-        val out = SetOut(waits = true)
-        var left = 0
-        val scene = scene { out.Watch { left++ } }
-        val frames = Frames(scene)
-        slow.start()
-        assertTrue(out.holds(slow.body), "a body being built is held")
-        repeat(4) { frames.next() }
-        assertTrue(out.waiting)
-        assertEquals(0, left)
-        slow.gate.countDown()
-        while (!slow.body.firstDone) Thread.sleep(1)
-        frames.next()
-        assertFalse(out.waiting)
-        assertFalse(out.holds(slow.body), "nothing is held once it has set out")
-        repeat(4) { frames.next() }
-        assertEquals(1, left, "it leaves once")
-        scene.close()
-    }
+    fun it_sets_out_in_the_frame_that_finds_its_bodies() =
+        onUiThread {
+            val slow = Slow()
+            val out = SetOut(waits = true)
+            var left = 0
+            val scene = scene { out.Watch { left++ } }
+            val frames = Frames(scene)
+            slow.start()
+            assertTrue(out.holds(slow.body), "a body being built is held")
+            repeat(4) { frames.next() }
+            assertTrue(out.waiting)
+            assertEquals(0, left)
+            slow.gate.countDown()
+            while (!slow.body.firstDone) Thread.sleep(1)
+            frames.next()
+            assertFalse(out.waiting)
+            assertFalse(out.holds(slow.body), "nothing is held once it has set out")
+            repeat(4) { frames.next() }
+            assertEquals(1, left, "it leaves once")
+            scene.close()
+        }
 
     @Test
-    fun it_sets_out_without_a_body_that_never_comes() {
-        val slow = Slow()
-        val out = SetOut(waits = true)
-        val scene = scene { out.Watch { } }
-        val frames = Frames(scene)
-        slow.start()
-        out.holds(slow.body)
-        repeat(8) { frames.next() }
-        assertTrue(out.waiting)
-        repeat(8) { frames.next() }
-        assertFalse(out.waiting)
-        slow.gate.countDown()
-        scene.close()
-    }
+    fun it_sets_out_without_a_body_that_never_comes() =
+        onUiThread {
+            val slow = Slow()
+            val out = SetOut(waits = true)
+            val scene = scene { out.Watch { } }
+            val frames = Frames(scene)
+            slow.start()
+            out.holds(slow.body)
+            repeat(8) { frames.next() }
+            assertTrue(out.waiting)
+            repeat(8) { frames.next() }
+            assertFalse(out.waiting)
+            slow.gate.countDown()
+            scene.close()
+        }
 
     @Test
-    fun a_body_draws_nothing_until_its_window_sets_out() {
-        val out = SetOut(waits = true)
-        var watched by mutableStateOf(false)
-        val scene =
-            scene {
-                MutantTheme(reduceMotion = false) {
-                    CompositionLocalProvider(LocalMutantSetOut provides out) {
-                        MutantSurface(MutantBody.Card, "set-out-card", Modifier.size(200.dp, 80.dp)) { }
+    fun a_body_draws_nothing_until_its_window_sets_out() =
+        onUiThread {
+            val out = SetOut(waits = true)
+            var watched by mutableStateOf(false)
+            val scene =
+                scene {
+                    MutantTheme(reduceMotion = false) {
+                        CompositionLocalProvider(LocalMutantSetOut provides out) {
+                            MutantSurface(MutantBody.Card, "set-out-card", Modifier.size(200.dp, 80.dp)) { }
+                        }
+                        if (watched) out.Watch { }
                     }
-                    if (watched) out.Watch { }
                 }
+            val frames = Frames(scene)
+            repeat(6) {
+                assertEquals(0, shown(frames.next()), "frame $it")
+                // Time enough for the build to be done: it is not what keeps the body away.
+                Thread.sleep(20)
             }
-        val frames = Frames(scene)
-        repeat(6) {
-            assertEquals(0, shown(frames.next()), "frame $it")
-            // Time enough for the build to be done: it is not what keeps the body away.
-            Thread.sleep(20)
+            watched = true
+            repeat(3) { frames.next() }
+            assertTrue(shown(frames.next()) > 2_000, "and is there once it has")
+            scene.close()
         }
-        watched = true
-        repeat(3) { frames.next() }
-        assertTrue(shown(frames.next()) > 2_000, "and is there once it has")
-        scene.close()
-    }
 
-    private fun opens(panel: @Composable (Boolean) -> Unit) {
-        var open by mutableStateOf(false)
-        val scene =
-            scene { MutantTheme(reduceMotion = false) { Box(Modifier.fillMaxSize()) { panel(open) } } }
-        val frames = Frames(scene)
-        repeat(3) { frames.next() }
-        val shut = shown(frames.next())
-        assertEquals(0, shut)
-        open = true
-        val inked = ArrayList<Int>()
-        repeat(60) {
-            inked += shown(frames.next())
-            // A frame's time, so that a build has it.
-            Thread.sleep(8)
+    private fun opens(panel: @Composable (Boolean) -> Unit) =
+        onUiThread {
+            var open by mutableStateOf(false)
+            val scene =
+                scene { MutantTheme(reduceMotion = false) { Box(Modifier.fillMaxSize()) { panel(open) } } }
+            val frames = Frames(scene)
+            repeat(3) { frames.next() }
+            val shut = shown(frames.next())
+            assertEquals(0, shut)
+            open = true
+            val inked = ArrayList<Int>()
+            repeat(60) {
+                inked += shown(frames.next())
+                // A frame's time, so that a build has it.
+                Thread.sleep(8)
+            }
+            val full = inked.last()
+            assertTrue(full > 2_000, "it stands open: $full")
+            val first = inked.first { it > 0 }
+            assertTrue(first < full / 3, "it comes in from the edge: $first of $full px in its first frame that shows")
+            // Up to its place it only gains: no frame shows it further in than the next.
+            val rise = inked.dropWhile { it == 0 }.take(8)
+            assertEquals(rise.sorted(), rise, "it leaps on its way in")
+            scene.close()
         }
-        val full = inked.last()
-        assertTrue(full > 2_000, "it stands open: $full")
-        val first = inked.first { it > 0 }
-        assertTrue(first < full / 3, "it comes in from the edge: $first of $full px in its first frame that shows")
-        // Up to its place it only gains: no frame shows it further in than the next.
-        val rise = inked.dropWhile { it == 0 }.take(8)
-        assertEquals(rise.sorted(), rise, "it leaps on its way in")
-        scene.close()
-    }
 
     /** The pixels that are nearly opaque: the panel's, not the scrim's. */
     private fun shown(b: Bitmap): Int =
@@ -189,22 +194,23 @@ class PanelSetOutTest {
         }
 
     @Test
-    fun a_panel_shut_before_it_set_out_never_shows() {
-        var open by mutableStateOf(false)
-        val scene =
-            scene {
-                MutantTheme(reduceMotion = false) {
-                    MutantBottomSheet(open, { }, windowInsets = WindowInsets(0), key = "set-out-shut") {
-                        Box(Modifier.fillMaxWidth().height(400.dp))
+    fun a_panel_shut_before_it_set_out_never_shows() =
+        onUiThread {
+            var open by mutableStateOf(false)
+            val scene =
+                scene {
+                    MutantTheme(reduceMotion = false) {
+                        MutantBottomSheet(open, { }, windowInsets = WindowInsets(0), key = "set-out-shut") {
+                            Box(Modifier.fillMaxWidth().height(400.dp))
+                        }
                     }
                 }
-            }
-        val frames = Frames(scene)
-        repeat(3) { frames.next() }
-        open = true
-        frames.next()
-        open = false
-        repeat(30) { assertEquals(0, shown(frames.next()), "frame $it") }
-        scene.close()
-    }
+            val frames = Frames(scene)
+            repeat(3) { frames.next() }
+            open = true
+            frames.next()
+            open = false
+            repeat(30) { assertEquals(0, shown(frames.next()), "frame $it") }
+            scene.close()
+        }
 }

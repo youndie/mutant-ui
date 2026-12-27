@@ -19,6 +19,7 @@ import io.github.youndie.mutant.components.MutantCardTitle
 import io.github.youndie.mutant.components.MutantDrawerItem
 import io.github.youndie.mutant.components.MutantNavigationDrawer
 import io.github.youndie.mutant.surface.LocalMutantFirstFrameWaits
+import io.github.youndie.mutant.surface.onUiThread
 import io.github.youndie.mutant.theme.MutantTheme
 
 /**
@@ -37,7 +38,7 @@ private fun play(
     panel: Panel,
     waits: Boolean?,
     width: Int,
-) {
+) = onUiThread {
     var open by mutableStateOf(false)
     val scene =
         ImageComposeScene(width * 2, 814 * 2, Density(2f)) {

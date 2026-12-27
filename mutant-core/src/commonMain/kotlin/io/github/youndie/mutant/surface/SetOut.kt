@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
@@ -36,6 +37,7 @@ internal class SetOut(
     /** Looks once a frame, before anything of it is drawn; [leave] is told of the frame the window sets out in. */
     @Composable
     fun Watch(leave: () -> Unit) {
+        val leaves by rememberUpdatedState(leave)
         LaunchedEffect(this) {
             var frames = 0
             while (waiting) {
@@ -43,7 +45,7 @@ internal class SetOut(
                     if (awaited.all { it.firstDone } || ++frames >= MOST_FRAMES) {
                         waiting = false
                         awaited.clear()
-                        leave()
+                        leaves()
                     }
                 }
             }
