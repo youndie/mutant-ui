@@ -90,9 +90,11 @@ import io.github.youndie.mutant.clock.ProvideMutantClock
 import io.github.youndie.mutant.clock.readMutantClock
 import io.github.youndie.mutant.surface.HeatMachine
 import io.github.youndie.mutant.surface.LocalMutantMoshScene
+import io.github.youndie.mutant.surface.LocalMutantSetOut
 import io.github.youndie.mutant.surface.MutantSurface
 import io.github.youndie.mutant.surface.mutantCleanZone
 import io.github.youndie.mutant.surface.mutantPlaceKey
+import io.github.youndie.mutant.surface.rememberSetOut
 import io.github.youndie.mutant.surface.stepped
 import io.github.youndie.mutant.surface.with
 import io.github.youndie.mutant.theme.LocalMutantReduceMotion
@@ -193,9 +195,13 @@ internal fun SheetFrame(
         // screen, and an Enter pressed then would reach the opener under it and open the sheet again (B-168).
         ReturnFocus(!gone, returnFocusTo)
         if (gone) return@ProvideMutantClock
+        // B-277: it rises once its bodies are there.
+        val setOut = rememberSetOut(moves = playIn && !reduce && !own.frozen)
+        slide.setOut = setOut
+        setOut.Watch(slide::leave)
         // The sheet floats over the screen, so the screen's keyframe loss does not take its body: a loss held mid-run by
         // the sheet would cut its band out of the sheet for as long as it shows (B-98's rule, B-168).
-        CompositionLocalProvider(LocalMutantMoshScene provides null) {
+        CompositionLocalProvider(LocalMutantMoshScene provides null, LocalMutantSetOut provides setOut) {
             SheetScene(visible, onDismissRequest, modifier, windowInsets, key, content, slide, height, drag, heat)
         }
     }

@@ -74,6 +74,9 @@ internal class HeldInstance {
     /** Whether a first build was started and not taken yet. */
     val starting: Boolean get() = first != null
 
+    /** Whether the first build is done or none is under way: [takeFirst] waits for nothing (B-277). */
+    val firstDone: Boolean get() = first?.isCompleted ?: true
+
     /** Starts [build] for [signature] on a background thread, to be taken by [takeFirst] in this frame's draw. */
     fun startFirst(
         signature: List<Any?>,

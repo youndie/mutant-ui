@@ -79,6 +79,7 @@ import io.github.youndie.mutant.clock.readMutantClock
 import io.github.youndie.mutant.gen.VenomShapes
 import io.github.youndie.mutant.surface.HeatMachine
 import io.github.youndie.mutant.surface.LocalMutantMoshScene
+import io.github.youndie.mutant.surface.LocalMutantSetOut
 import io.github.youndie.mutant.surface.MutantSurface
 import io.github.youndie.mutant.surface.drawCornerBrackets
 import io.github.youndie.mutant.surface.drawVenomFill
@@ -87,6 +88,7 @@ import io.github.youndie.mutant.surface.gooLayer
 import io.github.youndie.mutant.surface.inkOnBody
 import io.github.youndie.mutant.surface.mutantCleanZone
 import io.github.youndie.mutant.surface.mutantPlaceKey
+import io.github.youndie.mutant.surface.rememberSetOut
 import io.github.youndie.mutant.surface.rememberInkOnBody
 import io.github.youndie.mutant.surface.stepped
 import io.github.youndie.mutant.surface.toPath
@@ -202,6 +204,10 @@ internal fun DrawerFrame(
         // screen, and an Enter pressed then would reach the opener under it and open the drawer again (B-168).
         ReturnFocus(!gone, returnFocusTo)
         if (gone) return@ProvideMutantClock
+        // B-277: it comes in once its bodies are there.
+        val setOut = rememberSetOut(moves = playIn && !reduce && !own.frozen)
+        slide.setOut = setOut
+        setOut.Watch(slide::leave)
         val dismissState = rememberUpdatedState(onDismissRequest)
         val dismiss by dismissState
         val focus = remember { FocusRequester() }
@@ -268,7 +274,7 @@ internal fun DrawerFrame(
             )
             // The window floats over the screen, so the screen's keyframe loss does not take its bodies: a loss held
             // mid-run by the drawer would cut its band out of the window for as long as it is open (B-98's rule, B-168).
-            CompositionLocalProvider(LocalMutantMoshScene provides null) {
+            CompositionLocalProvider(LocalMutantMoshScene provides null, LocalMutantSetOut provides setOut) {
                 DrawerWindow(
                     items,
                     selectedIndex,

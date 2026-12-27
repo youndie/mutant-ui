@@ -358,6 +358,7 @@ internal fun MutantSurface(
     // or at draw.
     val waits = LocalMutantFirstFrameWaits.current ?: firstFrameWaits
     val tickWaits = waits && LocalMutantTickWaits.current
+    val setOut = LocalMutantSetOut.current
     val aheadOn = LocalMutantAheadOn.current
     val standInProbe = LocalMutantStandInProbe.current
     val densityNow = androidx.compose.ui.platform.LocalDensity.current.density
@@ -1212,6 +1213,8 @@ internal fun MutantSurface(
                 }
                 // B-156: a body this signature left in the pool is taken back, with its last frame: nothing to build.
                 if (keep.held.isEmpty) keep.restore(signature)
+                // B-277: in a window that has not set out yet nothing shows: its first build is not waited for.
+                if (setOut != null && keep.held.isEmpty && setOut.holds(keep.held)) return@drawWithCache onDrawBehind {}
                 // B-149: a first build started for this frame is taken here, waited for.
                 if (offFrame && keep.held.isEmpty && waits) keep.held.takeFirst(signature)
                 if (offFrame && keep.held.isEmpty) {

@@ -18,6 +18,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import io.github.youndie.mutant.clock.MutantClock
+import io.github.youndie.mutant.surface.SetOut
 import io.github.youndie.mutant.clock.heard
 import io.github.youndie.mutant.surface.stepped
 import io.github.youndie.mutant.tokens.MutantMotion
@@ -268,6 +269,16 @@ internal class PanelSlide(
     /** [last], for the layers to be told of. */
     private var said by mutableStateOf(last)
 
+    /** What the panel waits for at the edge before it comes in (B-277), set as it is composed. */
+    var setOut: SetOut? = null
+
+    /** The panel sets out now. */
+    fun leave() {
+        follow.startAt(clock.nowMs)
+        last = last.copy(slideSince = follow.since)
+        said = last
+    }
+
     /** From composition: [visible] is what the caller says, [showing] whether it stands in all the same (a pick's hold). */
     fun follow(
         visible: Boolean,
@@ -276,6 +287,8 @@ internal class PanelSlide(
         steps: Boolean,
     ) {
         val still = reduce || clock.frozen
+        // Closed again before it set out, it has not moved: it is gone at once.
+        if (!showing && last.showing && setOut?.waiting == true) follow.startAt(clock.nowMs)
         follow.follow(showing, clock.nowMs)
         drag.follow(visible, clock.nowMs, still, steps)
         last = Said(visible, showing, reduce, still, steps, follow.since, drag.glides)
@@ -290,6 +303,10 @@ internal class PanelSlide(
     /** From a layer: the share of its size the panel stands towards closed, on every frame while it moves. */
     fun closed(): Float {
         val s = said
+        if (s.showing && !s.still && setOut?.waiting == true) {
+            drag.scripted = 0f
+            return 1f
+        }
         if (running(s)) clock.frame
         val p = progress(s)
         // What is left of the way in, squared: it comes in fast and settles, and goes out as it came.
