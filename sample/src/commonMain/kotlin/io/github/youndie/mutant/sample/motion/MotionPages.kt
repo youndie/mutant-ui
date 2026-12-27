@@ -62,22 +62,25 @@ import io.github.youndie.mutant.surface.MutantScreen
 import io.github.youndie.mutant.surface.mutantTape
 import io.github.youndie.mutant.theme.MutantTheme
 
-/** The pages of one visit, made anew each time, so that every visit starts from the same state. [late] holds the next frame up. */
+/**
+ * The pages of one visit, each made as its turn comes, so that every visit starts from the same state and none keeps the pages
+ * it has left (B-276). [late] holds the next frame up.
+ */
 internal fun motionPages(
     host: MotionHost,
     late: () -> Unit,
-): List<MotionPage> =
+): List<() -> MotionPage> =
     listOf(
-        blankPage(host, late),
-        controlsPage(host),
-        choicesPage(host),
-        listPage(host),
-        overlaysPage(host),
-        windowsPage(host),
+        { blankPage(host, late) },
+        { controlsPage(host) },
+        { choicesPage(host) },
+        { listPage(host) },
+        { overlaysPage(host) },
+        { windowsPage(host) },
         // The kit's loss comes 3.5 s after its screen's clock starts and every 9 s after that: two fresh screens are
         // sooner than two losses of one.
-        lossPage(host),
-        lossPage(host),
+        { lossPage(host) },
+        { lossPage(host) },
     )
 
 /** Aims [target] at what this stands on. */

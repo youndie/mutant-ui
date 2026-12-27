@@ -1,7 +1,7 @@
 ---
 id: B-276
 title: "The motion bench lets go of a page it has played"
-status: open
+status: done
 priority: P0
 size: S
 stage: stage-7-smooth
@@ -27,3 +27,19 @@ intervals that were not the page's own work fell in the last three visits of ele
   - a test on the JVM fails if a played page is still held
 - Anchors: `sample/src/commonMain/kotlin/io/github/youndie/mutant/sample/motion/MotionLog.kt`,
   `sample/src/commonMain/kotlin/io/github/youndie/mutant/sample/motion/MotionScene.kt`
+
+## Result, 2026-12-27
+
+`Played` keeps the kind and the name, and `motionPages` hands out what makes a page rather than the pages. On the emulator under a limit of 256 MB
+([log](../../logs/README.md)):
+
+| Visit | 1 | 2 | 3 | 4 to 10 | 11 |
+|---|---|---|---|---|---|
+| Before, live heap, MB | 81 | 155 | 228 | out of memory in the fourth, as on the Pixel | |
+| After | 13 | 6 | 6 | 6 to 13 | 4 |
+
+What is counted is the heap as it stands, garbage included, so it swings by where the last collection fell and does not grow. The last reading is taken with the last page gone.
+
+- `MotionSceneTest` holds it: once a visit is over, nothing holds any of the 28 things its gestures aimed at. With the script back in the log it fails, 28 of 28 held.
+- The runs before this one, B-216's to B-219's, carried it. What B-219 has of them is marked there.
+- The emulator says nothing of the pace: the Pixel's native row is still to be measured.

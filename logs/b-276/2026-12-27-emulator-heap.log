@@ -1,0 +1,20 @@
+# The motion bench on the Android emulator (sdk_gphone64_arm64, API 36), heapgrowthlimit 256m, eleven visits; heap from dumpsys meminfo after each, KB
+# before: main at 41b01cce, on the Mac mini; it ran out of memory in the fourth visit, 31 s in; a dump after the third held 255 BodyKeeps
+visit 1 native 242712 java 80706
+visit 2 native 460920 java 154519
+visit 3 native 679133 java 227563
+visit 4 OutOfMemoryError
+# after: the fix, on the M1
+visit 1 native 50286 java 13371
+visit 2 native 49445 java 5631
+visit 3 native 48653 java 5671
+visit 4 native 49623 java 5643
+visit 5 native 50424 java 13367
+visit 6 native 49760 java 5623
+visit 7 native 49640 java 5691
+visit 8 native 50445 java 13387
+visit 9 native 50470 java 13387
+visit 10 native 49560 java 5643
+visit 11 native 11906 java 3660
+DONE
+end, 11 visits

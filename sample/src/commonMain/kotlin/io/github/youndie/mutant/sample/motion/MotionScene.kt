@@ -139,7 +139,8 @@ private class MotionRun(
         frames.next()
         val started = host.nowNs()
         for (visit in 1..visits) {
-            for (page in motionPages(host) { burnNs = log.medianIntervalNs(pageFrom) * 3 / 2 }) {
+            for (make in motionPages(host) { burnNs = log.medianIntervalNs(pageFrom) * 3 / 2 }) {
+                val page = make()
                 show(page)
                 // Its first frames compose and build it, and may take seconds: the settling is counted from their end.
                 repeat(FIRST_FRAMES) { frames.next() }
@@ -162,7 +163,7 @@ private class MotionRun(
         hand.begin()
         part.play(hand)
         hand.wait((MotionLog.WINDOW_NS / 1_000_000).toInt())
-        log.played += Played(part, hand.firstNs, hand.lastNs, part.reads?.let { it() != before })
+        log.played += Played(part.kind, part.name, hand.firstNs, hand.lastNs, part.reads?.let { it() != before })
     }
 
     private companion object {
