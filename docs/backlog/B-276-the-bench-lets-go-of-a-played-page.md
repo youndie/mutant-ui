@@ -1,7 +1,7 @@
 ---
 id: B-276
 title: "The motion bench lets go of a page it has played"
-status: open
+status: wip
 priority: P0
 size: S
 stage: stage-7-smooth

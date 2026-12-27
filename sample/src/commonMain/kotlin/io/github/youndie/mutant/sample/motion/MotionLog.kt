@@ -1,9 +1,11 @@
 package io.github.youndie.mutant.sample.motion
 
 /** One gesture as it was played: when its first and last event went in, and what is known of its effect. In order: the
- * first of a kind in a log is that kind's first in the process, which research D27 reads apart. */
+ * first of a kind in a log is that kind's first in the process, which research D27 reads apart. Not the [MotionPart] itself:
+ * its script holds what it aims at, and through that a page's whole layout, for as long as the log is kept (B-276). */
 internal class Played(
-    val part: MotionPart,
+    val kind: MotionKind,
+    val name: String,
     val startNs: Long,
     val lastNs: Long,
     /** Whether what it was to change has changed; null where the part cannot tell. */
@@ -57,7 +59,7 @@ internal class MotionLog {
             appendLine("f,gesture,phase,began_ns,vsync_ns,ended_ns,collector_ns")
             played.forEachIndexed { i, g ->
                 val landed = g.landed?.let { if (it) "yes" else "no" } ?: "unknown"
-                appendLine("g,$i,${g.part.kind},${g.part.name},$landed,${g.startNs},${g.lastNs}")
+                appendLine("g,$i,${g.kind},${g.name},$landed,${g.startNs},${g.lastNs}")
             }
             var g = 0
             for (i in 0 until count) {
