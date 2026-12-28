@@ -1,0 +1,11 @@
+ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)
+snackbar alone                298 kpx  0.76 ms  2.5 ns/px  0.66..0.79
+fab alone                      78 kpx  0.25 ms  3.2 ns/px  0.24..0.26
+chip alone                     87 kpx  0.29 ms  3.3 ns/px  0.21..0.29
+card alone                    387 kpx  0.77 ms  2.0 ns/px  0.71..0.88
+snackbar and fab, apart 60    437 kpx  0.82 ms  1.9 ns/px  0.78..1.09
+snackbar and fab, 8 dp        437 kpx  2.55 ms  5.8 ns/px  2.00..3.24
+snackbar and fab, 0 dp        437 kpx  2.59 ms  5.9 ns/px  2.15..3.36
+snackbar and fab, inside      373 kpx  2.10 ms  5.6 ns/px  1.92..2.24
+chips, 2 dp                   142 kpx  0.79 ms  5.6 ns/px  0.77..1.11
+chips, 8 dp                   146 kpx  0.83 ms  5.7 ns/px  0.69..0.87

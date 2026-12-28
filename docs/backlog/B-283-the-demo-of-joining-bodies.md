@@ -70,6 +70,20 @@ has to find its section on the Components page or know of `?scene=Morph`. The RE
 - [x] `?scene=app` fills 390 × 844 (B-213's test); every screen is reached, under reduce motion and right to left
 - [x] the README's pictures are of the new demo
 - [x] no new motion: each is in the continuity gate already
-- [ ] the site's stills, recording and words: made, and waiting for the owner's word to go out ([vedutsya-raboty/kotlin-website#33](https://github.com/vedutsya-raboty/kotlin-website/pull/33))
-- [ ] the Pixel in Chrome
+- [x] the site's stills, recording and words: out on 2026-12-28 ([vedutsya-raboty/kotlin-website#33](https://github.com/vedutsya-raboty/kotlin-website/pull/33))
+- [x] the Pixel in Chrome: read below, and every case but the dialog waits for [B-234](B-234-the-joined-body-by-the-shader.md)
 - [ ] the owner's word
+
+## The pace on the Pixel 6a, 2026-12-28
+
+`?scene=app` in Chrome, each case twelve times by a touch from DevTools, one page load a group of them (`logs/b-283/`). Every case does what it should. The bar for a gesture is 2 % of intervals missed.
+
+| | missed | the longest interval of a touch, at the median |
+|---|---|---|
+| the round button's actions, out and in | 17 % and 10 % | 87 and 80 ms |
+| the search, out of its icon and back | 29 % and 27 % | 73 and 92 ms |
+| the queue's button and its message, joining and undone | 10 % and 5 % | 70 and 73 ms |
+| the erase dialog, out of its button and back | 2.8 % and 2.2 % | 86 and 33 ms |
+
+- **They stutter, the search most.** A joined body is built by the page's own thread on every frame of its way. The keyframe loss that crosses this screen every nine seconds is in these numbers too, and so is DevTools: they are no cells of
+  D27's matrix, and tell which case waits, not by how much it will miss the bar.

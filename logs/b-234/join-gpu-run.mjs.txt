@@ -1,0 +1,11 @@
+// node run.mjs mac|android : the page's numbers and a picture of it.
+import { createServer } from 'node:http'; import { readFileSync, writeFileSync } from 'node:fs'; import { execFileSync, spawn } from 'node:child_process';
+import { tempChromeProfile } from '<repo>/scripts/chrome-profile.mjs';
+const S='<scratch>/join/', where=process.argv[2]; const ADB=`${process.env.HOME}/Library/Android/sdk/platform-tools/adb`; const sh=(...a)=>execFileSync(ADB,a,{encoding:'utf8'});
+const s=createServer((q,r)=>{r.writeHead(200,{'content-type':'text/html'}).end(readFileSync(S+'index.html'));}); await new Promise(r=>s.listen(8796,'127.0.0.1',r)); const url='http://127.0.0.1:8796/join'; let port=9341, prof;
+if(where==='android'){port=9338;sh('reverse','tcp:8796','tcp:8796');sh('forward','tcp:9338','localabstract:chrome_devtools_remote');sh('shell',`am start -a android.intent.action.VIEW -d '${url}' com.android.chrome`);}
+else{prof=tempChromeProfile('b234');prof.own(spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless=new','--use-angle=metal',`--remote-debugging-port=${port}`,`--user-data-dir=${prof.dir}`,'--no-first-run',url],{stdio:'ignore'}));}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)); let p; for(let i=0;i<40&&!p;i++){await sleep(500);p=(await fetch(`http://127.0.0.1:${port}/json/list`).then(r=>r.json()).catch(()=>[])).find(t=>t.type==='page'&&t.url===url);}
+const ws=new WebSocket(p.webSocketDebuggerUrl);await new Promise(r=>{ws.onopen=r;});let n=0;const w=new Map();ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){w.get(m.id)(m.result);w.delete(m.id);}};const send=(method,params={})=>new Promise(r=>{w.set(++n,r);ws.send(JSON.stringify({id:n,method,params}));});
+let out; for(let i=0;i<100&&!out;i++){await sleep(500);out=(await send('Runtime.evaluate',{expression:'window.__out||""',returnByValue:true})).result.value;} console.log(out||'nothing');
+const shot=await send('Page.captureScreenshot',{format:'png'});writeFileSync(S+where+'.png',Buffer.from(shot.data,'base64')); if(where==='android'){await fetch(`http://127.0.0.1:${port}/json/close/${p.id}`);sh('reverse','--remove','tcp:8796');sh('forward','--remove','tcp:9338');} await prof?.close(); process.exit(0);
