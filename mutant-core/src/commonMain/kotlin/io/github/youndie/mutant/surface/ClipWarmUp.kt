@@ -270,6 +270,10 @@ private val warmSteps: List<Warmed.(DrawScope) -> Unit> =
             }
             ds.drawLayer(goo)
         }
+        // B-285: a few small contours with nothing beside them, as a press on a page at rest draws. Skia fills a path atlas of fifty
+        // verbs or fewer by a program of its own, and while a page opens its bodies are in the atlas too: so one is drawn until
+        // there has been a frame with nothing else in it.
+        repeat(QUIET_WITHIN) { add { ds -> ds.drawPath(small, Color.White) } }
     }
 
 /** A contour of over 50 verbs, as a body's is with its drips and its mosaic, in a square of [side]. */
@@ -319,6 +323,9 @@ private const val TEETH = 60
 
 /** So many contours of [WARM_SIDE] px that the atlas holds over 256² of them, where Skia draws their insides apart. */
 private const val ATLAS_PATHS = 12
+
+/** Frames in which a page that opens comes to rest: on the M1 its atlas was its own again some ten after the other steps. */
+private const val QUIET_WITHIN = 30
 private const val ROUND = 24f
 private const val LINE = 3f
 private const val IMAGE_SIDE = 4

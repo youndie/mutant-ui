@@ -1,0 +1,8 @@
+# page 1280x727 at 2x, Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36
+# gpu ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)
+(opening, before Blank: tap)     1 programs, the last at 205 ms, 0.7 ms waited for
+(opening, before PressAndRelease: card) 59 programs, the last at 7699 ms, 28.9 ms waited for
+(opening, before Venom: segmented) 1 programs, the last at 18410 ms, 0.7 ms waited for
+(opening, before Menu: in)       1 programs, the last at 34819 ms, 0.6 ms waited for
+(opening, before KeyframeLossUnderAScroll: loss) 1 programs, the last at 61100 ms, 2.9 ms waited for
+0 of 63 programs linked inside a gesture
