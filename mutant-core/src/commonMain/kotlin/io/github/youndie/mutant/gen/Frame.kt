@@ -121,20 +121,24 @@ internal class FrameSteps(
         val fd = field.field()
         val flow = if (g.flowLines.isEmpty()) GenPath.Empty else gen.flowLinePath(g, t, boilPhase, boil)
         val shuts = fd.layers != null && minHole > 0
-        val lines = if (paths || shuts) march(fd, 0.0) else null
-        val contour = if (paths && lines != null) bodyOutline(lines, minHole) else GenPath.Empty
-        if (shuts) lines?.shutHoles(minHole)
+        val contour =
+            if (paths || shuts) {
+                marched(fd, 0.0) { lines ->
+                    val outline = if (paths) bodyOutline(lines, minHole) else GenPath.Empty
+                    if (shuts) lines.shutHoles(minHole)
+                    outline
+                }
+            } else {
+                GenPath.Empty
+            }
         if (!paths) return BodyFrame(contour, GenPath.Empty, flow, prims, fd, boilPhase, boil, steadyWebs)
         val highlight =
-            smoothPath(
-                march(
-                    fd,
-                    HIGHLIGHT,
-                    ceil((el.r + 19) / fd.step).toInt() + fd.pad,
-                    floor((el.h + 7) / fd.step).toInt() + fd.pad,
-                ),
-                HIGHLIGHT_STEP,
-            )
+            marched(
+                fd,
+                HIGHLIGHT,
+                ceil((el.r + 19) / fd.step).toInt() + fd.pad,
+                floor((el.h + 7) / fd.step).toInt() + fd.pad,
+            ) { smoothPath(it, HIGHLIGHT_STEP) }
         return BodyFrame(contour, highlight, flow, prims, fd, boilPhase, boil, steadyWebs)
     }
 }

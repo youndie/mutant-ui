@@ -116,7 +116,9 @@ class FieldStaticTest {
             repeat(40) { n ->
                 val g = gen.instance(slot(160.0, 48.0), "shared $n")
                 val times = List(THREADS) { 5_000.0 + TICK_MS * it }
-                val alone = times.map { gen.frame(g, FieldCache(), it, steadyWebs = true).field.values }
+                // On the engine's grid: one grown for a body cut at its edge stays grown, and is the later frames' grid too
+                // (B-97), so whether a frame has it goes by which came first, with threads or without.
+                val alone = times.map { gen.frame(g, FieldCache(), it, steadyWebs = true, grow = false).field.values }
                 val shared = FieldCache()
                 val together = CyclicBarrier(THREADS)
                 val got =
@@ -125,7 +127,7 @@ class FieldStaticTest {
                             times.map { t ->
                                 Callable {
                                     together.await()
-                                    gen.frame(g, shared, t, steadyWebs = true).field.values
+                                    gen.frame(g, shared, t, steadyWebs = true, grow = false).field.values
                                 }
                             },
                         ).map { it.get() }

@@ -2,6 +2,7 @@ package io.github.youndie.mutant.gen
 
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.math.PI
 import kotlin.math.abs
@@ -246,7 +247,7 @@ internal class FieldSteps(
 private class FieldOn(
     private val g: Instance,
     cache: FieldCache,
-    prims: List<Primitive>,
+    private val prims: List<Primitive>,
     private val t: Double,
     private val rough: Double,
     boilPhase: Int,
@@ -284,15 +285,20 @@ private class FieldOn(
     // Past this the body's distance is taken with no noise and its top still. A neighbour feels it further out (B-231).
     private val far = if (cache.joinRadius > 0) 14 + pad * s else 14.0
     private val hh2 = el.h * .5
-    private val cols =
-        Array(nx) { ArrayList<Primitive>() }.also { cols ->
-            for (p in prims) {
+
+    // The columns each primitive reaches, its first and its last.
+    private val reach =
+        IntArray(2 * prims.size).also { reach ->
+            for (k in prims.indices) {
+                val p = prims[k]
                 val rr = max(p[4], p[5]) + p[6] + 1
-                val a = max(0.0, floor((p[0] - rr - x0) / s) + pad).toInt()
-                val b = min((nx - 1).toDouble(), ceil((p[0] + rr - x0) / s) + pad).toInt()
-                for (i in a..b) cols[i] += p
+                reach[2 * k] = max(0.0, floor((p[0] - rr - x0) / s) + pad).toInt()
+                reach[2 * k + 1] = min((nx - 1).toDouble(), ceil((p[0] + rr - x0) / s) + pad).toInt()
             }
         }
+
+    // Those that reach the column being computed.
+    private val here = arrayOfNulls<Primitive>(prims.size)
     private var next = 0
 
     /** Computes up to [count] more rows of what the cache lacks, then columns; true once all are. */
@@ -342,9 +348,14 @@ private class FieldOn(
             } else {
                 topWave(g, clamp(lx, 0.0, el.w), t)
             }
-        val c = cols[i]
+        var many = 0
         var cm = -1e9
-        for (p in c) cm = max(cm, max(p[1], p[3]) + max(p[4], p[5]) + p[6] + 14)
+        for (k in prims.indices) {
+            if (i < reach[2 * k] || i > reach[2 * k + 1]) continue
+            val p = prims[k]
+            here[many++] = p
+            cm = max(cm, max(p[1], p[3]) + max(p[4], p[5]) + p[6] + 14)
+        }
         for (j in 0 until ny) {
             val y = y0 + (j - pad) * s
             val idx = j * nx + i
@@ -369,7 +380,8 @@ private class FieldOn(
             // B-84: where two shapes merge (a drip into the body, a web between two drips), the blend weight of the
             // merge, 0 outside it and 1 where both are equally near.
             var web = 0.0
-            for (p in c) {
+            for (k in 0 until many) {
+                val p = checkNotNull(here[k])
                 val rr = max(p[4], p[5]) + p[6] + 1
                 if (y < min(p[1], p[3]) - rr || y > max(p[1], p[3]) + rr) continue
                 val cap = unequalCapsule(x, y, p[0], p[1], p[2], p[3], p[4], p[5])
@@ -705,13 +717,12 @@ internal class LatticeRows(
 internal class IsoLines(
     val xs: FloatArray,
     val ys: FloatArray,
-    /** Start of each loop in [xs] / [ys], plus the end. */
+    /** Start of each of the [count] loops in [xs] / [ys], plus the end. */
     val starts: IntArray,
     val field: DistanceField,
     val iso: Double,
+    val count: Int = starts.size - 1,
 ) {
-    val count: Int get() = starts.size - 1
-
     /** The narrower side of loop [l]'s box where it is a hole (its centre outside the body), else more than any hole's. */
     fun holeWidth(l: Int): Double {
         val a = starts[l]
@@ -828,30 +839,51 @@ private const val SHUT = .01
 /**
  * `march`: marching squares over the field at level [iso]. Rows `skipFrom until skipTo` are skipped: the
  * highlight is needed only near the top and below the bottom edge. The order points are created and
- * linked in, and the order loops are traced in, are the JS's, so the path strings agree.
+ * linked in, and the order loops are traced in, are the JS's, so the path strings agree. The lines are [use]d here and
+ * not kept: their arrays are another line's as soon as it is done (B-287).
  */
-internal fun march(
+internal inline fun <T> marched(
     fd: DistanceField,
     iso: Double,
     skipFrom: Int = 0,
     skipTo: Int = 0,
-): IsoLines {
-    val m = March()
+    use: (IsoLines) -> T,
+): T {
+    val m = Marches.take()
     m.lines(fd, fd.values, iso, skipFrom, skipTo)
-    return IsoLines(m.xs, m.ys, m.starts.copyOf(m.count + 1), fd, iso)
+    return use(IsoLines(m.xs, m.ys, m.starts, fd, iso, m.count)).also { Marches.put(m) }
 }
 
-/** [march] into arrays it keeps (B-231): after the first frames of a body, or of a group, no array is made. */
+/** B-287: the marches no frame is using, on whichever thread: each a few rows and the longest line it has walked. */
+@OptIn(ExperimentalAtomicApi::class)
+internal object Marches {
+    private val spare = Array(8) { AtomicReference<March?>(null) }
+
+    fun take(): March {
+        for (s in spare) s.exchange(null)?.let { return it }
+        return March()
+    }
+
+    /** Puts [march] by, or lets it go where there are enough. */
+    fun put(march: March) {
+        for (s in spare) if (s.compareAndSet(null, march)) return
+    }
+}
+
+/**
+ * [marched] into arrays it keeps (B-231): after the first frames of a body, or of a group, no array is made. They are as long as the
+ * line, not as the grid (B-287): a point is met again only from the cells beside its own, so two rows of edges are enough.
+ */
 internal class March {
-    private var edge = IntArray(0)
+    // The point on each edge of the row being marched, plus one, 0 for none: at 2i the edge above cell i, at 2i + 1 the one left
+    // of it. [below] has the row's lower edges, the next one's upper.
+    private var edges = IntArray(0)
+    private var below = IntArray(0)
     private var px = FloatArray(0)
     private var py = FloatArray(0)
     private var nb = IntArray(0)
     private var seen = BooleanArray(0)
-
-    // The edges the last points stand on, to clear before the next: far fewer than there are.
-    private var edgeOf = IntArray(0)
-    private var points = 0
+    private var np = 0
 
     /** The points of every loop, one after the other; [starts] says where each begins, and [count] is how many. */
     var xs = FloatArray(0)
@@ -863,7 +895,7 @@ internal class March {
     var count = 0
         private set
 
-    /** The loops of [values] on [fd]'s grid at level [iso], as [march] returns them. */
+    /** The loops of [values] on [fd]'s grid at level [iso], as [marched] has them. */
     fun lines(
         fd: DistanceField,
         values: FloatArray,
@@ -871,38 +903,45 @@ internal class March {
         skipFrom: Int = 0,
         skipTo: Int = 0,
     ) {
-        val n = fd.nx * fd.ny
-        if (edge.size < n * 2) {
-            edge = IntArray(n * 2)
-            px = FloatArray(n * 2)
-            py = FloatArray(n * 2)
-            nb = IntArray(n * 4)
-            edgeOf = IntArray(n * 2)
+        if (edges.size < fd.nx * 2) {
+            edges = IntArray(fd.nx * 2)
+            below = IntArray(fd.nx * 2)
         } else {
-            for (p in 0 until points) edge[edgeOf[p]] = 0
+            below.fill(0)
         }
-        points = points(fd, values, iso, skipFrom, skipTo)
-        trace(points)
+        np = 0
+        for (j in 0 until fd.ny - 1) {
+            if (j >= skipFrom && j < skipTo) {
+                // The row after those skipped shares no edge with the one before them.
+                if (j == skipFrom) below.fill(0)
+                continue
+            }
+            val above = edges
+            edges = below
+            below = above.also { it.fill(0) }
+            row(fd, values, iso, j)
+        }
+        trace(np)
     }
 
-    /** Marches the cells: makes the points and links each to its neighbours. Returns how many there are. */
-    private fun points(
+    /** Marches the cells of row [j]: makes the points and links each to its neighbours. */
+    private fun row(
         fd: DistanceField,
         f: FloatArray,
         iso: Double,
-        skipFrom: Int,
-        skipTo: Int,
-    ): Int {
+        j: Int,
+    ) {
         val nx = fd.nx
-        val ny = fd.ny
-        val edge = edge
+        // A row has three edges a cell of its own at most.
+        room(np + 3 * nx)
+        val edges = edges
+        val below = below
         val px = px
         val py = py
         val nb = nb
-        val edgeOf = edgeOf
-        var np = 0
 
         fun ep(
+            on: IntArray,
             k: Int,
             a: Double,
             b: Double,
@@ -911,7 +950,7 @@ internal class March {
             bx: Int,
             by: Int,
         ): Int {
-            val id0 = edge[k]
+            val id0 = on[k]
             if (id0 != 0) return id0 - 1
             val t = (a - iso) / (a - b)
             val id = np++
@@ -919,8 +958,7 @@ internal class March {
             py[id] = (fd.y0 + ((ay - fd.pad) + (by - ay) * t) * fd.step).toFloat()
             nb[2 * id] = -1
             nb[2 * id + 1] = -1
-            edge[k] = id + 1
-            edgeOf[id] = k
+            on[k] = id + 1
             return id
         }
 
@@ -931,79 +969,84 @@ internal class March {
             if (nb[2 * p] < 0) nb[2 * p] = q else nb[2 * p + 1] = q
             if (nb[2 * q] < 0) nb[2 * q] = p else nb[2 * q + 1] = p
         }
-        for (j in 0 until ny - 1) {
-            if (j >= skipFrom && j < skipTo) continue
-            val row = j * nx
-            var next = crossed(f, row, row + nx - 1, nx, iso)
-            while (next < row + nx - 1) {
-                val o = next
-                val i = o - row
-                val a = f[o].toDouble()
-                val b = f[o + 1].toDouble()
-                val c = f[o + nx + 1].toDouble()
-                val d = f[o + nx].toDouble()
-                val sa = a < iso
-                val sb = b < iso
-                val sc = c < iso
-                val sd = d < iso
+        val row = j * nx
+        var next = crossed(f, row, row + nx - 1, nx, iso)
+        while (next < row + nx - 1) {
+            val o = next
+            val i = o - row
+            val a = f[o].toDouble()
+            val b = f[o + 1].toDouble()
+            val c = f[o + nx + 1].toDouble()
+            val d = f[o + nx].toDouble()
+            val sa = a < iso
+            val sb = b < iso
+            val sc = c < iso
+            val sd = d < iso
 
-                fun top() = ep(o * 2, a, b, i, j, i + 1, j)
+            fun top() = ep(edges, i * 2, a, b, i, j, i + 1, j)
 
-                fun right() = ep((o + 1) * 2 + 1, b, c, i + 1, j, i + 1, j + 1)
+            fun right() = ep(edges, (i + 1) * 2 + 1, b, c, i + 1, j, i + 1, j + 1)
 
-                fun bottom() = ep((o + nx) * 2, d, c, i, j + 1, i + 1, j + 1)
+            fun bottom() = ep(below, i * 2, d, c, i, j + 1, i + 1, j + 1)
 
-                fun left() = ep(o * 2 + 1, a, d, i, j, i, j + 1)
-                val cs = (if (sa) 8 else 0) or (if (sb) 4 else 0) or (if (sc) 2 else 0) or (if (sd) 1 else 0)
-                when (cs) {
-                    1, 14 -> {
+            fun left() = ep(edges, i * 2 + 1, a, d, i, j, i, j + 1)
+            val cs = (if (sa) 8 else 0) or (if (sb) 4 else 0) or (if (sc) 2 else 0) or (if (sd) 1 else 0)
+            when (cs) {
+                1, 14 -> {
+                    link(left(), bottom())
+                }
+
+                2, 13 -> {
+                    link(bottom(), right())
+                }
+
+                3, 12 -> {
+                    link(left(), right())
+                }
+
+                4, 11 -> {
+                    link(top(), right())
+                }
+
+                6, 9 -> {
+                    link(top(), bottom())
+                }
+
+                7, 8 -> {
+                    link(left(), top())
+                }
+
+                5 -> {
+                    if ((a + b + c + d) / 4 < iso) {
+                        link(left(), top())
+                        link(bottom(), right())
+                    } else {
+                        link(top(), right())
                         link(left(), bottom())
                     }
+                }
 
-                    2, 13 -> {
+                10 -> {
+                    if ((a + b + c + d) / 4 < iso) {
+                        link(top(), right())
+                        link(left(), bottom())
+                    } else {
+                        link(left(), top())
                         link(bottom(), right())
                     }
-
-                    3, 12 -> {
-                        link(left(), right())
-                    }
-
-                    4, 11 -> {
-                        link(top(), right())
-                    }
-
-                    6, 9 -> {
-                        link(top(), bottom())
-                    }
-
-                    7, 8 -> {
-                        link(left(), top())
-                    }
-
-                    5 -> {
-                        if ((a + b + c + d) / 4 < iso) {
-                            link(left(), top())
-                            link(bottom(), right())
-                        } else {
-                            link(top(), right())
-                            link(left(), bottom())
-                        }
-                    }
-
-                    10 -> {
-                        if ((a + b + c + d) / 4 < iso) {
-                            link(top(), right())
-                            link(left(), bottom())
-                        } else {
-                            link(left(), top())
-                            link(bottom(), right())
-                        }
-                    }
                 }
-                next = crossed(f, o + 1, row + nx - 1, nx, iso)
             }
+            next = crossed(f, o + 1, row + nx - 1, nx, iso)
         }
-        return np
+    }
+
+    /** Room for [points] points, those made kept. */
+    private fun room(points: Int) {
+        if (px.size >= points) return
+        val size = max(points, px.size * 2)
+        px = px.copyOf(size)
+        py = py.copyOf(size)
+        nb = nb.copyOf(size * 2)
     }
 
     /** The first cell from [from] until [end] of a row the line crosses, or [end]: most of a grid is on one side of it. */
@@ -1093,9 +1136,7 @@ internal fun smoothPath(
         val a = lines.starts[l]
         val b = lines.starts[l + 1]
         if (minHole != 0.0 && lines.holeWidth(l) < minHole) continue
-        val xs = DoubleArray(b - a) { lines.xs[a + it].toDouble() }
-        val ys = DoubleArray(b - a) { lines.ys[a + it].toDouble() }
-        builder.addLoop(xs, ys, b - a, minStep)
+        builder.addLoop(a, b, minStep, { lines.xs[it].toDouble() }, { lines.ys[it].toDouble() })
         if (line != 0.0) lines.thinHole(l, line)?.let { (x, y) -> builder.addDot(x, y) }
     }
     return builder.build()

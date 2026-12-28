@@ -32,16 +32,14 @@ internal fun jsHypot(
     val max = if (y > x) y else x
     if (max == Double.POSITIVE_INFINITY) return Double.POSITIVE_INFINITY
     if (max == 0.0) return 0.0
-    var sum = 0.0
-    var compensation = 0.0
-    for (v in doubleArrayOf(x, y)) {
-        val n = v / max
-        val summand = n * n - compensation
-        val preliminary = sum + summand
-        compensation = (preliminary - sum) - summand
-        sum = preliminary
-    }
-    return sqrt(sum) * max
+    // The loop over the two unrolled: called for every node of a field, it made an array for them each time (B-287).
+    val m = x / max
+    val first = m * m - 0.0
+    val sum = 0.0 + first
+    val compensation = (sum - 0.0) - first
+    val n = y / max
+    val second = n * n - compensation
+    return sqrt(sum + second) * max
 }
 
 /** `Math.max(0, Math.min(1, v))`. */
