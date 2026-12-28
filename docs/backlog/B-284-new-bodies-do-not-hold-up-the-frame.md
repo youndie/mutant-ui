@@ -30,3 +30,24 @@ tuning in (102), a snackbar (87), a fling (77), a dialog (66), and the first pul
 - Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/SetOut.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/FirstBuilds.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/MutantAppear.kt`
+
+## Iteration 1, 2026-12-28
+
+**What the frame spends**, read on the Android emulator with a meter in the kit for the reading alone: how much of a frame's work went on waiting for a body's build or building its frame,
+three visits. The emulator adds some 10 to 20 ms of its own to a frame, so it is the first column that says something.
+
+| The frame in which it comes | Bodies, ms | The whole of it | Bodies after |
+|---|---|---|---|
+| A card tuning in | 12 to 14 | 17 to 23 | 4 to 7 |
+| A screen, forth and back | 11 to 14 | 18 to 21 | 5 to 7 |
+| A snackbar | 6 | 9 to 10 | 2.5 |
+| A dialog | 6 | 15 to 17 | 2 to 4 |
+| A menu | 10 to 12 | 57 once a process, else 18 | as before |
+| A fling, its worst frame | 12 to 27 | 18 to 37 | as before |
+
+- **What was tested holds for four of the six.** A body that tunes in is hidden by mosaics for 213 ms, and they need none of it: its draw now goes by while its build runs, and the
+  frame that shows it waits if it still has to. No picture changes. `HiddenBodyTest` holds it and fails without it.
+- **A menu is another matter.** Its first frame is heavy with something else, likely its popup's window ([B-279](B-279-the-first-menu-in-a-browser.md) asks the same of a browser).
+- **A fling** builds its rows as they come in, in the frame.
+
+**Left**: the Pixel's reading of the four; the rows of a fling; an item for the menu, if the phone says the same.
