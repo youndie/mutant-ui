@@ -194,6 +194,21 @@ tasks.register<JavaExec>("appearBench") {
     notCompatibleWithConfigurationCache("a measurement, run by hand")
 }
 
+// B-277: the frames of a sheet and a drawer opening, with no window; `./gradlew :mutant-core:panelBench --args="<commit>"`.
+tasks.register<JavaExec>("panelBench") {
+    group = "verification"
+    description = "Measures the frames in which a sheet and a drawer open; not part of check."
+    mainClass = "io.github.youndie.mutant.bench.PanelBenchKt"
+    val test =
+        kotlin.targets
+            .getByName("desktop")
+            .compilations
+            .getByName("test")
+    classpath = test.output.allOutputs + test.runtimeDependencyFiles!!
+    dependsOn(test.compileAllTaskName)
+    notCompatibleWithConfigurationCache("a measurement, run by hand")
+}
+
 // B-78: `./gradlew :mutant-core:bodyRenderBench --args="$(git rev-parse --short HEAD)" > logs/b-78/<date>-desktop.log`.
 // Opens a window on top for about fifteen minutes; not part of check.
 tasks.register<JavaExec>("bodyRenderBench") {

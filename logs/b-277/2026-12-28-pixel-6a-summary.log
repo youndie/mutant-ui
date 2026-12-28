@@ -1,0 +1,57 @@
+# 2026-12-28-pixel-6a-1-frames.csv
+#   host android
+#   commit 43c58892
+#   device Google Pixel 6a, Android 17, API 37, build CP3A.261005.002.A1
+#   display 1080x2400 at 60.0 Hz, density 2.625
+#   interval from one Choreographer callback to the next, on the main thread; a frame RenderThread or the GPU shows late is not seen
+#   collector the runtime's blocking collections, whole milliseconds
+#   visits 11, 817 s
+#   T 16.62 ms, 60.2 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 11 of 11
+# 2026-12-28-pixel-6a-2-frames.csv
+#   host android
+#   commit 43c58892
+#   device Google Pixel 6a, Android 17, API 37, build CP3A.261005.002.A1
+#   display 1080x2400 at 60.0 Hz, density 2.625
+#   interval from one Choreographer callback to the next, on the main thread; a frame RenderThread or the GPU shows late is not seen
+#   collector the runtime's blocking collections, whole milliseconds
+#   visits 11, 816 s
+#   T 16.62 ms, 60.2 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 11 of 11
+# 2026-12-28-pixel-6a-3-frames.csv
+#   host android
+#   commit 43c58892
+#   device Google Pixel 6a, Android 17, API 37, build CP3A.261005.002.A1
+#   display 1080x2400 at 60.0 Hz, density 2.625
+#   interval from one Choreographer callback to the next, on the main thread; a frame RenderThread or the GPU shows late is not seen
+#   collector the runtime's blocking collections, whole milliseconds
+#   visits 11, 817 s
+#   T 16.62 ms, 60.2 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 11 of 11
+
+gesture                   counted  longest p50            p95            max  missed          first  work p50    p95  stopped  verdict
+Blank                         129   17.9 (1 T)     18.6 (1 T)     20.1 (1 T)  0.00 %     17.5 (1 T)       1.8    8.6      0.0  the floor: holds
+PressAndRelease                96   17.8 (1 T)     18.6 (1 T)     19.2 (1 T)  0.00 %     17.4 (1 T)       4.5    7.9      0.0  held
+Pour                           63   18.3 (1 T)     25.3 (2 T)     31.8 (2 T)  0.12 %     28.1 (2 T)       5.2   10.1      0.0  held
+Melt                           96   21.7 (1 T)     33.9 (2 T)     45.5 (3 T)  0.52 %     27.8 (2 T)       5.3    9.0      0.0  held
+Slide                          96   20.8 (1 T)     33.3 (2 T)     38.8 (2 T)  0.47 %     33.6 (2 T)       5.2    9.5      0.0  held
+Venom                          96   33.3 (2 T)     78.8 (5 T)     86.5 (5 T)  4.96 %     38.7 (2 T)       5.6   20.3      0.0  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %
+Tabs                           63   18.0 (1 T)     20.7 (1 T)     22.2 (1 T)  0.00 %     90.9 (5 T)       3.8    8.3      0.0  not held: first run over 3 T
+Carousel                       63   27.2 (2 T)     45.2 (3 T)     65.1 (4 T)  1.20 %     49.4 (3 T)       4.9   13.4      0.0  not held: over 2 T in more than 5 %, over 3 T
+CardTunesInAndOut              63   24.6 (1 T)     82.3 (5 T)    102.1 (6 T)  0.93 %    123.0 (7 T)       1.2    9.4      0.0  not held: over 2 T in more than 5 %, over 3 T, first run over 3 T
+PullToRefresh                  63   18.4 (1 T)     25.0 (2 T)     27.5 (2 T)  0.09 %    149.3 (9 T)       5.5   10.1      0.0  not held: first run over 3 T
+ScrollAndFling                 63   48.6 (3 T)     71.6 (4 T)     77.0 (5 T)  2.53 %     82.2 (5 T)       1.2   13.4      0.0  not held: over 2 T in more than 5 %, over 3 T, missed over 2 %, first run over 3 T
+Menu                           63   26.7 (2 T)     97.6 (6 T)    103.9 (6 T)  1.29 %     86.8 (5 T)       4.1   10.4      0.0  not held: over 2 T in more than 5 %, over 3 T, first run over 3 T
+Tooltip                        63   18.1 (1 T)     19.4 (1 T)     20.1 (1 T)  0.00 %     17.8 (1 T)       1.0    5.0      0.0  held
+Snackbar                       63   20.9 (1 T)     71.1 (4 T)     87.3 (5 T)  1.21 %     45.9 (3 T)       1.2    8.1      0.0  not held: over 2 T in more than 5 %, over 3 T
+ScreenChange                   63   61.8 (4 T)    100.4 (6 T)    121.5 (7 T)  1.86 %     86.1 (5 T)       1.2   12.0      0.0  not held: over 2 T in more than 5 %, over 3 T, first run over 3 T
+Sheet                          63   18.0 (1 T)     19.9 (1 T)     25.5 (2 T)  0.02 %     18.2 (1 T)       1.0    7.4      0.0  held
+SheetDragged                   63   17.9 (1 T)     18.8 (1 T)     19.7 (1 T)  0.00 %     17.7 (1 T)       1.2    5.9      0.0  held
+Drawer                         63   20.1 (1 T)     38.2 (2 T)     47.9 (3 T)  0.85 %     20.5 (1 T)       1.1    9.4      0.0  held
+DrawerDragged                  63   17.8 (1 T)     19.9 (1 T)     28.8 (2 T)  0.04 %     18.1 (1 T)       1.0    8.0      0.0  held
+Dialog                         63   18.4 (1 T)     55.8 (3 T)     65.6 (4 T)  0.70 %     79.2 (5 T)       1.1    6.9      0.0  not held: over 2 T in more than 5 %, over 3 T, first run over 3 T
+KeyframeLossUnderAScroll       63   33.6 (2 T)     54.1 (3 T)     58.0 (3 T)  1.14 %     35.0 (2 T)       3.8   10.2      0.7  not held: over 2 T in more than 5 %
+Late                           33   33.1 (2 T)     34.2 (2 T)     34.5 (2 T)  1.59 %     33.2 (2 T)       1.3    2.9      0.0  the control: missed, as it must be
+
+longest: a gesture's longest interval, ms, as whole T; first: the longest of the first runs; work: the main
+thread's, ms a frame; stopped: by the collector, ms a gesture

@@ -23,6 +23,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.icons.MutantIcons
+import io.github.youndie.mutant.surface.LocalMutantTickWaits
 import io.github.youndie.mutant.theme.MutantScreenClock
 import io.github.youndie.mutant.theme.MutantTheme
 import java.awt.image.BufferedImage
@@ -90,7 +91,7 @@ class MotionEveryFrameTest {
             mainClock.autoAdvance = false
             var on by mutableStateOf(false)
             setContent {
-                CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                CompositionLocalProvider(LocalDensity provides Density(1f), LocalMutantTickWaits provides true) {
                     MutantTheme(reduceMotion = false, steppedMotion = stepped) {
                         MutantScreenClock {
                             Box(
@@ -143,7 +144,7 @@ class MotionEveryFrameTest {
         runComposeUiTest {
             mainClock.autoAdvance = false
             setContent {
-                CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                CompositionLocalProvider(LocalDensity provides Density(1f), LocalMutantTickWaits provides true) {
                     MutantTheme(reduceMotion = false) {
                         MutantScreenClock {
                             Box(Modifier.size(360.dp, 200.dp).background(MutantTheme.colors.background).testTag("s")) {

@@ -70,12 +70,11 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (18)
+## Open (17)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
 | [B-219](docs/backlog/B-219-the-baseline-on-every-platform.md) `[ ]` | The motion baseline on every platform | P0 | M | B-216, B-217, B-218 |
-| [B-277](docs/backlog/B-277-a-sheet-and-a-drawer-open-within-a-frame.md) `[ ]` | A sheet and a drawer open without a long frame | P0 | M | - |
 | [B-280](docs/backlog/B-280-the-blank-page-wakes-the-collector.md) `[ ]` | The bench's blank page does not wake the browser's collector | P0 | S | B-276 |
 | [B-223](docs/backlog/B-223-a-hot-and-a-pouring-body-by-the-shader.md) `[ ]` | A pressed, pouring, sliding or hovered body stays on the shader | P1 | L | B-219 |
 | [B-226](docs/backlog/B-226-a-screens-first-visit.md) `[ ]` | A screen composed for the first time holds the bar | P1 | M | B-219 |
@@ -93,7 +92,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-283](docs/backlog/B-283-the-demo-of-joining-bodies.md) `[ ]` | The demo shows bodies that join, wherever it is shown | P2 | L | - |
 | [B-275](docs/backlog/B-275-menu-out-of-its-anchor.md) `[ ]` | A menu comes out of the button that opened it | P3 | L | B-240 |
 
-## Closed (265)
+## Closed (266)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -366,6 +365,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-267](docs/backlog/B-267-the-shader-draws-holes-the-engine-leaves-out.md) `[x]` - A running body shows its small holes on every platform
 - [B-270](docs/backlog/B-270-a-test-past-its-minute.md) `[x]` - A test runs past its minute on the runner and holds up publishing
 - [B-276](docs/backlog/B-276-the-bench-lets-go-of-a-played-page.md) `[x]` - The motion bench lets go of a page it has played
+- [B-277](docs/backlog/B-277-a-sheet-and-a-drawer-open-within-a-frame.md) `[x]` - A sheet and a drawer open without a long frame
 
 **Bodies in a group join, part, bud and become one another on every host within the same bar**
 

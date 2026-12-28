@@ -800,6 +800,11 @@ internal class DialogFollow(
         val standing = if (visible) 1 - done else done
         since = now - (if (visible) standing * openMs else (1 - standing) * closeMs)
     }
+
+    /** What is under way starts at [now], whatever of it has passed (B-277). */
+    fun startAt(now: Double) {
+        since = now
+    }
 }
 
 /** Whether the dialog around an action is open, not closing: its actions answer only then. */
