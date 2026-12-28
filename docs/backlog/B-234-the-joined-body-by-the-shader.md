@@ -40,7 +40,7 @@ are two reads and one smooth minimum: moving a body then changes a uniform and b
 
 - AC:
   - against the paths, a pair at eight gaps in both themes is within the body shader's own parity line, 0.5 %
-  - a move of a joined pair uploads no texture between ticks (counted)
+  - ~~a move of a joined pair uploads no texture between ticks (counted)~~ (2026-12-28: it uploads its joined values, see below)
   - on the Pixel 6a in Chrome a pair under a finger holds B-245's bar; the outlines looked at on the phone
 - Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/BodyShader.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/BodyShaderField.kt`
@@ -61,3 +61,34 @@ rounds (`logs/b-234/`). Without the still layers and the flow lines, and in full
 - **A pair costs the phone's GPU about a millisecond more than its two bodies apart**, of the 16.7 a frame has. By paths the same moment takes the page's one thread 25 to 30 ms at the 95th percentile
   ([B-283](B-283-the-demo-of-joining-bodies.md)). So the browser joins by the shader.
 - **What it does not tell**: the phone may clock its GPU higher under forty draws in a row than under one a frame. That is read again in the kit itself.
+
+## Settled before building, 2026-12-28: the shader is given the joined values
+
+The demo's library in headless Chrome on the M1, at the Pixel's size, sampled every 200 µs with the names kept (`logs/b-234/`): the round button's actions let out and back six times, 8.7 s.
+
+| ms of the page's thread | the actions, out and back | the library at rest |
+|---|---|---|
+| the join: its values | some 1 600 | 353 with its lines |
+| the join: lines marched, smoothed and made into paths | some 260 | |
+| Skia playing the page back, mostly paths | 773 | **1 197** |
+| Skia's flush | 409 | 290 |
+| the fields and brushes of all bodies, a tick | 1 086 | 670 |
+
+- **A joined body that stands is dear too**: the filter's four chips are one piece, and Skia cuts their paths into triangles on every frame of a page where nothing moves. The shader takes that away, whoever
+  computes the values.
+- **The decision: the joined values, uploaded.** What [B-231](B-231-the-joined-field.md) joins is the bodies without drips, every drip run over them again, strands, clean zones that keep the join out, seams and outlines that thin on the way
+  to them. In the shader that is a loop over some twenty capsules at each of up to thirty-six nodes a pixel, and a second copy of rules the paths, iOS and Android keep. From the same values both ways draw one shape.
+- **So the second criterion goes**: a move of a joined pair uploads its values on every frame. A body's texture is 14 to 21 thousand nodes of two bytes. What it costs is read when built, and on the phone.
+- Rejected: all of it in the shader, as above; the smooth minimum of two fields alone, which is what was timed on the GPU: it is not the shape the kit draws.
+
+## Iteration 1, 2026-12-28: the values, cheaper
+
+The values are the page's to compute either way, so they came first. What a node asks of the strands, the zones and the drips is sorted out once a row of nodes; and what it reads of each body it reads from an object and not from numbers in
+arrays, which wasm checks by a call each. **The join takes 1 229 ms of the same run from 1 931**, and on the JVM about a tenth less.
+
+- The lines are the ones they were, to the tenth of a dp: compared with the join as it was on 700 random groups of two to six bodies, 2 708 of them joined, with strands, pulls, zones, seams, buds and errors. The copy it was compared with is not
+  kept; the goldens are.
+
+- [ ] against the paths, a pair at eight gaps in both themes is within the body shader's own parity line, 0.5 %
+- [ ] on the Pixel 6a in Chrome a pair under a finger holds B-245's bar; the outlines looked at on the phone
+
