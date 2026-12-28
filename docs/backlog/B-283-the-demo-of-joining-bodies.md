@@ -70,6 +70,6 @@ has to find its section on the Components page or know of `?scene=Morph`. The RE
 - [x] `?scene=app` fills 390 × 844 (B-213's test); every screen is reached, under reduce motion and right to left
 - [x] the README's pictures are of the new demo
 - [x] no new motion: each is in the continuity gate already
-- [ ] the site's stills and recording
+- [ ] the site's stills, recording and words: made, and waiting for the owner's word to go out ([vedutsya-raboty/kotlin-website#33](https://github.com/vedutsya-raboty/kotlin-website/pull/33))
 - [ ] the Pixel in Chrome
 - [ ] the owner's word
