@@ -207,8 +207,8 @@ internal fun Library(
 }
 
 /**
- * B-283: the library's search: an icon at the end of the shelf's line that becomes the search bar it opens, and beside the bar the
- * button that closes it, which buds out of the bar and goes back into it. Escape closes it as well, and the focus goes back to the
+ * B-283: the library's search: an icon at the end of the shelf's line that becomes the search bar it opens, and before the bar the
+ * arrow that closes it, which buds out of the bar; a cross would stand by the bar's own, which empties it. Escape closes it as well, and the focus goes back to the
  * icon.
  */
 @Composable
@@ -249,7 +249,7 @@ private fun LibrarySearch(
                     MutantSearchBar(
                         query,
                         onQueryChange,
-                        Modifier.fillMaxWidth().padding(end = CLOSE_ROOM).focusRequester(field),
+                        Modifier.fillMaxWidth().padding(start = CLOSE_ROOM).focusRequester(field),
                         prefix = s.search,
                         placeholder = s.findRecording,
                         clearLabel = s.clear,
@@ -265,9 +265,12 @@ private fun LibrarySearch(
                     )
                 }
             }
-            Box(Modifier.align(Alignment.CenterEnd).size(CLOSE)) {
-                MutantAppear(closes && open, from = SEARCH) {
-                    MutantIconButton(MutantIcons.Close, s.close, { turn(false) }, key = "field-close")
+            // It goes in one frame: the shelf's word stands where it stood.
+            if (open) {
+                Box(Modifier.align(Alignment.CenterStart).size(CLOSE)) {
+                    MutantAppear(closes, from = SEARCH) {
+                        MutantIconButton(MutantIcons.Back, s.close, { turn(false) }, key = "field-close")
+                    }
                 }
             }
         }

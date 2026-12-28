@@ -47,7 +47,7 @@ has to find its section on the Components page or know of `?scene=Morph`. The RE
 | Where | What joins |
 |---|---|
 | Library, the round button | `MutantSpeedDial` in a `MutantSnackbarDock`: a new recording, the next tape into the queue, a copy. What it did is said by a snackbar, which lifts it, for four seconds and with a way back; the bar's badge counts the queue |
-| Library, the search | An icon at the end of the shelf's line that becomes the search bar, and the button that closes it, which buds out of the bar once that is there. Escape closes it too |
+| Library, the search | An icon at the end of the shelf's line that becomes the search bar, and before it the arrow that closes it, which buds out of the bar once that is there. Escape closes it too |
 | Library, the filter | One piece: the chips stand 2 dp apart in a group |
 | Queue, the round button | It puts the next tape in, and grows together with the message that lifts it |
 | Search, the erase | The dialog comes out of «Erase n» and, cancelled, goes back into it |
@@ -61,6 +61,8 @@ has to find its section on the Components page or know of `?scene=Morph`. The RE
   eye alone (B-37), and no check moved. In Russian «Слушать» was cut before, at 12 dp; at 3 it stands whole.
 - `DemoJoinsTest`: each of these does what it says, by touch and by key, right to left, and under reduce motion; and no word of the chips and the controls is cut.
 - **The pictures** are the demo's now, by `./gradlew :sample:demoPictures`: four screens and a film of eight seconds for the README.
+
+**Seen in the browser, in a slow tab**: two of the dial's icons showed for a moment before their bodies: the kit's, [B-288](B-288-a-buds-icon-comes-with-its-body.md).
 
 **Left**: the site's stills, recording and words, once this is on Pages; the pace in the Pixel's Chrome; the owner's word.
 
