@@ -27,6 +27,11 @@ interval does, so there it is the count that says it: they go with the collectio
 **It is not a regression of the kit's.** Until [B-276](B-276-the-bench-lets-go-of-a-played-page.md) the bench kept every page it had played, and with a heap that large the collector ran seldom. A consumer's app has
 no such leak, so the reading of 23 December flattered the kit. With the larger floor 15 kinds of 20 are held, over three visits, and the thread's own long frames halve as well.
 
+**The simulator counts the same collections**, on an M1 with iOS 27.0, at 60 Hz: 500 to 506 a visit by default and 81 to 82 with the larger floor. So the work is measured there
+(`scripts/sim-bench.sh motion`), and the phone reads the result. It shows the lost frames only faintly: 24 to 32 such intervals a visit against 15 to 18, in three runs of two visits and two. By default 98 to 100 % of
+them lie beside a collection; with the larger floor 17 to 31 %, about what chance gives, so those are the simulator's own. It holds 17 or 18 kinds of 20 where the phone holds 4: no verdict is read there. Its first
+run after a boot is thrown away, the Mac being busy with the boot itself. Logs in `logs/b-287/`.
+
 - **The decision to test.** The kit throws away less: a body's field, its layers and its outline are new arrays on every tick, 0.9 MB for a card by [B-06](B-06-frame-cost.md)'s estimate, and each body has a
   use for the same ones again at the next. [B-281](B-281-less-garbage-on-the-jvm.md) asks it for the JVM; the arrays are the same, so whichever comes first reads the other.
 - **The app's setting is the app's.** `GC.minHeapBytes` is one line in a consumer's `main` and costs it memory. The kit does not set it; whether the sample does and the README names it is decided once it is
@@ -36,7 +41,8 @@ no such leak, so the reading of 23 December flattered the kit. With the larger f
 - Rejected: a simpler picture while things move. The owner, 2026-12-27: not for now.
 
 - AC:
-  - on the iPhone 17, three runs of eleven visits with the default collector: no more than a quarter of the collections, and the kinds held named
+  - on the simulator, by default: no more than 130 collections a visit, a quarter of today's
+  - on the iPhone 17, three runs of eleven visits with the default collector: no more than a quarter of the collections there too, and the kinds held named
   - no golden moves
 - Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/gen/Field.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/gen/Frame.kt`,
