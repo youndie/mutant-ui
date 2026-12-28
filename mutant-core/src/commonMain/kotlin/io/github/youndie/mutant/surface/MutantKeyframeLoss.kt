@@ -69,7 +69,8 @@ import kotlin.math.roundToInt
  *
  * [screen] names the screen the content shows — a destination, a tab, an item opened over them; any value with an
  * `equals`. When it changes, a running loss ends at once, its recovery not played, so the next frame shows the new
- * screen whole; and no loss starts for 1 s after the change (B-198, the designer's answer 24). Left null, as by a
+ * screen whole; and no loss starts for 1 s after the change (B-198, the designer's answer 24). What comes or goes elsewhere on
+ * the same screen while a loss runs, as a message or the button it lifts, is drawn whole over the band (B-288). Left null, as by a
  * screen that never changes, the loss runs by its own clock alone. A scroll is not a screen change: content scrolled
  * under a running loss keeps the band's picture until it recovers.
  */
@@ -183,7 +184,8 @@ internal fun CacheDrawScope.moshBehind(
         if (scene == null) return@onDrawBehind block()
         // B-163: the band less its holes is one path in the scene's pixels, made once while it stands; a body moves the
         // canvas to the scene's origin to clip by it, where each body combined its own copy at every frame.
-        val at = scene.originOf(body.coords)
+        // B-288: one the band's picture does not have where it stands is not the band's to hide.
+        val at = scene.originOf(body.coords)?.takeIf { scene.holds(body, it) }
         val cut = if (at == null) null else scene.cutPath()
         if (at == null || cut == null) {
             block()
@@ -249,6 +251,9 @@ internal class MoshScene(
     // B-214: the loss window this scene's bodies were last warmed for, or that they were at its first draw.
     private var warmedFor = NEVER
 
+    // B-288: where each body stood as the loss began, in the scene's pixels.
+    private val taken = HashMap<MoshBody, Offset>()
+
     // B-163: the band less its holes in the scene's pixels, and the band and holes it was made for.
     private var cut: Path? = null
     private var cutFor: Triple<Float, Float, List<Rect>>? = null
@@ -285,6 +290,18 @@ internal class MoshScene(
     fun originOf(of: LayoutCoordinates?): Offset? {
         if (bandTop.isNaN() || of == null) return null
         return coords?.offsetOf(of)
+    }
+
+    /**
+     * B-288: whether the loss's picture stands for [body], now at [at]: it was there as the loss began, and has not gone elsewhere
+     * by itself since. One scrolled from its place is the picture's still: the band keeps what it broke until it recovers.
+     */
+    fun holds(
+        body: MoshBody,
+        at: Offset,
+    ): Boolean {
+        val was = taken[body] ?: return false
+        return (at - was).getDistance() < MOVED_PX || body.coords?.mutantInsideScroll() == true
     }
 
     /**
@@ -396,6 +413,8 @@ internal class MoshScene(
         tinted.clear()
         bandTop = plan.y0 * d
         bandBottom = (plan.y0 + plan.rows * ROW) * d
+        taken.clear()
+        for (b in bodies) coords?.offsetOf(b.coords)?.let { taken[b] = it }
         return true
     }
 
@@ -756,6 +775,7 @@ internal class MoshScene(
         picture = null
         clean = null
         holes = emptyList()
+        taken.clear()
         bandTop = Float.NaN
         bandBottom = Float.NaN
     }
@@ -820,6 +840,9 @@ private const val ZONE_MARGIN = 3.0
 /** The tints a block may take once (`#ff2e93`, `#b6ff1a`, `#19e3ff`), screened at 0.3. */
 private val TINTS = listOf(Color(0xFFFF2E93), Color(0xFFB6FF1A), Color(0xFF19E3FF))
 private const val TINT_ALPHA = .3f
+
+/** How far a body is from where the loss found it to have moved, px: more than a rounding, less than anyone sees. */
+private const val MOVED_PX = 1f
 
 /** How many frames a frozen loss waits for its bodies to draw. */
 private const val MAX_TRIES = 8
