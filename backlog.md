@@ -75,7 +75,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
 | [B-219](docs/backlog/B-219-the-baseline-on-every-platform.md) `[ ]` | The motion baseline on every platform | P0 | M | B-216, B-217, B-218 |
-| [B-278](docs/backlog/B-278-the-venom-in-a-drawer.md) `[~]` | The venom runs down a drawer without a long frame | P0 | S | - |
+| [B-278](docs/backlog/B-278-the-venom-in-a-drawer.md) `[ ]` | The venom runs down a drawer without a long frame | P0 | S | - |
 | [B-280](docs/backlog/B-280-the-blank-page-wakes-the-collector.md) `[ ]` | The bench's blank page does not wake the browser's collector | P0 | S | - |
 | [B-284](docs/backlog/B-284-new-bodies-do-not-hold-up-the-frame.md) `[ ]` | New bodies that come in do not hold up the frame | P0 | L | - |
 | [B-223](docs/backlog/B-223-a-hot-and-a-pouring-body-by-the-shader.md) `[ ]` | A pressed, pouring, sliding or hovered body stays on the shader | P1 | L | B-219 |
