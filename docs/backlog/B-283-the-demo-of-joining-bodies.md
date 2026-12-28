@@ -62,7 +62,7 @@ has to find its section on the Components page or know of `?scene=Morph`. The RE
 - `DemoJoinsTest`: each of these does what it says, by touch and by key, right to left, and under reduce motion; and no word of the chips and the controls is cut.
 - **The pictures** are the demo's now, by `./gradlew :sample:demoPictures`: four screens and a film of eight seconds for the README.
 
-**Seen in the browser, in a slow tab**: two of the dial's icons showed for a moment before their bodies: the kit's, [B-288](B-288-a-buds-icon-comes-with-its-body.md).
+**Seen in the browser**: pressed during a keyframe loss, two of the dial's actions were icons with no body, the third had half of one: the kit's, [B-288](B-288-what-comes-during-a-keyframe-loss.md).
 
 **Left**: the site's stills, recording and words, once this is on Pages; the pace in the Pixel's Chrome; the owner's word.
 
