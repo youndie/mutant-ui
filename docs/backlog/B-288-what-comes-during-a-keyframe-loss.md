@@ -1,7 +1,7 @@
 ---
 id: B-288
 title: "What comes or moves during a keyframe loss keeps its body"
-status: open
+status: wip
 priority: P1
 size: S
 stage: stage-7-smooth
