@@ -70,7 +70,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (16)
+## Open (19)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -83,12 +83,15 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-240](docs/backlog/B-240-the-morph-on-every-platform.md) `[ ]` | The morph holds the bar on every platform | P1 | M | B-216, B-234, B-236, B-237, B-239 |
 | [B-254](docs/backlog/B-254-the-warm-up-on-windows.md) `[ ]` | The warm-up of GPU programs, measured on Windows | P1 | S | B-227 |
 | [B-286](docs/backlog/B-286-the-carousel-goes-to-its-next-card.md) `[ ]` | The carousel goes to its next card within two frames | P1 | S | - |
+| [B-290](docs/backlog/B-290-a-pressed-card-in-the-phones-chrome.md) `[ ]` | A pressed card in the phone's Chrome | P1 | M | - |
 | [B-109](docs/backlog/B-109-bodies-as-vectors-in-the-browser.md) `[ ]` | Resting bodies as vectors in the browser | P2 | S | - |
 | [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P2 | M | - |
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
 | [B-281](docs/backlog/B-281-less-garbage-on-the-jvm.md) `[ ]` | The collector does not stop a gesture on the JVM | P2 | M | B-276, B-277, B-278 |
 | [B-283](docs/backlog/B-283-the-demo-of-joining-bodies.md) `[~]` | The demo shows bodies that join, wherever it is shown | P2 | L | - |
+| [B-291](docs/backlog/B-291-the-carousels-next-card-in-the-phones-chrome.md) `[ ]` | The carousel's next card in the phone's Chrome | P2 | S | - |
+| [B-292](docs/backlog/B-292-a-panel-under-a-finger-in-the-phones-chrome.md) `[ ]` | A panel under a finger in the phone's Chrome | P2 | M | - |
 | [B-275](docs/backlog/B-275-menu-out-of-its-anchor.md) `[ ]` | A menu comes out of the button that opened it | P3 | L | B-240 |
 
 ## Closed (273)
