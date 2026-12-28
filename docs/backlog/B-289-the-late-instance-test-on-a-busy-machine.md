@@ -11,8 +11,8 @@ blocked_by: []
 # B-289 — LateInstanceTest passes on a machine with no core to spare
 
 `LateInstanceTest` failed in both of the last two publications whose check ran to its end, in another case each: "focus given and taken builds two bodies" and "a size that goes and comes back" at 0 late, a body
-built in the frame, one or two frames after a change. On the M1 the gate has never failed by it, but with 24 threads kept busy beside it one film in fifty does, 450 to 1000 ms in. A publication runs the whole
-gate first, so none has gone out since `2368e6c1`.
+built in the frame, one or two frames after a change. On the M1 the gate has never failed by it, but with 24 threads kept busy beside it one film in fifty does, 450 to 1000 ms in. It held up
+publications until those stopped running the gate, on 2026-12-28; what is left is a gate that may fail on a busy Mac.
 
 - **Tried, and not it**: a build is done before it has told the frame's thread, and a film waits for the first alone. Waiting for the second as well left 3 failures in 120.
 - **To find first**: which frame is built in the frame: the new instance's first, which came for a tick its body had passed (`inTime`, twice at most), or the next tick's. If the first, a phone's browser can meet it
