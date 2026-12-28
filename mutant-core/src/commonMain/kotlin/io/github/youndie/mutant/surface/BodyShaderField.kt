@@ -18,26 +18,44 @@ internal const val HIGHLIGHT_ISO: Float = -3.4f
  */
 internal fun fieldTexels(field: DistanceField): ByteArray = isoTexels(field.values, field.nx, field.ny)
 
-/** [v] at [nx] × [ny] nodes as [fieldTexels] packs a field; marked round the [contour]'s line, round the [highlight]'s, or both. */
+/**
+ * [v] at [nx] × [ny] nodes as [fieldTexels] packs a field; marked round the [contour]'s line, round the [highlight]'s, or both. With
+ * [past], the second mark is where the contour's line is near a node above 0 there: its ink may end (B-234).
+ */
 internal fun isoTexels(
     v: FloatArray,
     nx: Int,
     ny: Int,
     contour: Boolean = true,
     highlight: Boolean = true,
+    past: FloatArray? = null,
 ): ByteArray {
     val near = IntArray(nx * ny)
+    // The lines are looked for in the values as the texture holds them: a node within half a step of a line is on another side there than
+    // here, and a pixel far from every mark takes its side from one node (B-234).
+    val steps = IntArray(nx * ny) { ((v[it].coerceIn(-32f, 32f) + 32f) / 64f * FIELD_STEPS).roundToInt() }
 
     fun mark(
         iso: Float,
         reach: Int,
         bit: Int,
+        ends: FloatArray? = null,
     ) {
+        val line = ((iso + 32f) / 64f * FIELD_STEPS)
         for (j in 0 until ny - 1) {
             for (i in 0 until nx - 1) {
                 val o = j * nx + i
-                val sa = v[o] < iso
-                if (sa == (v[o + 1] < iso) && sa == (v[o + nx] < iso) && sa == (v[o + nx + 1] < iso)) continue
+                val sa = steps[o] < line
+                if (sa == (steps[o + 1] < line) && sa == (steps[o + nx] < line) &&
+                    sa == (steps[o + nx + 1] < line)
+                ) {
+                    continue
+                }
+                if (ends != null && ends[o] <= 0 && ends[o + 1] <= 0 && ends[o + nx] <= 0 &&
+                    ends[o + nx + 1] <= 0
+                ) {
+                    continue
+                }
                 for (jj in max(0, j - reach)..min(ny - 1, j + 1 + reach)) {
                     for (ii in max(0, i - reach)..min(nx - 1, i + 1 + reach)) {
                         near[jj * nx + ii] =
@@ -49,9 +67,10 @@ internal fun isoTexels(
     }
     if (contour) mark(0f, 2, 1)
     if (highlight) mark(HIGHLIGHT_ISO, 1, 2)
+    if (past != null) mark(0f, 2, 2, past)
     val bytes = ByteArray(nx * ny * 2)
     for (k in 0 until nx * ny) {
-        val u = ((v[k].coerceIn(-32f, 32f) + 32f) / 64f * FIELD_STEPS).roundToInt() shl 2 or near[k]
+        val u = steps[k] shl 2 or near[k]
         bytes[2 * k] = (u and 255).toByte()
         bytes[2 * k + 1] = (u shr 8).toByte()
     }

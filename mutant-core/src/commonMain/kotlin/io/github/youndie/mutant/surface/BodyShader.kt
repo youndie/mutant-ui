@@ -39,6 +39,9 @@ internal expect fun bodyShaderBrush(
     join: JoinTexels? = null,
 ): Brush?
 
+/** The nodes a side of what a pixel by the line reads: two cells to either side of its own. */
+internal const val NODES_ACROSS = 6
+
 /** The SkSL of [bodyShaderBrush], shared by the platforms that run it. */
 internal const val BODY_SKSL: String = """
 uniform shader field;
@@ -103,30 +106,11 @@ float segD(float2 p, float2 a, float2 b) {
     return length(pa - ba * h);
 }
 
-// B-234: from here to its end, a joined body reads its other fields too.
-float texel(float2 ij) { return val(node(ij)); }
-
-// The field at p, bilinear.
-float bil(float2 g) {
-    float2 i0 = floor(g);
-    float2 f = g - i0;
-    float a = texel(i0);
-    float b = texel(i0 + float2(1.0, 0.0));
-    float c = texel(i0 + float2(0.0, 1.0));
-    float d = texel(i0 + float2(1.0, 1.0));
-    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-}
-
-// The distance from p to the iso-line in cell ij, as `march` draws it there: the crossings on the cell's edges, joined
-// by its case, a saddle split by the cell's mean. 1000 where the line does not cross the cell.
-float cellD(float2 p, float2 ij, float iso) {
-    float a = texel(ij) - iso;
-    float b = texel(ij + float2(1.0, 0.0)) - iso;
-    float c = texel(ij + float2(1.0, 1.0)) - iso;
-    float d = texel(ij + float2(0.0, 1.0)) - iso;
+// The distance from p to the line in the cell whose corner is A, as `march` draws it there from the values at its corners: the
+// crossings on the cell's edges, joined by its case, a saddle split by the cell's mean. 1000 where the line does not cross the cell.
+float cellD(float2 p, float2 A, float a, float b, float c, float d) {
     float cs = (a < 0.0 ? 8.0 : 0.0) + (b < 0.0 ? 4.0 : 0.0) + (c < 0.0 ? 2.0 : 0.0) + (d < 0.0 ? 1.0 : 0.0);
     if (cs == 0.0 || cs == 15.0) return 1000.0;
-    float2 A = origin + ij * stepDp;
     float2 B = A + float2(stepDp, 0.0);
     float2 C = A + float2(stepDp, stepDp);
     float2 D = A + float2(0.0, stepDp);
@@ -141,28 +125,44 @@ float cellD(float2 p, float2 ij, float iso) {
     if (cs == 4.0 || cs == 11.0) return segD(p, top, right);
     if (cs == 6.0 || cs == 9.0) return segD(p, top, bottom);
     if (cs == 7.0 || cs == 8.0) return segD(p, left, top);
-    if (cs == 5.0) {
-        return low ? min(segD(p, left, top), segD(p, bottom, right)) : min(segD(p, top, right), segD(p, left, bottom));
-    }
-    return low ? min(segD(p, top, right), segD(p, left, bottom)) : min(segD(p, left, top), segD(p, bottom, right));
+    if ((cs == 5.0) == low) return min(segD(p, left, top), segD(p, bottom, right));
+    return min(segD(p, top, right), segD(p, left, bottom));
 }
+
+// B-234: from here to its end, a joined body reads its other fields too.
+float texel(float2 ij) { return val(node(ij)); }
 
 // The signed distance to the iso-line, negative inside, exact within reach r cells where the node is marked with bit.
 float sdist(float2 p, float iso, float r, float bit) {
     float2 g = (p - origin) / stepDp;
     if (g.x < 0.0 || g.y < 0.0 || g.x > dims.x - 1.0 || g.y > dims.y - 1.0) return 1000.0;
-    float v = bil(g) - iso;
     float2 c0 = floor(g);
-    float flags = flagsOf(node(c0));
+    half4 t0 = node(c0);
+    float flags = flagsOf(t0);
     bool near = bit == 1.0 ? mod(flags, 2.0) >= 1.0 : flags >= 2.0;
+    // Far from the line a node tells the side: every node round it is on the same.
+    if (!near) return val(t0) < iso ? -1000.0 : 1000.0;
     float best = 1000.0;
-    if (near) {
-        for (int dj = -2; dj <= 2; dj++) {
-            for (int di = -2; di <= 2; di++) {
-                if (abs(float(di)) <= r && abs(float(dj)) <= r) {
-                    best = min(best, cellD(p, c0 + float2(float(di), float(dj)), iso));
-                }
-            }
+    float v = 0.0;
+    float2 f = g - c0;
+    // Every node once, a row at a time: a cell asks for its four corners, and each was read by four cells (B-234).
+    float n[$NODES_ACROSS];
+    for (int dj = 0; dj < $NODES_ACROSS; dj++) {
+        float y = float(dj) - 2.0;
+        if (y < -r || y > r + 1.0) continue;
+        float before = 0.0;
+        float lastUp = 0.0;
+        for (int di = 0; di < $NODES_ACROSS; di++) {
+            float x = float(di) - 2.0;
+            if (x < -r || x > r + 1.0) continue;
+            float d = texel(c0 + float2(x, y)) - iso;
+            float up = n[di];
+            n[di] = d;
+            // The value at p between the four nodes round it.
+            if (x >= 0.0 && x <= 1.0 && y >= 0.0 && y <= 1.0) v += d * (x > 0.0 ? f.x : 1.0 - f.x) * (y > 0.0 ? f.y : 1.0 - f.y);
+            if (x > -r && y > -r) best = min(best, cellD(p, origin + (c0 + float2(x, y) - 1.0) * stepDp, lastUp, up, d, before));
+            lastUp = up;
+            before = d;
         }
     }
     return v < 0.0 ? -best : best;
@@ -220,10 +220,11 @@ half4 over(half4 src, half4 dst) { return src + dst * (1.0 - src.a); }
 half4 main(float2 p) {
     half4 col = half4(0.0);
     float d0 = sdist(p, 0.0, rOutline, 1.0);
-    if (shadowC.a > 0.0) col = over(shadowC * half(cov(sdist(p - 4.0, 0.0, 1.0, 1.0))), col);
     float dSlip = slip == 0.0 ? d0 : sdist(p - slip, 0.0, 1.0, 1.0);
     // The group the paths clip by the contour, shifted by the slip: the fill, the still layers, the flow lines.
     half clip = half(cov(dSlip));
+    // Under a whole fill no shadow shows.
+    if (shadowC.a > 0.0 && clip < 1.0) col = over(shadowC * half(cov(sdist(p - 4.0, 0.0, 1.0, 1.0))), col);
     col = over(fillC * clip, col);
     if (clip > 0.0) {
         if (hasStill > 0.5) col = over(still.eval((p - stillGrid) * dens - stillAt) * clip, col);

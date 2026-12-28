@@ -12,7 +12,7 @@ import kotlin.math.roundToInt
 internal class JoinTexels(
     val nx: Int,
     val ny: Int,
-    /** The fill, as [fieldTexels] packs a field, marked round its own line. */
+    /** The fill, as [fieldTexels] packs a field, marked round its own line and where that line's ink may end. */
     val fill: ByteArray,
     /** The joined shape, marked round the highlight's. */
     val deep: ByteArray,
@@ -42,7 +42,7 @@ internal fun joinTexels(
     return JoinTexels(
         nx,
         ny,
-        isoTexels(v.fill, nx, ny, highlight = false),
+        isoTexels(v.fill, nx, ny, highlight = false, past = v.past),
         isoTexels(v.deep, nx, ny, contour = false),
         edge,
         if (casts) isoTexels(v.shape, nx, ny, highlight = false) else null,
@@ -60,7 +60,7 @@ private const val PAST_STEPS = 2047f
 private fun reading(name: String): String {
     val all = BODY_SKSL.substringAfter("reads its other fields too.\n").substringBefore("// B-234: the end.")
     val fns = "half4 node" + BODY_SKSL.substringAfter("half4 node").substringBefore("\n") + "\n" + all
-    return Regex("\\b(node|texel|bil|cellD|sdist|field)\\b").replace(fns) { it.value + name }
+    return Regex("\\b(node|texel|sdist|field)\\b").replace(fns) { it.value + name }
 }
 
 /**
@@ -103,19 +103,10 @@ float segC(float2 p, float2 a, float2 b, float sa, float sb) {
     return segD(p, a, b);
 }
 
-// As cellD, the outline's.
-float cellInk(float2 p, float2 ij) {
-    float a = texel(ij);
-    float b = texel(ij + float2(1.0, 0.0));
-    float c = texel(ij + float2(1.0, 1.0));
-    float d = texel(ij + float2(0.0, 1.0));
+// As cellD, of the outline: pa to pd are how far past the fill's end the corners are.
+float cellInk(float2 p, float2 A, float a, float b, float c, float d, float pa, float pb, float pc, float pd) {
     float cs = (a < 0.0 ? 8.0 : 0.0) + (b < 0.0 ? 4.0 : 0.0) + (c < 0.0 ? 2.0 : 0.0) + (d < 0.0 ? 1.0 : 0.0);
     if (cs == 0.0 || cs == 15.0) return 1000.0;
-    float pa = past(ij);
-    float pb = past(ij + float2(1.0, 0.0));
-    float pc = past(ij + float2(1.0, 1.0));
-    float pd = past(ij + float2(0.0, 1.0));
-    float2 A = origin + ij * stepDp;
     float2 B = A + float2(stepDp, 0.0);
     float2 C = A + float2(stepDp, stepDp);
     float2 D = A + float2(0.0, stepDp);
@@ -138,22 +129,40 @@ float cellInk(float2 p, float2 ij) {
     if (cs == 4.0 || cs == 11.0) return segC(p, top, right, st, sr);
     if (cs == 6.0 || cs == 9.0) return segC(p, top, bottom, st, sb);
     if (cs == 7.0 || cs == 8.0) return segC(p, left, top, sl, st);
-    if ((cs == 5.0) == low) {
-        return min(segC(p, left, top, sl, st), segC(p, bottom, right, sb, sr));
-    }
+    if ((cs == 5.0) == low) return min(segC(p, left, top, sl, st), segC(p, bottom, right, sb, sr));
     return min(segC(p, top, right, st, sr), segC(p, left, bottom, sl, sb));
 }
 
-// The distance to the outline, 1000 where none is near.
+// The distance to the outline where it may end, round, before the fill's line does; the loop is sdist's.
 float inkD(float2 p, float r) {
-    float2 g = (p - origin) / stepDp;
-    if (g.x < 0.0 || g.y < 0.0 || g.x > dims.x - 1.0 || g.y > dims.y - 1.0) return 1000.0;
-    float2 c0 = floor(g);
-    if (mod(flagsOf(node(c0)), 2.0) < 1.0) return 1000.0;
+    float2 c0 = floor((p - origin) / stepDp);
     float best = 1000.0;
-    for (int dj = -2; dj <= 2; dj++) {
-        for (int di = -2; di <= 2; di++) {
-            if (abs(float(di)) <= r && abs(float(dj)) <= r) best = min(best, cellInk(p, c0 + float2(float(di), float(dj))));
+    float n[$NODES_ACROSS];
+    float e[$NODES_ACROSS];
+    for (int dj = 0; dj < $NODES_ACROSS; dj++) {
+        float y = float(dj) - 2.0;
+        if (y < -r || y > r + 1.0) continue;
+        float before = 0.0;
+        float lastUp = 0.0;
+        float pBefore = 0.0;
+        float pLastUp = 0.0;
+        for (int di = 0; di < $NODES_ACROSS; di++) {
+            float x = float(di) - 2.0;
+            if (x < -r || x > r + 1.0) continue;
+            float d = texel(c0 + float2(x, y));
+            float pd = past(c0 + float2(x, y));
+            float up = n[di];
+            float pUp = e[di];
+            n[di] = d;
+            e[di] = pd;
+            if (x > -r && y > -r) {
+                float2 A = origin + (c0 + float2(x, y) - 1.0) * stepDp;
+                best = min(best, cellInk(p, A, lastUp, up, d, before, pLastUp, pUp, pd, pBefore));
+            }
+            lastUp = up;
+            before = d;
+            pLastUp = pUp;
+            pBefore = pd;
         }
     }
     return best;
@@ -161,12 +170,13 @@ float inkD(float2 p, float r) {
 
 half4 main(float2 p) {
     half4 col = half4(0.0);
-    if (shadowC.a > 0.0) {
+    float dFill = sdist(p, 0.0, rOutline, 1.0);
+    half clip = half(cov(slip == 0.0 ? dFill : sdist(p - slip, 0.0, 1.0, 1.0)));
+    // Under a whole fill no shadow shows.
+    if (shadowC.a > 0.0 && clip < 1.0) {
         half thrown = half(cov(sdist(p - 4.0, 0.0, 1.0, 1.0)));
         if (thrown > 0.0) col = shadowC * thrown * (1.0 - half(cov(sdistShape(p, 0.0, 1.0, 1.0))));
     }
-    float dFill = sdist(p, 0.0, 1.0, 1.0);
-    half clip = half(cov(slip == 0.0 ? dFill : sdist(p - slip, 0.0, 1.0, 1.0)));
     col = over(fillC * clip, col);
     if (clip > 0.0) {
         if (hasStill > 0.5) col = over(still.eval((p - stillGrid) * dens - stillAt) * clip, col);
@@ -174,10 +184,15 @@ half4 main(float2 p) {
     }
     if (inRect(p, clipA) || inRect(p, clipB)) {
         half within = half(cov(dFill));
-        half inner = half(cov(sdistDeep(p - 1.5, ${HIGHLIGHT_ISO}, 1.0, 2.0)));
-        col = over(fillC * inner * within, col);
-        col = over(hlC * half(cov(sdistDeep(p, ${HIGHLIGHT_ISO}, 1.0, 2.0))) * (1.0 - inner) * within, col);
+        if (within > 0.0) {
+            half inner = half(cov(sdistDeep(p - 1.5, ${HIGHLIGHT_ISO}, 1.0, 2.0)));
+            col = over(fillC * inner * within, col);
+            col = over(hlC * half(cov(sdistDeep(p, ${HIGHLIGHT_ISO}, 1.0, 2.0))) * (1.0 - inner) * within, col);
+        }
     }
-    return over(inkC * half(cov(inkD(p, rOutline) - inkAt(p) * inkScale * 0.5)), col);
+    if (abs(dFill) > 900.0) return col;
+    float ink = abs(dFill);
+    if (flagsOf(node(floor((p - origin) / stepDp))) >= 2.0) ink = inkD(p, rOutline);
+    return over(inkC * half(cov(ink - inkAt(p) * inkScale * 0.5)), col);
 }
 """
