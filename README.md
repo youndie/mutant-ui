@@ -77,6 +77,18 @@ Put the Tape once on a screen's root, not on each component.
 One clock drives a screen. Where an app shows several screens at once, wrap each in `MutantScreenClock`, so a dialog
 opened in one holds only that one.
 
+### On the desktop
+
+Skiko, which draws Compose on the desktop, asks the JVM for a full collection every thirty seconds, and the window stands still for 30
+to 45 ms of it. One flag of the JVM's makes that collection run beside the frames
+([B-281](docs/backlog/B-281-less-garbage-on-the-jvm.md)):
+
+```kotlin
+compose.desktop.application {
+    jvmArgs += "-XX:+ExplicitGCInvokesConcurrent"
+}
+```
+
 ## Platforms
 
 Targets: desktop (JVM), Android, iOS (arm64 and the arm64 simulator) and wasm in the browser.

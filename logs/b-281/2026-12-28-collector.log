@@ -1,0 +1,436 @@
+[0.006s][info][gc     ] Using G1
+[0.899s][info][gc,start    ] GC(0) Pause Young (Normal) (G1 Evacuation Pause)
+[0.900s][info][gc,task     ] GC(0) Using 6 workers of 8 for evacuation
+[0.902s][info][gc          ] GC(0) Pause Young (Normal) (G1 Evacuation Pause) 50M->6M(260M) 2.856ms
+[1.674s][info][gc,start    ] GC(1) Pause Young (Concurrent Start) (Metadata GC Threshold)
+[1.674s][info][gc,task     ] GC(1) Using 6 workers of 8 for evacuation
+[1.678s][info][gc          ] GC(1) Pause Young (Concurrent Start) (Metadata GC Threshold) 32M->8M(260M) 3.828ms
+[1.679s][info][gc,task     ] GC(2) Using 2 workers of 2 for marking
+[1.684s][info][gc,start    ] GC(2) Pause Remark
+[1.685s][info][gc          ] GC(2) Pause Remark 11M->11M(40M) 1.605ms
+[15.098s][info][gc,start    ] GC(3) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[15.098s][info][gc,task     ] GC(3) Using 6 workers of 8 for evacuation
+[15.103s][info][gc          ] GC(3) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 36M->10M(46M) 5.551ms
+[15.297s][info][gc,start    ] GC(4) Pause Young (Mixed) (G1 Evacuation Pause)
+[15.297s][info][gc,task     ] GC(4) Using 6 workers of 8 for evacuation
+[15.303s][info][gc          ] GC(4) Pause Young (Mixed) (G1 Evacuation Pause) 30M->11M(46M) 6.546ms
+[16.581s][info][gc,start    ] GC(5) Pause Young (Normal) (G1 Evacuation Pause)
+[16.581s][info][gc,task     ] GC(5) Using 6 workers of 8 for evacuation
+[16.584s][info][gc          ] GC(5) Pause Young (Normal) (G1 Evacuation Pause) 30M->16M(46M) 3.418ms
+[17.007s][info][gc,start    ] GC(6) Pause Young (Normal) (G1 Evacuation Pause)
+[17.008s][info][gc,task     ] GC(6) Using 6 workers of 8 for evacuation
+[17.011s][info][gc          ] GC(6) Pause Young (Normal) (G1 Evacuation Pause) 34M->18M(46M) 3.625ms
+[17.908s][info][gc,start    ] GC(7) Pause Young (Normal) (G1 Evacuation Pause)
+[17.908s][info][gc,task     ] GC(7) Using 6 workers of 8 for evacuation
+[17.913s][info][gc          ] GC(7) Pause Young (Normal) (G1 Evacuation Pause) 34M->20M(46M) 4.472ms
+[18.955s][info][gc,start    ] GC(8) Pause Young (Normal) (G1 Evacuation Pause)
+[18.955s][info][gc,task     ] GC(8) Using 6 workers of 8 for evacuation
+[18.957s][info][gc          ] GC(8) Pause Young (Normal) (G1 Evacuation Pause) 34M->21M(46M) 1.710ms
+[20.324s][info][gc,start    ] GC(9) Pause Young (Normal) (G1 Evacuation Pause)
+[20.324s][info][gc,task     ] GC(9) Using 6 workers of 8 for evacuation
+[20.326s][info][gc          ] GC(9) Pause Young (Normal) (G1 Evacuation Pause) 35M->21M(46M) 1.911ms
+[22.294s][info][gc,start    ] GC(10) Pause Young (Normal) (G1 Evacuation Pause)
+[22.294s][info][gc,task     ] GC(10) Using 6 workers of 8 for evacuation
+[22.296s][info][gc          ] GC(10) Pause Young (Normal) (G1 Evacuation Pause) 35M->22M(46M) 1.923ms
+[23.407s][info][gc,start    ] GC(11) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[23.407s][info][gc,task     ] GC(11) Using 6 workers of 8 for evacuation
+[23.409s][info][gc          ] GC(11) Pause Young (Concurrent Start) (G1 Evacuation Pause) 34M->22M(46M) 1.863ms
+[23.410s][info][gc,task     ] GC(12) Using 2 workers of 2 for marking
+[23.425s][info][gc,start    ] GC(12) Pause Remark
+[23.439s][info][gc          ] GC(12) Pause Remark 23M->23M(46M) 14.808ms
+[24.755s][info][gc,start    ] GC(13) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[24.755s][info][gc,task     ] GC(13) Using 6 workers of 8 for evacuation
+[24.757s][info][gc          ] GC(13) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 36M->24M(46M) 1.778ms
+[26.524s][info][gc,start    ] GC(14) Pause Young (Mixed) (G1 Evacuation Pause)
+[26.524s][info][gc,task     ] GC(14) Using 6 workers of 8 for evacuation
+[26.526s][info][gc          ] GC(14) Pause Young (Mixed) (G1 Evacuation Pause) 36M->23M(46M) 2.139ms
+[26.870s][info][gc,start    ] GC(15) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[26.870s][info][gc,task     ] GC(15) Using 6 workers of 8 for evacuation
+[26.872s][info][gc          ] GC(15) Pause Young (Concurrent Start) (G1 Evacuation Pause) 35M->24M(46M) 2.781ms
+[26.874s][info][gc,task     ] GC(16) Using 2 workers of 2 for marking
+[26.889s][info][gc,start    ] GC(16) Pause Remark
+[26.894s][info][gc          ] GC(16) Pause Remark 25M->25M(46M) 5.038ms
+[27.120s][info][gc,start    ] GC(17) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[27.120s][info][gc,task     ] GC(17) Using 6 workers of 8 for evacuation
+[27.122s][info][gc          ] GC(17) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 36M->29M(46M) 2.826ms
+[28.194s][info][gc,start    ] GC(18) Pause Young (Mixed) (G1 Evacuation Pause)
+[28.194s][info][gc,task     ] GC(18) Using 6 workers of 8 for evacuation
+[28.199s][info][gc          ] GC(18) Pause Young (Mixed) (G1 Evacuation Pause) 37M->30M(46M) 4.725ms
+[28.783s][info][gc,start    ] GC(19) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[28.783s][info][gc,task     ] GC(19) Using 6 workers of 8 for evacuation
+[28.789s][info][gc          ] GC(19) Pause Young (Concurrent Start) (G1 Evacuation Pause) 38M->31M(46M) 5.931ms
+[28.790s][info][gc,task     ] GC(20) Using 2 workers of 2 for marking
+[28.833s][info][gc,start    ] GC(20) Pause Remark
+[28.872s][info][gc          ] GC(20) Pause Remark 32M->32M(54M) 38.242ms
+[29.939s][info][gc,start    ] GC(21) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[29.939s][info][gc,task     ] GC(21) Using 6 workers of 8 for evacuation
+[29.941s][info][gc          ] GC(21) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 39M->31M(54M) 1.777ms
+[30.695s][info][gc,start    ] GC(22) Pause Full (System.gc())
+[30.695s][info][gc,task     ] GC(22) Using 2 workers of 8 for full compaction
+[30.731s][info][gc             ] GC(22) Pause Full (System.gc()) 36M->18M(54M) 35.989ms
+[33.073s][info][gc,start       ] GC(23) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[33.074s][info][gc,task        ] GC(23) Using 6 workers of 8 for evacuation
+[33.076s][info][gc             ] GC(23) Pause Young (Concurrent Start) (G1 Evacuation Pause) 38M->20M(54M) 2.823ms
+[33.081s][info][gc,task        ] GC(24) Using 2 workers of 2 for marking
+[33.091s][info][gc,start       ] GC(24) Pause Remark
+[33.095s][info][gc             ] GC(24) Pause Remark 21M->21M(54M) 4.104ms
+[33.774s][info][gc,start       ] GC(25) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[33.774s][info][gc,task        ] GC(25) Using 6 workers of 8 for evacuation
+[33.779s][info][gc             ] GC(25) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 38M->25M(54M) 4.794ms
+[34.844s][info][gc,start       ] GC(26) Pause Young (Mixed) (G1 Evacuation Pause)
+[34.845s][info][gc,task        ] GC(26) Using 6 workers of 8 for evacuation
+[34.846s][info][gc             ] GC(26) Pause Young (Mixed) (G1 Evacuation Pause) 39M->26M(54M) 2.038ms
+[35.942s][info][gc,start       ] GC(27) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[35.942s][info][gc,task        ] GC(27) Using 6 workers of 8 for evacuation
+[35.944s][info][gc             ] GC(27) Pause Young (Concurrent Start) (G1 Evacuation Pause) 40M->28M(54M) 2.359ms
+[35.946s][info][gc,task        ] GC(28) Using 2 workers of 2 for marking
+[35.955s][info][gc,start       ] GC(28) Pause Remark
+[35.962s][info][gc             ] GC(28) Pause Remark 28M->28M(54M) 6.689ms
+[37.922s][info][gc,start       ] GC(29) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[37.922s][info][gc,task        ] GC(29) Using 6 workers of 8 for evacuation
+[37.924s][info][gc             ] GC(29) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 42M->28M(54M) 2.634ms
+[38.496s][info][gc,start       ] GC(30) Pause Young (Mixed) (G1 Evacuation Pause)
+[38.496s][info][gc,task        ] GC(30) Using 6 workers of 8 for evacuation
+[38.498s][info][gc             ] GC(30) Pause Young (Mixed) (G1 Evacuation Pause) 40M->33M(54M) 2.671ms
+[39.360s][info][gc,start       ] GC(31) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[39.360s][info][gc,task        ] GC(31) Using 6 workers of 8 for evacuation
+[39.363s][info][gc             ] GC(31) Pause Young (Concurrent Start) (G1 Evacuation Pause) 43M->36M(54M) 2.651ms
+[39.364s][info][gc,task        ] GC(32) Using 2 workers of 2 for marking
+[39.380s][info][gc,start       ] GC(32) Pause Remark
+[39.394s][info][gc             ] GC(32) Pause Remark 36M->36M(64M) 13.855ms
+[40.022s][info][gc,start       ] GC(33) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[40.022s][info][gc,task        ] GC(33) Using 6 workers of 8 for evacuation
+[40.024s][info][gc             ] GC(33) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 42M->37M(64M) 1.695ms
+[41.140s][info][gc,start       ] GC(34) Pause Young (Mixed) (G1 Evacuation Pause)
+[41.140s][info][gc,task        ] GC(34) Using 6 workers of 8 for evacuation
+[41.142s][info][gc             ] GC(34) Pause Young (Mixed) (G1 Evacuation Pause) 51M->35M(64M) 2.040ms
+[42.641s][info][gc,start       ] GC(35) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[42.641s][info][gc,task        ] GC(35) Using 6 workers of 8 for evacuation
+[42.644s][info][gc             ] GC(35) Pause Young (Concurrent Start) (G1 Evacuation Pause) 53M->42M(64M) 3.650ms
+[42.649s][info][gc,task        ] GC(36) Using 2 workers of 2 for marking
+[42.657s][info][gc,start       ] GC(36) Pause Remark
+[42.661s][info][gc             ] GC(36) Pause Remark 43M->43M(74M) 4.272ms
+[43.611s][info][gc,start       ] GC(37) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[43.611s][info][gc,task        ] GC(37) Using 6 workers of 8 for evacuation
+[43.614s][info][gc             ] GC(37) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 52M->45M(74M) 2.339ms
+[44.740s][info][gc,start       ] GC(38) Pause Young (Mixed) (G1 Evacuation Pause)
+[44.741s][info][gc,task        ] GC(38) Using 6 workers of 8 for evacuation
+[44.746s][info][gc             ] GC(38) Pause Young (Mixed) (G1 Evacuation Pause) 59M->40M(74M) 5.104ms
+[45.087s][info][gc,start       ] GC(39) Pause Young (Mixed) (G1 Evacuation Pause)
+[45.088s][info][gc,task        ] GC(39) Using 6 workers of 8 for evacuation
+[45.090s][info][gc             ] GC(39) Pause Young (Mixed) (G1 Evacuation Pause) 56M->42M(74M) 2.922ms
+[46.573s][info][gc,start       ] GC(40) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[46.573s][info][gc,task        ] GC(40) Using 6 workers of 8 for evacuation
+[46.578s][info][gc             ] GC(40) Pause Young (Concurrent Start) (G1 Evacuation Pause) 56M->44M(74M) 4.882ms
+[46.581s][info][gc,task        ] GC(41) Using 2 workers of 2 for marking
+[46.589s][info][gc,start       ] GC(41) Pause Remark
+[46.593s][info][gc             ] GC(41) Pause Remark 44M->44M(78M) 4.335ms
+[48.072s][info][gc,start       ] GC(42) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[48.072s][info][gc,task        ] GC(42) Using 6 workers of 8 for evacuation
+[48.074s][info][gc             ] GC(42) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 58M->46M(78M) 2.118ms
+[49.572s][info][gc,start       ] GC(43) Pause Young (Mixed) (G1 Evacuation Pause)
+[49.573s][info][gc,task        ] GC(43) Using 6 workers of 8 for evacuation
+[49.575s][info][gc             ] GC(43) Pause Young (Mixed) (G1 Evacuation Pause) 62M->32M(78M) 2.417ms
+[53.820s][info][gc,start       ] GC(44) Pause Young (Mixed) (G1 Evacuation Pause)
+[53.820s][info][gc,task        ] GC(44) Using 6 workers of 8 for evacuation
+[53.823s][info][gc             ] GC(44) Pause Young (Mixed) (G1 Evacuation Pause) 56M->28M(78M) 2.419ms
+[55.955s][info][gc,start       ] GC(45) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[55.955s][info][gc,task        ] GC(45) Using 6 workers of 8 for evacuation
+[55.958s][info][gc             ] GC(45) Pause Young (Concurrent Start) (G1 Evacuation Pause) 56M->34M(78M) 2.793ms
+[55.960s][info][gc,task        ] GC(46) Using 2 workers of 2 for marking
+[55.975s][info][gc,start       ] GC(46) Pause Remark
+[55.978s][info][gc             ] GC(46) Pause Remark 34M->34M(78M) 2.855ms
+[57.393s][info][gc,start       ] GC(47) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[57.393s][info][gc,task        ] GC(47) Using 6 workers of 8 for evacuation
+[57.397s][info][gc             ] GC(47) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 57M->44M(78M) 4.042ms
+[57.554s][info][gc,start       ] GC(48) Pause Young (Mixed) (G1 Evacuation Pause)
+[57.554s][info][gc,task        ] GC(48) Using 6 workers of 8 for evacuation
+[57.558s][info][gc             ] GC(48) Pause Young (Mixed) (G1 Evacuation Pause) 60M->54M(80M) 3.997ms
+[58.057s][info][gc,start       ] GC(49) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[58.057s][info][gc,task        ] GC(49) Using 6 workers of 8 for evacuation
+[58.059s][info][gc             ] GC(49) Pause Young (Concurrent Start) (G1 Evacuation Pause) 64M->58M(80M) 1.963ms
+[58.065s][info][gc,task        ] GC(50) Using 2 workers of 2 for marking
+[58.081s][info][gc,start       ] GC(50) Pause Remark
+[58.088s][info][gc             ] GC(50) Pause Remark 59M->59M(100M) 6.821ms
+[58.639s][info][gc,start       ] GC(51) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[58.639s][info][gc,task        ] GC(51) Using 6 workers of 8 for evacuation
+[58.656s][info][gc             ] GC(51) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 66M->61M(100M) 17.607ms
+[59.886s][info][gc,start       ] GC(52) Pause Young (Mixed) (G1 Evacuation Pause)
+[59.886s][info][gc,task        ] GC(52) Using 6 workers of 8 for evacuation
+[59.888s][info][gc             ] GC(52) Pause Young (Mixed) (G1 Evacuation Pause) 79M->51M(100M) 1.596ms
+[60.732s][info][gc,start       ] GC(53) Pause Full (System.gc())
+[60.732s][info][gc,task        ] GC(53) Using 4 workers of 8 for full compaction
+[60.750s][info][gc             ] GC(53) Pause Full (System.gc()) 65M->33M(100M) 17.919ms
+[62.187s][info][gc,start       ] GC(54) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[62.187s][info][gc,task        ] GC(54) Using 6 workers of 8 for evacuation
+[62.189s][info][gc             ] GC(54) Pause Young (Concurrent Start) (G1 Evacuation Pause) 65M->46M(100M) 1.821ms
+[62.189s][info][gc,task        ] GC(55) Using 2 workers of 2 for marking
+[62.195s][info][gc,start       ] GC(55) Pause Remark
+[62.197s][info][gc             ] GC(55) Pause Remark 46M->46M(100M) 2.377ms
+[64.403s][info][gc,start       ] GC(56) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[64.403s][info][gc,task        ] GC(56) Using 6 workers of 8 for evacuation
+[64.404s][info][gc             ] GC(56) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 67M->48M(100M) 1.199ms
+[66.536s][info][gc,start       ] GC(57) Pause Young (Mixed) (G1 Evacuation Pause)
+[66.536s][info][gc,task        ] GC(57) Using 6 workers of 8 for evacuation
+[66.539s][info][gc             ] GC(57) Pause Young (Mixed) (G1 Evacuation Pause) 72M->47M(100M) 3.704ms
+[69.426s][info][gc,start       ] GC(58) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[69.426s][info][gc,task        ] GC(58) Using 6 workers of 8 for evacuation
+[69.428s][info][gc             ] GC(58) Pause Young (Concurrent Start) (G1 Evacuation Pause) 73M->49M(100M) 2.639ms
+[69.430s][info][gc,task        ] GC(59) Using 2 workers of 2 for marking
+[69.444s][info][gc,start       ] GC(59) Pause Remark
+[69.447s][info][gc             ] GC(59) Pause Remark 49M->49M(100M) 3.048ms
+[72.870s][info][gc,start       ] GC(60) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[72.870s][info][gc,task        ] GC(60) Using 6 workers of 8 for evacuation
+[72.874s][info][gc             ] GC(60) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 75M->54M(100M) 4.341ms
+[75.988s][info][gc,start       ] GC(61) Pause Young (Mixed) (G1 Evacuation Pause)
+[75.988s][info][gc,task        ] GC(61) Using 6 workers of 8 for evacuation
+[75.992s][info][gc             ] GC(61) Pause Young (Mixed) (G1 Evacuation Pause) 76M->53M(100M) 4.130ms
+[79.006s][info][gc,start       ] GC(62) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[79.006s][info][gc,task        ] GC(62) Using 6 workers of 8 for evacuation
+[79.009s][info][gc             ] GC(62) Pause Young (Concurrent Start) (G1 Evacuation Pause) 77M->59M(100M) 3.120ms
+[79.012s][info][gc,task        ] GC(63) Using 2 workers of 2 for marking
+[79.024s][info][gc,start       ] GC(63) Pause Remark
+[79.028s][info][gc             ] GC(63) Pause Remark 59M->59M(104M) 3.308ms
+[82.256s][info][gc,start       ] GC(64) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[82.256s][info][gc,task        ] GC(64) Using 6 workers of 8 for evacuation
+[82.259s][info][gc             ] GC(64) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 81M->61M(104M) 2.981ms
+[90.756s][info][gc,start       ] GC(65) Pause Full (System.gc())
+[90.757s][info][gc,task        ] GC(65) Using 4 workers of 8 for full compaction
+[90.787s][info][gc             ] GC(65) Pause Full (System.gc()) 68M->13M(60M) 30.483ms
+[98.201s][info][gc,start       ] GC(66) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[98.201s][info][gc,task        ] GC(66) Using 6 workers of 8 for evacuation
+[98.202s][info][gc             ] GC(66) Pause Young (Concurrent Start) (G1 Evacuation Pause) 39M->19M(60M) 1.389ms
+[98.203s][info][gc,task        ] GC(67) Using 2 workers of 2 for marking
+[98.210s][info][gc,start       ] GC(67) Pause Remark
+[98.213s][info][gc             ] GC(67) Pause Remark 20M->20M(60M) 2.309ms
+[99.285s][info][gc,start       ] GC(68) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[99.285s][info][gc,task        ] GC(68) Using 6 workers of 8 for evacuation
+[99.286s][info][gc             ] GC(68) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 39M->22M(60M) 1.118ms
+[100.653s][info][gc,start       ] GC(69) Pause Young (Mixed) (G1 Evacuation Pause)
+[100.653s][info][gc,task        ] GC(69) Using 6 workers of 8 for evacuation
+[100.656s][info][gc             ] GC(69) Pause Young (Mixed) (G1 Evacuation Pause) 42M->22M(60M) 2.930ms
+[103.754s][info][gc,start       ] GC(70) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[103.754s][info][gc,task        ] GC(70) Using 6 workers of 8 for evacuation
+[103.756s][info][gc             ] GC(70) Pause Young (Concurrent Start) (G1 Evacuation Pause) 44M->24M(60M) 2.648ms
+[103.758s][info][gc,task        ] GC(71) Using 2 workers of 2 for marking
+[103.772s][info][gc,start       ] GC(71) Pause Remark
+[103.775s][info][gc             ] GC(71) Pause Remark 25M->25M(60M) 3.030ms
+[105.785s][info][gc,start       ] GC(72) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[105.785s][info][gc,task        ] GC(72) Using 6 workers of 8 for evacuation
+[105.787s][info][gc             ] GC(72) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 44M->25M(60M) 1.896ms
+[108.156s][info][gc,start       ] GC(73) Pause Young (Mixed) (G1 Evacuation Pause)
+[108.156s][info][gc,task        ] GC(73) Using 6 workers of 8 for evacuation
+[108.158s][info][gc             ] GC(73) Pause Young (Mixed) (G1 Evacuation Pause) 45M->28M(60M) 2.221ms
+[110.053s][info][gc,start       ] GC(74) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[110.053s][info][gc,task        ] GC(74) Using 6 workers of 8 for evacuation
+[110.056s][info][gc             ] GC(74) Pause Young (Concurrent Start) (G1 Evacuation Pause) 44M->31M(60M) 2.625ms
+[110.057s][info][gc,task        ] GC(75) Using 2 workers of 2 for marking
+[110.069s][info][gc,start       ] GC(75) Pause Remark
+[110.072s][info][gc             ] GC(75) Pause Remark 31M->31M(60M) 2.970ms
+[112.551s][info][gc,start       ] GC(76) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[112.551s][info][gc,task        ] GC(76) Using 6 workers of 8 for evacuation
+[112.553s][info][gc             ] GC(76) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 47M->31M(60M) 1.674ms
+[114.184s][info][gc,start       ] GC(77) Pause Young (Mixed) (G1 Evacuation Pause)
+[114.184s][info][gc,task        ] GC(77) Using 6 workers of 8 for evacuation
+[114.185s][info][gc             ] GC(77) Pause Young (Mixed) (G1 Evacuation Pause) 45M->31M(60M) 1.147ms
+[114.689s][info][gc,start       ] GC(78) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[114.690s][info][gc,task        ] GC(78) Using 6 workers of 8 for evacuation
+[114.691s][info][gc             ] GC(78) Pause Young (Concurrent Start) (G1 Evacuation Pause) 45M->37M(60M) 1.507ms
+[114.692s][info][gc,task        ] GC(79) Using 2 workers of 2 for marking
+[114.700s][info][gc,start       ] GC(79) Pause Remark
+[114.702s][info][gc             ] GC(79) Pause Remark 37M->37M(68M) 2.367ms
+[115.192s][info][gc,start       ] GC(80) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[115.192s][info][gc,task        ] GC(80) Using 6 workers of 8 for evacuation
+[115.194s][info][gc             ] GC(80) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 47M->38M(68M) 2.100ms
+[116.859s][info][gc,start       ] GC(81) Pause Young (Mixed) (G1 Evacuation Pause)
+[116.859s][info][gc,task        ] GC(81) Using 6 workers of 8 for evacuation
+[116.861s][info][gc             ] GC(81) Pause Young (Mixed) (G1 Evacuation Pause) 54M->31M(68M) 2.432ms
+[119.302s][info][gc,start       ] GC(82) Pause Young (Mixed) (G1 Evacuation Pause)
+[119.303s][info][gc,task        ] GC(82) Using 6 workers of 8 for evacuation
+[119.308s][info][gc             ] GC(82) Pause Young (Mixed) (G1 Evacuation Pause) 53M->35M(68M) 5.707ms
+[120.794s][info][gc,start       ] GC(83) Pause Full (System.gc())
+[120.794s][info][gc,task        ] GC(83) Using 2 workers of 8 for full compaction
+[120.832s][info][gc             ] GC(83) Pause Full (System.gc()) 50M->22M(68M) 37.555ms
+[123.034s][info][gc,start       ] GC(84) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[123.034s][info][gc,task        ] GC(84) Using 6 workers of 8 for evacuation
+[123.036s][info][gc             ] GC(84) Pause Young (Concurrent Start) (G1 Evacuation Pause) 48M->30M(68M) 2.668ms
+[123.038s][info][gc,task        ] GC(85) Using 2 workers of 2 for marking
+[123.051s][info][gc,start       ] GC(85) Pause Remark
+[123.054s][info][gc             ] GC(85) Pause Remark 30M->30M(68M) 3.364ms
+[124.555s][info][gc,start       ] GC(86) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[124.555s][info][gc,task        ] GC(86) Using 6 workers of 8 for evacuation
+[124.558s][info][gc             ] GC(86) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 49M->37M(68M) 2.331ms
+[125.683s][info][gc,start       ] GC(87) Pause Young (Mixed) (G1 Evacuation Pause)
+[125.683s][info][gc,task        ] GC(87) Using 6 workers of 8 for evacuation
+[125.685s][info][gc             ] GC(87) Pause Young (Mixed) (G1 Evacuation Pause) 49M->41M(68M) 1.711ms
+[126.327s][info][gc,start       ] GC(88) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[126.327s][info][gc,task        ] GC(88) Using 6 workers of 8 for evacuation
+[126.329s][info][gc             ] GC(88) Pause Young (Concurrent Start) (G1 Evacuation Pause) 51M->43M(68M) 1.983ms
+[126.330s][info][gc,task        ] GC(89) Using 2 workers of 2 for marking
+[126.343s][info][gc,start       ] GC(89) Pause Remark
+[126.347s][info][gc             ] GC(89) Pause Remark 43M->43M(78M) 3.573ms
+[127.316s][info][gc,start       ] GC(90) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[127.316s][info][gc,task        ] GC(90) Using 6 workers of 8 for evacuation
+[127.318s][info][gc             ] GC(90) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 53M->44M(78M) 2.082ms
+[129.002s][info][gc,start       ] GC(91) Pause Young (Mixed) (G1 Evacuation Pause)
+[129.002s][info][gc,task        ] GC(91) Using 6 workers of 8 for evacuation
+[129.004s][info][gc             ] GC(91) Pause Young (Mixed) (G1 Evacuation Pause) 62M->34M(78M) 1.799ms
+[132.936s][info][gc,start       ] GC(92) Pause Young (Mixed) (G1 Evacuation Pause)
+[132.937s][info][gc,task        ] GC(92) Using 6 workers of 8 for evacuation
+[132.940s][info][gc             ] GC(92) Pause Young (Mixed) (G1 Evacuation Pause) 60M->28M(78M) 3.290ms
+[135.934s][info][gc,start       ] GC(93) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[135.934s][info][gc,task        ] GC(93) Using 6 workers of 8 for evacuation
+[135.937s][info][gc             ] GC(93) Pause Young (Concurrent Start) (G1 Evacuation Pause) 58M->33M(78M) 3.807ms
+[135.940s][info][gc,task        ] GC(94) Using 2 workers of 2 for marking
+[135.955s][info][gc,start       ] GC(94) Pause Remark
+[135.959s][info][gc             ] GC(94) Pause Remark 34M->34M(78M) 3.337ms
+[138.190s][info][gc,start       ] GC(95) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[138.191s][info][gc,task        ] GC(95) Using 6 workers of 8 for evacuation
+[138.194s][info][gc             ] GC(95) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 61M->48M(84M) 3.518ms
+[138.417s][info][gc,start       ] GC(96) Pause Young (Mixed) (G1 Evacuation Pause)
+[138.417s][info][gc,task        ] GC(96) Using 6 workers of 8 for evacuation
+[138.419s][info][gc             ] GC(96) Pause Young (Mixed) (G1 Evacuation Pause) 64M->57M(84M) 1.898ms
+[139.201s][info][gc,start       ] GC(97) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[139.201s][info][gc,task        ] GC(97) Using 6 workers of 8 for evacuation
+[139.202s][info][gc             ] GC(97) Pause Young (Concurrent Start) (G1 Evacuation Pause) 67M->58M(84M) 1.706ms
+[139.203s][info][gc,task        ] GC(98) Using 2 workers of 2 for marking
+[139.216s][info][gc,start       ] GC(98) Pause Remark
+[139.220s][info][gc             ] GC(98) Pause Remark 58M->58M(100M) 3.480ms
+[139.732s][info][gc,start       ] GC(99) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[139.732s][info][gc,task        ] GC(99) Using 6 workers of 8 for evacuation
+[139.733s][info][gc             ] GC(99) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 68M->59M(100M) 0.935ms
+[141.117s][info][gc,start       ] GC(100) Pause Young (Mixed) (G1 Evacuation Pause)
+[141.117s][info][gc,task        ] GC(100) Using 6 workers of 8 for evacuation
+[141.120s][info][gc             ] GC(100) Pause Young (Mixed) (G1 Evacuation Pause) 79M->48M(100M) 3.293ms
+[142.874s][info][gc,start       ] GC(101) Pause Young (Mixed) (G1 Evacuation Pause)
+[142.874s][info][gc,task        ] GC(101) Using 6 workers of 8 for evacuation
+[142.876s][info][gc             ] GC(101) Pause Young (Mixed) (G1 Evacuation Pause) 78M->52M(100M) 2.226ms
+[144.867s][info][gc,start       ] GC(102) Pause Young (Mixed) (G1 Evacuation Pause)
+[144.867s][info][gc,task        ] GC(102) Using 6 workers of 8 for evacuation
+[144.870s][info][gc             ] GC(102) Pause Young (Mixed) (G1 Evacuation Pause) 76M->52M(100M) 3.040ms
+[147.233s][info][gc,start       ] GC(103) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[147.233s][info][gc,task        ] GC(103) Using 6 workers of 8 for evacuation
+[147.237s][info][gc             ] GC(103) Pause Young (Concurrent Start) (G1 Evacuation Pause) 78M->52M(100M) 3.748ms
+[147.239s][info][gc,task        ] GC(104) Using 2 workers of 2 for marking
+[147.255s][info][gc,start       ] GC(104) Pause Remark
+[147.259s][info][gc             ] GC(104) Pause Remark 54M->54M(100M) 3.483ms
+[150.366s][info][gc,start       ] GC(105) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[150.366s][info][gc,task        ] GC(105) Using 6 workers of 8 for evacuation
+[150.369s][info][gc             ] GC(105) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 78M->54M(100M) 3.564ms
+[150.842s][info][gc,start       ] GC(106) Pause Full (System.gc())
+[150.842s][info][gc,task        ] GC(106) Using 4 workers of 8 for full compaction
+[150.862s][info][gc             ] GC(106) Pause Full (System.gc()) 63M->19M(88M) 20.067ms
+[157.220s][info][gc,start       ] GC(107) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[157.220s][info][gc,task        ] GC(107) Using 6 workers of 8 for evacuation
+[157.223s][info][gc             ] GC(107) Pause Young (Concurrent Start) (G1 Evacuation Pause) 59M->21M(88M) 3.310ms
+[157.226s][info][gc,task        ] GC(108) Using 2 workers of 2 for marking
+[157.240s][info][gc,start       ] GC(108) Pause Remark
+[157.244s][info][gc             ] GC(108) Pause Remark 22M->22M(88M) 3.612ms
+[162.703s][info][gc,start       ] GC(109) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[162.703s][info][gc,task        ] GC(109) Using 6 workers of 8 for evacuation
+[162.707s][info][gc             ] GC(109) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 61M->27M(88M) 4.455ms
+[178.984s][info][gc,start       ] GC(110) Pause Young (Mixed) (G1 Evacuation Pause)
+[178.984s][info][gc,task        ] GC(110) Using 6 workers of 8 for evacuation
+[178.986s][info][gc             ] GC(110) Pause Young (Mixed) (G1 Evacuation Pause) 63M->33M(88M) 2.007ms
+[180.872s][info][gc,start       ] GC(111) Pause Full (System.gc())
+[180.872s][info][gc,task        ] GC(111) Using 4 workers of 8 for full compaction
+[180.905s][info][gc             ] GC(111) Pause Full (System.gc()) 64M->21M(88M) 33.639ms
+[185.535s][info][gc,start       ] GC(112) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[185.535s][info][gc,task        ] GC(112) Using 6 workers of 8 for evacuation
+[185.538s][info][gc             ] GC(112) Pause Young (Concurrent Start) (G1 Evacuation Pause) 61M->25M(88M) 2.368ms
+[185.539s][info][gc,task        ] GC(113) Using 2 workers of 2 for marking
+[185.549s][info][gc,start       ] GC(113) Pause Remark
+[185.552s][info][gc             ] GC(113) Pause Remark 26M->26M(88M) 2.783ms
+[190.050s][info][gc,start       ] GC(114) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[190.050s][info][gc,task        ] GC(114) Using 6 workers of 8 for evacuation
+[190.053s][info][gc             ] GC(114) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 63M->32M(88M) 2.739ms
+[194.050s][info][gc,start       ] GC(115) Pause Young (Mixed) (G1 Evacuation Pause)
+[194.050s][info][gc,task        ] GC(115) Using 6 workers of 8 for evacuation
+[194.054s][info][gc             ] GC(115) Pause Young (Mixed) (G1 Evacuation Pause) 62M->33M(88M) 4.087ms
+[196.439s][info][gc,start       ] GC(116) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[196.439s][info][gc,task        ] GC(116) Using 6 workers of 8 for evacuation
+[196.442s][info][gc             ] GC(116) Pause Young (Concurrent Start) (G1 Evacuation Pause) 67M->37M(88M) 2.956ms
+[196.445s][info][gc,task        ] GC(117) Using 2 workers of 2 for marking
+[196.458s][info][gc,start       ] GC(117) Pause Remark
+[196.462s][info][gc             ] GC(117) Pause Remark 38M->38M(88M) 3.654ms
+[199.644s][info][gc,start       ] GC(118) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[199.644s][info][gc,task        ] GC(118) Using 6 workers of 8 for evacuation
+[199.647s][info][gc             ] GC(118) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 67M->42M(88M) 2.905ms
+[202.053s][info][gc,start       ] GC(119) Pause Young (Mixed) (G1 Evacuation Pause)
+[202.053s][info][gc,task        ] GC(119) Using 6 workers of 8 for evacuation
+[202.055s][info][gc             ] GC(119) Pause Young (Mixed) (G1 Evacuation Pause) 68M->39M(88M) 2.603ms
+[204.551s][info][gc,start       ] GC(120) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[204.551s][info][gc,task        ] GC(120) Using 6 workers of 8 for evacuation
+[204.553s][info][gc             ] GC(120) Pause Young (Concurrent Start) (G1 Evacuation Pause) 69M->46M(88M) 1.970ms
+[204.555s][info][gc,task        ] GC(121) Using 2 workers of 2 for marking
+[204.564s][info][gc,start       ] GC(121) Pause Remark
+[204.567s][info][gc             ] GC(121) Pause Remark 47M->47M(88M) 2.845ms
+[206.436s][info][gc,start       ] GC(122) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[206.436s][info][gc,task        ] GC(122) Using 6 workers of 8 for evacuation
+[206.439s][info][gc             ] GC(122) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 68M->54M(88M) 2.336ms
+[207.784s][info][gc,start       ] GC(123) Pause Young (Mixed) (G1 Evacuation Pause)
+[207.784s][info][gc,task        ] GC(123) Using 6 workers of 8 for evacuation
+[207.787s][info][gc             ] GC(123) Pause Young (Mixed) (G1 Evacuation Pause) 70M->55M(88M) 2.555ms
+[209.587s][info][gc,start       ] GC(124) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[209.587s][info][gc,task        ] GC(124) Using 6 workers of 8 for evacuation
+[209.589s][info][gc             ] GC(124) Pause Young (Concurrent Start) (G1 Evacuation Pause) 71M->56M(88M) 2.075ms
+[209.590s][info][gc,task        ] GC(125) Using 2 workers of 2 for marking
+[209.601s][info][gc,start       ] GC(125) Pause Remark
+[209.605s][info][gc             ] GC(125) Pause Remark 57M->55M(94M) 3.264ms
+[210.820s][info][gc,start       ] GC(126) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[210.820s][info][gc,task        ] GC(126) Using 6 workers of 8 for evacuation
+[210.822s][info][gc             ] GC(126) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 70M->54M(94M) 2.451ms
+[210.916s][info][gc,start       ] GC(127) Pause Full (System.gc())
+[210.916s][info][gc,task        ] GC(127) Using 4 workers of 8 for full compaction
+[210.949s][info][gc             ] GC(127) Pause Full (System.gc()) 55M->23M(94M) 32.722ms
+[216.437s][info][gc,start       ] GC(128) Pause Young (Normal) (G1 Evacuation Pause)
+[216.438s][info][gc,task        ] GC(128) Using 6 workers of 8 for evacuation
+[216.440s][info][gc             ] GC(128) Pause Young (Normal) (G1 Evacuation Pause) 67M->29M(94M) 3.145ms
+[219.000s][info][gc,start       ] GC(129) Pause Young (Normal) (G1 Evacuation Pause)
+[219.000s][info][gc,task        ] GC(129) Using 6 workers of 8 for evacuation
+[219.003s][info][gc             ] GC(129) Pause Young (Normal) (G1 Evacuation Pause) 67M->52M(102M) 2.848ms
+[220.135s][info][gc,start       ] GC(130) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[220.135s][info][gc,task        ] GC(130) Using 6 workers of 8 for evacuation
+[220.138s][info][gc             ] GC(130) Pause Young (Concurrent Start) (G1 Evacuation Pause) 72M->58M(102M) 3.495ms
+[220.140s][info][gc,task        ] GC(131) Using 2 workers of 2 for marking
+[220.162s][info][gc,start       ] GC(131) Pause Remark
+[220.167s][info][gc             ] GC(131) Pause Remark 58M->58M(108M) 5.136ms
+[221.386s][info][gc,start       ] GC(132) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[221.386s][info][gc,task        ] GC(132) Using 6 workers of 8 for evacuation
+[221.387s][info][gc             ] GC(132) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 76M->58M(108M) 1.250ms
+[222.750s][info][gc,start       ] GC(133) Pause Young (Mixed) (G1 Evacuation Pause)
+[222.750s][info][gc,task        ] GC(133) Using 6 workers of 8 for evacuation
+[222.753s][info][gc             ] GC(133) Pause Young (Mixed) (G1 Evacuation Pause) 82M->54M(108M) 3.104ms
+[224.633s][info][gc,start       ] GC(134) Pause Young (Mixed) (G1 Evacuation Pause)
+[224.633s][info][gc,task        ] GC(134) Using 6 workers of 8 for evacuation
+[224.638s][info][gc             ] GC(134) Pause Young (Mixed) (G1 Evacuation Pause) 82M->60M(108M) 5.837ms
+[227.000s][info][gc,start       ] GC(135) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[227.000s][info][gc,task        ] GC(135) Using 6 workers of 8 for evacuation
+[227.002s][info][gc             ] GC(135) Pause Young (Concurrent Start) (G1 Evacuation Pause) 84M->62M(108M) 2.458ms
+[227.004s][info][gc,task        ] GC(136) Using 2 workers of 2 for marking
+[227.015s][info][gc,start       ] GC(136) Pause Remark
+[227.019s][info][gc             ] GC(136) Pause Remark 62M->62M(108M) 3.896ms
+[229.384s][info][gc,start       ] GC(137) Pause Young (Prepare Mixed) (G1 Evacuation Pause)
+[229.384s][info][gc,task        ] GC(137) Using 6 workers of 8 for evacuation
+[229.387s][info][gc             ] GC(137) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 86M->64M(108M) 3.240ms
+[232.105s][info][gc,start       ] GC(138) Pause Young (Mixed) (G1 Evacuation Pause)
+[232.105s][info][gc,task        ] GC(138) Using 6 workers of 8 for evacuation
+[232.112s][info][gc             ] GC(138) Pause Young (Mixed) (G1 Evacuation Pause) 88M->59M(108M) 7.243ms
+[236.551s][info][gc,start       ] GC(139) Pause Young (Mixed) (G1 Evacuation Pause)
+[236.551s][info][gc,task        ] GC(139) Using 6 workers of 8 for evacuation
+[236.553s][info][gc             ] GC(139) Pause Young (Mixed) (G1 Evacuation Pause) 87M->59M(108M) 2.173ms
+[240.220s][info][gc,start       ] GC(140) Pause Young (Concurrent Start) (G1 Evacuation Pause)
+[240.220s][info][gc,task        ] GC(140) Using 6 workers of 8 for evacuation
+[240.224s][info][gc             ] GC(140) Pause Young (Concurrent Start) (G1 Evacuation Pause) 87M->64M(108M) 3.718ms
+[240.226s][info][gc,task        ] GC(141) Using 2 workers of 2 for marking
+[240.240s][info][gc,start       ] GC(141) Pause Remark
+[240.244s][info][gc             ] GC(141) Pause Remark 65M->53M(108M) 3.679ms
+[240.950s][info][gc,start       ] GC(142) Pause Full (System.gc())
+[240.950s][info][gc,task        ] GC(142) Using 4 workers of 8 for full compaction
+[240.983s][info][gc             ] GC(142) Pause Full (System.gc()) 56M->19M(80M) 32.695ms
+[244.656s][info][gc,start       ] GC(143) Pause Young (Concurrent Start) (G1 Humongous Allocation)
+[244.656s][info][gc,task        ] GC(143) Using 6 workers of 8 for evacuation
+[244.659s][info][gc             ] GC(143) Pause Young (Concurrent Start) (G1 Humongous Allocation) 46M->22M(80M) 2.694ms
+[244.660s][info][gc,task        ] GC(144) Using 2 workers of 2 for marking
+[244.671s][info][gc,start       ] GC(144) Pause Remark
+[244.674s][info][gc             ] GC(144) Pause Remark 25M->25M(80M) 2.838ms

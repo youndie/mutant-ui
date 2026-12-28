@@ -48,8 +48,12 @@ kotlin {
     }
 }
 
+// B-281: skiko asks for a full collection every thirty seconds, and by default the window stands still for 30 to 45 ms of it.
+val collectsBeside = "-XX:+ExplicitGCInvokesConcurrent"
+
 compose.desktop.application {
     mainClass = "io.github.youndie.mutant.sample.MainKt"
+    jvmArgs += collectsBeside
     nativeDistributions { packageName = "mutant-ui" }
 }
 
@@ -73,6 +77,7 @@ for ((name, measures) in mapOf(
         classpath = test.output.allOutputs + test.runtimeDependencyFiles!!
         dependsOn(test.compileAllTaskName)
         notCompatibleWithConfigurationCache("a measurement, run by hand")
+        jvmArgs(collectsBeside)
         // `-Pjfr=<file>`: a sampling profile of the run. The recording holds the process's environment, so it stays out of
         // the repository; only the samples' aggregate is kept.
         providers.gradleProperty("jfr").orNull?.let {
