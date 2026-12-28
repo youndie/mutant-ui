@@ -426,7 +426,7 @@ internal fun DrawerWindow(
                                 MutantSurface(
                                     MutantBody.Pill,
                                     "$key-pill",
-                                    Modifier.fillMaxSize().mutantCleanZone(),
+                                    Modifier.fillMaxSize(),
                                     calm = PILL_CALM,
                                     profile = MutantBody.Pill.profile.with(radius = PILL_RADIUS),
                                 ) {}
@@ -558,6 +558,9 @@ private fun DrawerRow(
     }
     Row(
         moves
+            // B-278: the drawer's clean zone is its rows, whichever is chosen. The window springs and goes from row to row, and with it
+            // in the zone the whole drawer was another body on every frame of the spring.
+            .mutantCleanZone()
             .pointerInput(index) {
                 awaitPointerEventScope {
                     while (true) {

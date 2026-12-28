@@ -117,3 +117,6 @@ column stands, 19 of 20. The JVM's and the Pixel's logs are in `logs/b-277/`, Sa
 |---|---|---|
 | Chrome, Android | void, every kind | the floor: [B-280](B-280-the-blank-page-wakes-the-collector.md) |
 | iOS; Safari, iOS; Desktop JVM and Chrome, Windows | not measured | the devices were not there |
+
+**After [B-278](B-278-the-venom-in-a-drawer.md)**, the same day, the JVM on the M1 holds 19 kinds of 20 over three runs; a keyframe loss under a scroll is left, its 95th percentile at 3 T
+([B-281](B-281-less-garbage-on-the-jvm.md)). The logs are in `logs/b-278/`.
