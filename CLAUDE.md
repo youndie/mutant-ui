@@ -47,7 +47,8 @@ make check          # the documentation gate (docs-bootstrap checkers) and this 
 ```
 
 CI does not run the code gate on a pull request for now: the macOS `gradle` job is paused (`check.yaml`, 2026-12-23), so
-`./gradlew check` on a Mac, green on the head commit, is what a merge stands on. State it in the pull request.
+`./gradlew check` on a Mac, green on the head commit, is what a merge stands on. State it in the pull request. A publication
+runs no gate of its own either (2026-12-28).
 
 The documentation checkers are docs-bootstrap's, at the version the `uses: youndie/docs-bootstrap@…`
 line in `.github/workflows/check.yaml` pins. The first `make check` fetches that version into
