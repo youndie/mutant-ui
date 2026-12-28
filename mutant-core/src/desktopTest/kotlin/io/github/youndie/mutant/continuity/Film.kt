@@ -44,6 +44,8 @@ import kotlinx.coroutines.job
 import org.jetbrains.skia.Bitmap
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
 
 /** How a movement is filmed: the display's rate, the way bodies are drawn, and what befalls it. */
@@ -116,9 +118,11 @@ private fun filmed(
     val built = ArrayList<String>()
     var root: Job? = null
     val held = if (take.late > 0 || take.slow > 0) LateBuilds(take.late) else null
+    val whole = WholeBuilds()
+    val between = BetweenFrames()
     val faults = SceneFaults()
     val scene =
-        ImageComposeScene(WIDE, m.tall, Density(1f), coroutineContext = faults.context) {
+        ImageComposeScene(WIDE, m.tall, Density(1f), coroutineContext = faults.context + between) {
             root = rememberCoroutineScope().coroutineContext.job.top()
             CompositionLocalProvider(
                 LocalMutantFirstFrameWaits provides if (take.browser) false else null,
@@ -126,7 +130,7 @@ private fun filmed(
                 LocalMutantPoolBodies provides take.browser,
                 // The picture of a tick must not depend on how fast the thread building it ran.
                 LocalMutantTickWaits provides !take.browser,
-                LocalMutantAheadOn provides (held ?: aheadDispatcher),
+                LocalMutantAheadOn provides (held ?: whole),
                 LocalMutantBodyAsImage provides false,
                 LocalMutantDrawnTimeProbe provides { key, t, builtNow ->
                     if (builtNow) built += key
@@ -153,8 +157,10 @@ private fun filmed(
                 // What a frame asked for is built by the next, however busy the machine: the same pictures each run.
                 if (held != null) {
                     held.frame()
-                } else if (take.browser) {
-                    root?.waitForBuilds()
+                    between.run()
+                } else {
+                    // What a build brings may ask for another, for the body boiled past the first (B-251).
+                    do if (take.browser) root?.waitForBuilds(whole) while (between.run())
                 }
                 val bitmap = Bitmap.makeFromImage(scene.render((now * 1e6).toLong()))
                 val out = IntArray(WIDE * m.tall)
@@ -195,6 +201,8 @@ private fun filmed(
         check(m.hand == null || hand.used) { "${m.name}: the hand pressed nothing" }
     } finally {
         scene.close()
+        // The recomposer's last steps: one that never ends is kept, and its scene with it.
+        between.run()
     }
 }
 
@@ -247,11 +255,59 @@ private class LateBuilds(
 @OptIn(ExperimentalCoroutinesApi::class)
 internal tailrec fun Job.top(): Job = (parent ?: return this).top()
 
-/** Waits for every body being built off the frame under this job: each is an `async` of its surface's scope. */
-internal fun Job.waitForBuilds() {
+/**
+ * What a scene's coroutines go on with, kept for the frame's own thread and run before its next frame, as an application's are. A
+ * scene is given `Dispatchers.Unconfined` by default: a body built on another thread was then put in its place there, while this one
+ * drew, a frame sooner or later by how busy the machine was (B-289).
+ */
+private class BetweenFrames : CoroutineDispatcher() {
+    private val due = ConcurrentLinkedQueue<Runnable>()
+
+    override fun dispatch(
+        context: CoroutineContext,
+        block: Runnable,
+    ) {
+        due += block
+    }
+
+    /** Whether there was anything to run. */
+    fun run(): Boolean {
+        var any = false
+        while (true) {
+            (due.poll() ?: return any).run()
+            any = true
+        }
+    }
+}
+
+/**
+ * [aheadDispatcher], and whether any of its threads still runs what it was given here. A build is done before it has told whoever
+ * waits for it, and a busy machine may stop its thread between the two (B-289).
+ */
+internal class WholeBuilds : CoroutineDispatcher() {
+    private val running = AtomicInteger()
+    val any: Boolean get() = running.get() > 0
+
+    override fun dispatch(
+        context: CoroutineContext,
+        block: Runnable,
+    ) {
+        running.incrementAndGet()
+        aheadDispatcher.dispatch(context) {
+            try {
+                block.run()
+            } finally {
+                running.decrementAndGet()
+            }
+        }
+    }
+}
+
+/** Waits for every body being built off the frame under this job: each is an `async` of its surface's scope; and for [whole]'s to tell. */
+internal fun Job.waitForBuilds(whole: WholeBuilds? = null) {
     fun Job.building(): Boolean = (this is Deferred<*> && isActive) || children.any { it.building() }
     val until = System.nanoTime() + BUILD_LIMIT_NS
-    while (building() && System.nanoTime() < until) Thread.sleep(1)
+    while ((building() || whole?.any == true) && System.nanoTime() < until) Thread.sleep(1)
 }
 
 /** A finger and a keyboard, moved by a [Movement]'s script. */
