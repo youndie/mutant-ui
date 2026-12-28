@@ -1,7 +1,7 @@
 ---
 id: B-278
 title: "The venom runs down a drawer without a long frame"
-status: open
+status: done
 priority: P0
 size: S
 stage: stage-7-smooth
@@ -20,7 +20,7 @@ frames of its own work and a menu none. So it is likely the drawer's body or its
 - AC: `:sample:motionBench` on the M1, three runs, and natively on the Pixel 6a: `Venom` held; no golden moves.
 - Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/components/MutantNavigationDrawer.kt`
 
-## Found and mended, 2026-12-28; the Pixel is left to read
+## Found and mended, 2026-12-28
 
 **It was the body, built again.** The window the venom lands as was in the drawer's clean zone, and the zone is part of what a body is built from (`textZone`). The window springs as
 it lands, so the zone was another on every frame of the spring, and so was the drawer: 212 × 834 dp of field built whole in the frame some nine times a run, 16 to 44 ms each. The
@@ -37,5 +37,5 @@ On the M1's JVM in a window, three runs of eleven visits ([logs](../../logs/READ
 longest 45 ms from 57 and 0.70 % missed from 2.16. The host holds 19 kinds of 20.
 
 - [x] three runs on the M1: `Venom` held
-- [ ] natively on the Pixel 6a: not read yet, the phone was not there
+- [x] natively on the Pixel 6a, three runs of eleven visits at `a81af59b`: `Venom` held, longest 34.5 ms from 5 T and 0.88 % missed from 4.96 (`logs/b-284/`, `-pixel-6a-main-*`)
 - [x] no golden moved
