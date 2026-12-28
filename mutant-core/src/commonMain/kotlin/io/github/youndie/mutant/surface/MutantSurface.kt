@@ -481,6 +481,9 @@ internal fun MutantSurface(
                     scope,
                     inFrame,
                     inTurn,
+                    // One that only changes its wear stands as it did until then: nobody sees it wait. One that moves, or that others
+                    // join, goes over in the frame they all do; and where no picture may depend on how fast a thread runs, so does it.
+                    wait = tickWaits || member != null || !turn.onlyWaits(now),
                     leave = { frameOf(it.first to it.second, tick, paths = false) },
                 ) {
                     val built = back ?: build(slot)
