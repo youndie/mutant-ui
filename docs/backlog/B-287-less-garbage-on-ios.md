@@ -1,7 +1,7 @@
 ---
 id: B-287
 title: "The collector does not take frames on an iPhone"
-status: wip
+status: open
 priority: P0
 size: L
 stage: stage-7-smooth
@@ -47,3 +47,21 @@ run after a boot is thrown away, the Mac being busy with the boot itself. Logs i
 - Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/gen/Field.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/gen/Frame.kt`,
   `sample/src/iosMain/kotlin/io/github/youndie/mutant/sample/IosMotionHost.kt`
+
+## Iteration 1, 2026-12-28: the walk of the contour
+
+**What was allocated**, by a flight recording of one visit on the M1's JVM without a window: 7.3 GB, of which 5.5 were the scratch arrays of the marching squares. For each line of each frame of each body
+they were made anew, five of them as long as the grid or longer, and let go at once. A card made 2.3 MB a tick, where its field is 83 KB.
+
+- **A line is walked in two rows.** A point on an edge is met again only by the cells beside it, so the edges of the row above and of the row below are all there is to remember, and the rest is as long as the
+  line. The order of the points is the one it was, so the paths are the engine's to the byte (`GeneratorExactnessTest`). What is left of the arrays is kept for the next line, on any thread.
+- **Smaller ones with it**: a list for each column of a field, two copies of each loop on its way to a path, and an array of two in the hypotenuse, which is asked for at every node.
+- `FrameGarbageTest` holds a tick to its field and 100 KB beside it; before, a card made 2.3 MB and fails it. A card makes 153 KB, a drawer 349.
+- The visit makes 0.88 GB, most of what is left being the fields themselves.
+
+**On the simulator**, three visits: **40 collections a visit, from 500**, and 25 ms of pauses from 172. It is half of what the larger heap floor gave, with the app's default. The long intervals with an idle
+thread are as many as with that floor, 15, and 7 % of them lie beside a collection, as many as chance puts there.
+
+- [x] on the simulator, by default: 40 collections a visit
+- [ ] on the iPhone 17: not read yet, the phone is the owner's to lend
+- [x] no golden moved
