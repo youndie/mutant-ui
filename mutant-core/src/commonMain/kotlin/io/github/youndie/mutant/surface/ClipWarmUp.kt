@@ -212,6 +212,9 @@ private val warmSteps: List<Warmed.(DrawScope) -> Unit> =
             ds.drawPath(card, Color.White)
             ds.clipPath(card) { drawPath(card, Color.White) }
         }
+        // B-279: a path inside a large body's contour and out of a small one's, two clips at once, the first masked on the CPU and the
+        // second through the atlas. It reaches past the second, which takes a program of its own.
+        add { ds -> ds.clipPath(card) { clipPath(small, ClipOp.Difference) { drawPath(large, Color.White) } } }
         // The choices' melting and the switch's slide: their round parts, whole and, below, under the melting's rectangle,
         // whose edge falls between pixels, with the tape's rectangles of a pixel or two. And a round box of the venom's: its
         // place is in whole numbers: about a body's own middle the circle's width and

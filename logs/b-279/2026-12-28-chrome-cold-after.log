@@ -1,0 +1,11 @@
+# page 1280x727 at 2x, Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36
+# gpu ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)
+PressAndRelease: card             21  19b698d2 (69.9 ms), 1b32a6f9 (69.6 ms), 48aa6339 (67.4 ms), 697cdf06 (0.2 ms), f15458d7 (69.9 ms), 00103281 (0.4 ms), 92e8e336 (71.6 ms), 51423669 (150.9 ms), 892cdfd2 (72.1 ms), cff6dbb4 (102.7 ms), 7ac7e946 (9.1 ms), f6e07b97 (9.2 ms), 84e1af67 (0.4 ms), 5420fcc3 (10.1 ms), 7ed9c54e (10.2 ms), 31f7f6cb (8.9 ms), 31f7f6cb (0.1 ms), 646e45c7 (72.0 ms), b41ff019 (72.3 ms), ecd3745d (70.9 ms), 47ef9e4a (71.2 ms)
+PressAndRelease: button           10  9b8c6353 (71.7 ms), 84c6794f (10.0 ms), 8adcdfb5 (72.5 ms), c61d21d5 (0.4 ms), f478ba3c (7.9 ms), 1b88569e (0.4 ms), 11e16217 (71.5 ms), db20ad5e (107.3 ms), a7d69c28 (108.3 ms), a1d4d8ba (87.0 ms)
+(opening, before Blank: tap)     1 programs, the last at 174 ms, 50.6 ms waited for
+(opening, before PressAndRelease: card) 27 programs, the last at 8888 ms, 1495.7 ms waited for
+(opening, before PressAndRelease: button) 1 programs, the last at 10264 ms, 70.0 ms waited for
+(opening, before Venom: segmented) 1 programs, the last at 19427 ms, 12.9 ms waited for
+(opening, before Menu: in)       1 programs, the last at 35755 ms, 16.1 ms waited for
+(opening, before KeyframeLossUnderAScroll: loss) 1 programs, the last at 62026 ms, 161.5 ms waited for
+31 of 63 programs linked inside a gesture
