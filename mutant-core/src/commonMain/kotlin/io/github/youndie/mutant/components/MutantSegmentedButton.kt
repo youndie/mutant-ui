@@ -229,7 +229,9 @@ internal fun SegmentedBody(
                 }
                 // The window: shown once the venom has filled its place, springing after.
                 Box(
-                    Modifier.graphicsLayer {
+                    // The window is a body inside the button: the engine keeps it in the button's clean zone. As it is laid out, not as it
+                    // springs (B-278): the zone is part of what the body is built from.
+                    (if (chosen) Modifier.mutantCleanZone() else Modifier).graphicsLayer {
                         val now = if (shown < 0) null else run.now(clock, shown)
                         val v = now?.second
                         alpha = if (v != null && !v.full) 0f else 1f
@@ -244,8 +246,7 @@ internal fun SegmentedBody(
                         MutantSurface(
                             MutantBody.Pill,
                             pillKey,
-                            // The window is a body inside the button: the engine keeps it in the button's clean zone.
-                            Modifier.fillMaxSize().mutantCleanZone(),
+                            Modifier.fillMaxSize(),
                             calm = PILL_CALM,
                             profile = MutantBody.Pill.profile.with(radius = PILL_RADIUS),
                         ) {}

@@ -409,7 +409,8 @@ internal fun MenuBody(
                     )
                 }
                 Box(
-                    Modifier.graphicsLayer {
+                    // B-278: in the clean zone as it is laid out, not as it springs: the zone is part of what the body is built from.
+                    (if (chosen) Modifier.mutantCleanZone() else Modifier).graphicsLayer {
                         val now = if (shown < 0) null else run.now(clock, shown)
                         val v = now?.second
                         alpha = if (v != null && !v.full) 0f else 1f
@@ -430,7 +431,7 @@ internal fun MenuBody(
                         MutantSurface(
                             MutantBody.Pill,
                             pillKey,
-                            Modifier.fillMaxSize().mutantCleanZone(),
+                            Modifier.fillMaxSize(),
                             calm = PILL_CALM,
                             profile = MutantBody.Pill.profile.with(radius = PILL_RADIUS),
                             heatMachine = plate,
