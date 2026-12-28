@@ -1,7 +1,7 @@
 ---
 id: B-287
 title: "The collector does not take frames on an iPhone"
-status: open
+status: wip
 priority: P0
 size: L
 stage: stage-7-smooth
