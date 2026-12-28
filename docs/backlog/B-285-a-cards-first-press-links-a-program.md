@@ -1,7 +1,7 @@
 ---
 id: B-285
 title: "A card's first press links a GPU program"
-status: open
+status: wip
 priority: P3
 size: S
 stage: stage-7-smooth

@@ -91,7 +91,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-282](docs/backlog/B-282-what-stops-safari.md) `[ ]` | A sheet in Safari misses too many frames | P2 | M | - |
 | [B-283](docs/backlog/B-283-the-demo-of-joining-bodies.md) `[ ]` | The demo shows bodies that join, wherever it is shown | P2 | L | - |
 | [B-275](docs/backlog/B-275-menu-out-of-its-anchor.md) `[ ]` | A menu comes out of the button that opened it | P3 | L | B-240 |
-| [B-285](docs/backlog/B-285-a-cards-first-press-links-a-program.md) `[ ]` | A card's first press links a GPU program | P3 | S | - |
+| [B-285](docs/backlog/B-285-a-cards-first-press-links-a-program.md) `[~]` | A card's first press links a GPU program | P3 | S | - |
 
 ## Closed (269)
 
