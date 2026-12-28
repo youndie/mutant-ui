@@ -152,8 +152,9 @@ internal fun MutantSurface(
     val keep = remember { BodyKeep() }
     // B-160: a frame built in the frame, kept for the frames after it at the same tick (a slide, a pour, a boil).
     val builtHere = LocalMutantBuiltHereProbe.current
-    val inFrame = remember { FrameMemo(builtHere) }
-    val inTurn = remember { FrameMemo(builtHere) }
+    val frameHere = builtHere?.let { probe -> { probe(key, false) } }
+    val inFrame = remember { FrameMemo(frameHere) }
+    val inTurn = remember { FrameMemo(frameHere) }
     // B-233: in a [MutantMorphGroup] the body joins those near it. The bodies inside it are its content and join nothing.
     val group = LocalMutantMorphGroup.current
     val member = remember(group != null, clock) { group?.let { MorphMember(it, clock) } }
@@ -777,9 +778,10 @@ internal fun MutantSurface(
                                 if (clock.frozen) clock.nowMs else clock.restTimeMs()
                             }
                         val paths = !onGpu
-                        // Under mosaics or in a window that waits no draw comes for it yet, so a background thread makes it.
+                        // Under mosaics, in a window that waits or where it does not show no draw comes for it yet, so a background
+                        // thread makes it.
                         val drawsNow =
-                            first && setOut == null &&
+                            first && setOut == null && view.whereNow(coords, reach) == SHOWN &&
                                 androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation {
                                     tuneBodies?.hidden != true && tune?.hides(clock, tuneStill) != true
                                 }
@@ -1297,8 +1299,15 @@ internal fun MutantSurface(
                 ) {
                     return@drawWithCache onDrawBehind {}
                 }
+                // B-286: nor does one that does not show yet, a carousel's card past its edge: it is told when it does ([BodyView.place]).
+                if (!tickWaits && where != SHOWN && keep.held.isEmpty && keep.held.starting && !keep.held.firstDone) {
+                    return@drawWithCache onDrawBehind {}
+                }
                 // B-149: a first build started for this frame is taken here, waited for.
-                if (offFrame && keep.held.isEmpty && waits) keep.held.takeFirst(signature, inFrame)
+                if (offFrame && keep.held.isEmpty && waits) {
+                    if (keep.held.starting && !keep.held.firstDone) builtHere?.invoke(key, true)
+                    keep.held.takeFirst(signature, inFrame)
+                }
                 if (offFrame && keep.held.isEmpty) {
                     // The static layers are what makes a first frame ten times a warm one: where the frame cannot wait
                     // for another thread (the browser), they are built there with the instance and the body is drawn

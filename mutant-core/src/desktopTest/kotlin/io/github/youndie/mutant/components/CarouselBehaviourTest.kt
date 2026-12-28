@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -16,6 +17,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -31,9 +33,11 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import io.github.youndie.mutant.qa.Still
+import io.github.youndie.mutant.surface.LocalMutantBuiltHereProbe
 import io.github.youndie.mutant.theme.MutantTheme
 import io.github.youndie.mutant.tokens.MutantPalettes
 import kotlin.math.abs
@@ -75,6 +79,52 @@ class CarouselBehaviourTest {
             onNode(hasText("Настроечная таблица")).performTouchInput { click() }
             mainClock.advanceTimeByFrame()
             assertEquals(listOf(2), clicks)
+        }
+
+    /** B-286: on a phone the card that came in was built in the frame it first showed in, 40 to 67 ms of it. */
+    @Test
+    fun `a swipe waits for no card, whichever it brings in`() =
+        runComposeUiTest {
+            mainClock.autoAdvance = false
+            lateinit var state: PagerState
+            val waited = ArrayList<String>()
+            setContent {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(1f),
+                    LocalMutantBuiltHereProbe provides { key, first -> if (first) waited += key },
+                ) {
+                    MutantTheme(reduceMotion = false) {
+                        state = rememberPagerState { 6 }
+                        MutantCarousel(
+                            List(6) { MutantCarouselItem("Кассета $it", "Сторона A") },
+                            Modifier.width(360.dp).testTag("shelf"),
+                            state,
+                            key = "tape",
+                        )
+                    }
+                }
+            }
+
+            fun frames(n: Int) =
+                repeat(n) {
+                    mainClock.advanceTimeByFrame()
+                    // For what is built beside the frames.
+                    Thread.sleep(8)
+                }
+            frames(40)
+            for (page in 1..4) {
+                waited.clear()
+                onNodeWithTag("shelf").performTouchInput { down(Offset(260f, 60f)) }
+                repeat(9) {
+                    onNodeWithTag("shelf").performTouchInput { moveBy(Offset(-22f, 0f), 0) }
+                    frames(1)
+                }
+                onNodeWithTag("shelf").performTouchInput { up() }
+                frames(60)
+                assertEquals(page, state.currentPage)
+                // The dot the pointer leaves is new, and 10 dp small.
+                assertEquals(emptyList(), waited.filter { it.startsWith("tape") }, "to card $page")
+            }
         }
 
     @Test

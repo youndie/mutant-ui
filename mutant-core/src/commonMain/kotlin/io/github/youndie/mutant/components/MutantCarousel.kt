@@ -221,6 +221,8 @@ private fun CarouselShelf(
                 contentPadding = PaddingValues(start = START, top = TOP, end = end, bottom = VIEW - TOP - CARD_H),
                 pageSize = PageSize.Fixed(card),
                 pageSpacing = CARD_GAP,
+                // B-286: the card to come is there before a finger asks for it, or its body is built in the frame it first shows in.
+                beyondViewportPageCount = 1,
                 verticalAlignment = Alignment.Top,
                 key = { it },
                 flingBehavior = fling,

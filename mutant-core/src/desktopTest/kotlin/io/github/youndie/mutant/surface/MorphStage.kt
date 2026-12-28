@@ -69,7 +69,7 @@ internal class MorphStage(
                         draws++
                         if (image) images++
                     },
-                    LocalMutantBuiltHereProbe provides { builtHere++ },
+                    LocalMutantBuiltHereProbe provides { _, first -> if (!first) builtHere++ },
                 ) {
                     MutantTheme(reduceMotion = look.reduceMotion) {
                         ProvideMutantClock(clock) {
