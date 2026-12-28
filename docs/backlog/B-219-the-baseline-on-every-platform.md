@@ -121,9 +121,10 @@ column stands, 19 of 20. The JVM's and the Pixel's logs are in `logs/b-277/`, Sa
 **After [B-278](B-278-the-venom-in-a-drawer.md)**, the same day, the JVM on the M1 holds 19 kinds of 20 over three runs; a keyframe loss under a scroll is left, its 95th percentile at 3 T
 ([B-281](B-281-less-garbage-on-the-jvm.md)). The logs are in `logs/b-278/`.
 
-**The collector's long pauses on the JVM** are skiko's, one every thirty seconds, and a flag of the JVM's takes them away ([B-281](B-281-less-garbage-on-the-jvm.md)); the column was not read again on a quiet machine.
+**The collector's long pauses on the JVM** are skiko's, one every thirty seconds, and a flag of the JVM's takes them away ([B-281](B-281-less-garbage-on-the-jvm.md)); with it, read again on 2026-12-29 with the Mac left alone, the JVM on the M1 holds **19 of 20** over three runs, no pause of the collector over 15 ms among them. A press is not held, by one: two frames of 59 and 64 ms in one press of 96, in the
+first run, with neither the thread nor the collector at work: in that very second another tree of this repository was being checked out on the Mac. The other two runs have no such frame; that one is to be run again. The logs are in `logs/b-281/`, `-quiet-*`.
 
-**The Pixel 6a natively with B-286 in**: all 20 kinds held in two runs, a third to come ([B-286](B-286-the-carousel-goes-to-its-next-card.md)); the logs are in `logs/b-286/`.
+**The Pixel 6a natively with B-286 in: all 20 kinds held**, three processes of 11 visits, the floor holding in all ([B-286](B-286-the-carousel-goes-to-its-next-card.md)); the logs are in `logs/b-286/`.
 
 **Safari on the M1 at `2b925e61`**, the same day: **20 kinds of 20**, over three runs, a sheet dragged by a hair ([B-282](B-282-what-stops-safari.md)). The logs are in `logs/b-282/`.
 

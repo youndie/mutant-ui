@@ -82,8 +82,8 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-234](docs/backlog/B-234-the-joined-body-by-the-shader.md) `[ ]` | A joined body drawn by the shader | P1 | M | B-233 |
 | [B-240](docs/backlog/B-240-the-morph-on-every-platform.md) `[ ]` | The morph holds the bar on every platform | P1 | M | B-216, B-234, B-236, B-237, B-239 |
 | [B-254](docs/backlog/B-254-the-warm-up-on-windows.md) `[ ]` | The warm-up of GPU programs, measured on Windows | P1 | S | B-227 |
-| [B-286](docs/backlog/B-286-the-carousel-goes-to-its-next-card.md) `[ ]` | The carousel goes to its next card within two frames | P1 | S | - |
 | [B-290](docs/backlog/B-290-a-pressed-card-in-the-phones-chrome.md) `[ ]` | A pressed card in the phone's Chrome | P1 | M | - |
+| [B-293](docs/backlog/B-293-a-page-that-changes-its-size-in-the-browser.md) `[ ]` | A page that changes its scale or its size does not disturb its bodies | P1 | M | - |
 | [B-109](docs/backlog/B-109-bodies-as-vectors-in-the-browser.md) `[ ]` | Resting bodies as vectors in the browser | P2 | S | - |
 | [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P2 | M | - |
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
@@ -93,7 +93,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-292](docs/backlog/B-292-a-panel-under-a-finger-in-the-phones-chrome.md) `[ ]` | A panel under a finger in the phone's Chrome | P2 | M | - |
 | [B-275](docs/backlog/B-275-menu-out-of-its-anchor.md) `[ ]` | A menu comes out of the button that opened it | P3 | L | B-240 |
 
-## Closed (274)
+## Closed (275)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -373,6 +373,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-282](docs/backlog/B-282-what-stops-safari.md) `[x]` - A sheet in Safari misses too many frames
 - [B-284](docs/backlog/B-284-new-bodies-do-not-hold-up-the-frame.md) `[x]` - New bodies that come in do not hold up the frame
 - [B-285](docs/backlog/B-285-a-cards-first-press-links-a-program.md) `[x]` - A card's first press links a GPU program
+- [B-286](docs/backlog/B-286-the-carousel-goes-to-its-next-card.md) `[x]` - The carousel goes to its next card within two frames
 - [B-288](docs/backlog/B-288-what-comes-during-a-keyframe-loss.md) `[x]` - What comes or moves during a keyframe loss keeps its body
 - [B-289](docs/backlog/B-289-the-late-instance-test-on-a-busy-machine.md) `[x]` - LateInstanceTest passes on a machine with no core to spare
 
