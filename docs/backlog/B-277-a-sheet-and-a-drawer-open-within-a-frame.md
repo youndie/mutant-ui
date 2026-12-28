@@ -1,7 +1,7 @@
 ---
 id: B-277
 title: "A sheet and a drawer open without a long frame"
-status: wip
+status: done
 priority: P0
 size: M
 stage: stage-7-smooth
@@ -52,4 +52,24 @@ looks at it standing open sees no difference.
 
 Hand mutants, four of four killed by `PanelSetOutTest`: a body that does not ask, a way in not started anew, a panel shut early that is not gone, a panel that moves while it waits.
 
-**Left**: the three runs of `:sample:motionBench` in a window, which need the Mac to themselves; the whole gate.
+## Result, 2026-12-28
+
+Three processes of eleven visits each, the floor holding in every one, by the bench as [B-276](B-276-the-bench-lets-go-of-a-played-page.md) left it. A gesture's longest interval, ms:
+
+| Host | Gesture | Before: p95, longest, first | After |
+|---|---|---|---|
+| JVM, M1, a window | Sheet | 105, 107, 114 | 28, 31, 30: held |
+| | Drawer | 46, 60, 58 | 27, 46, 26: held |
+| Android, Pixel 6a | Sheet | 163, 176, 178 | 20, 26, 18: held |
+| | Drawer | 152, 158, 151 | 38, 48, 21: held |
+
+"Before" on the JVM is [B-219](B-219-the-baseline-on-every-platform.md)'s first round, when the bench still held every page; on the Pixel it is the mended bench at `e7f18f0e`. iOS waits
+in the same way and has the same fix; it was not measured.
+
+- [x] `Sheet` and `Drawer` held on the M1 over three runs, the first run included
+- [x] the continuity gate is green with no new `Cut`. Its films wait for a build in the frame (`LocalMutantTickWaits`), so they do not see the panel standing at the edge:
+  `PanelSetOutTest` does
+- [x] no golden moved
+
+**The same wait is likely behind more of the Pixel's red**: what it still does not hold is what brings new bodies in (a screen, a menu, a card, a dialog, a snackbar, rows under a
+fling), and each of those has its first frame wait for them. A panel could stand past the edge; these cannot, so they are another item's.

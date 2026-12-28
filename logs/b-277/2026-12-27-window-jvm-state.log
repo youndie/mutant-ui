@@ -1,0 +1,6 @@
+22:56:06 before jvm 1 Now drawing from 'AC Power' load averages: 1.65 2.79 3.76 top: 15.1 WindowServer;8.1 Google Chrome Helper (Aperitif);5.3 Google Chrome Helper (Aperitif Renderer);
+23:09:45 after jvm 1 Now drawing from 'AC Power' load averages: 3.09 2.61 2.97 top: 100.0 java;11.1 WindowServer;2.5 Google Chrome Helper (Aperitif);
+23:09:45 before jvm 2 Now drawing from 'AC Power' load averages: 3.09 2.61 2.97 top: 53.0 java;7.6 WindowServer;5.7 Terminal;
+23:23:24 after jvm 2 Now drawing from 'AC Power' load averages: 3.60 3.28 3.08 top: 227.6 java;45.1 WindowServer;7.2 Claude Helper (Renderer);
+23:23:24 before jvm 3 Now drawing from 'AC Power' load averages: 3.60 3.28 3.08 top: 326.4 java;46.2 WindowServer;6.0 Google Chrome Helper (Aperitif);
+23:37:03 after jvm 3 Now drawing from 'AC Power' load averages: 2.78 2.94 2.93 top: 96.5 java;55.0 sysmond;23.4 WindowServer;
