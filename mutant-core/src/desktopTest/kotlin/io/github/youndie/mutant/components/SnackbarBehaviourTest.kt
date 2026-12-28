@@ -231,9 +231,9 @@ class SnackbarBehaviourTest {
                     }
                 }
             }
-            // A running clock builds a body's first instance off the frame and draws it from the next (B-50).
-            mainClock.advanceTimeByFrame()
-            mainClock.advanceTimeByFrame()
+            // A running clock builds a body's first instance off the frame (B-50), and none is waited for behind the bar's mosaics
+            // (B-284): it is looked at once it shows.
+            mainClock.advanceTimeBy(400)
         }
         val tz = bar!!.slot.textZone.toList()
         assertTrue(tz.zip(zone).all { (k, e) -> abs(k - e) <= 1.0 }, "kit $tz, engine $zone")
