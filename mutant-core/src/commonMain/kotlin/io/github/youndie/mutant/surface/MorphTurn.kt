@@ -645,6 +645,10 @@ internal class MorphTurn(
     /** Whether it is on its way from another body or its own size; asked outside a draw, it asks for no frame. */
     fun turns(now: Double): Boolean = changes(now) || (!stands && pushes.keys.any { it.travels(now) })
 
+    /** Whether it only waits for the instance of its new size or wear, and nothing of it moves yet (B-286). */
+    fun onlyWaits(now: Double): Boolean =
+        stretches && !stands && !shapeRuns(now) && !leaps(now) && !buds() && pushes.keys.none { it.travels(now) }
+
     /** As [turns], but for a body that only stands off its slot for one that buds (B-268). */
     fun changes(now: Double): Boolean = stretches || (!stands && (shapeRuns(now) || leaps(now)))
 

@@ -6,6 +6,7 @@ import io.github.youndie.mutant.gen.FieldCache
 import io.github.youndie.mutant.gen.Instance
 import io.github.youndie.mutant.gen.MutantGenerator
 import io.github.youndie.mutant.gen.Slot
+import io.github.youndie.mutant.gen.frame
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -78,8 +79,18 @@ class BuildsInTurnTest {
     @Test
     fun `none who asks has it in the frame it is first asked for in`() {
         val surface = surface()
-        repeat(3) { assertNull(held.takeNext(listOf(60), 16.0, surface) { bodyOf(60) }) }
-        assertNotNull(held.takeNext(listOf(60), 32.0, surface) { bodyOf(60) })
+
+        fun of(
+            body: Triple<Instance, FieldCache, DeadPixels?>,
+            at: Double,
+        ) = FirstFrame(MutantGenerator("mutant").frame(body.first, body.second, at, 0.0), at, true)
+
+        fun ask(now: Double) =
+            held.takeNext(listOf(60), now, surface, FrameMemo(), FrameMemo(), leave = { of(it, now) }) {
+                bodyOf(60).let { NextBuilt(it, of(it, now)) }
+            }
+        repeat(3) { assertNull(ask(16.0)) }
+        assertNotNull(ask(32.0))
         surface.cancel()
     }
 

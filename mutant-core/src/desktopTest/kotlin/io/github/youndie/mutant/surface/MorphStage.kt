@@ -48,6 +48,10 @@ internal class MorphStage(
         private set
     var images = 0
         private set
+
+    /** The frames of bodies built in the frame that drew them (B-286). */
+    var builtHere = 0
+        private set
     private var now = 0L
     private var root: Job? = null
     private val faults = SceneFaults()
@@ -65,6 +69,7 @@ internal class MorphStage(
                         draws++
                         if (image) images++
                     },
+                    LocalMutantBuiltHereProbe provides { builtHere++ },
                 ) {
                     MutantTheme(reduceMotion = look.reduceMotion) {
                         ProvideMutantClock(clock) {

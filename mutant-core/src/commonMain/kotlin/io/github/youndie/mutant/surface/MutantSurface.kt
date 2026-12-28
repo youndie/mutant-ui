@@ -151,8 +151,9 @@ internal fun MutantSurface(
     // B-156: kept across ticks, and given to the pool when the surface leaves, to be taken back by its next composition.
     val keep = remember { BodyKeep() }
     // B-160: a frame built in the frame, kept for the frames after it at the same tick (a slide, a pour, a boil).
-    val inFrame = remember { FrameMemo() }
-    val inTurn = remember { FrameMemo() }
+    val builtHere = LocalMutantBuiltHereProbe.current
+    val inFrame = remember { FrameMemo(builtHere) }
+    val inTurn = remember { FrameMemo(builtHere) }
     // B-233: in a [MutantMorphGroup] the body joins those near it. The bodies inside it are its content and join nothing.
     val group = LocalMutantMorphGroup.current
     val member = remember(group != null, clock) { group?.let { MorphMember(it, clock) } }
@@ -448,17 +449,41 @@ internal fun MutantSurface(
             false
         } else if (!turn.stood(clock.nowMs)) {
             true
-        } else if (!offFrame || (waits && keep.hasRecent(signature))) {
+        } else if (!offFrame || (waits && !turn.onlyWaits(clock.nowMs) && keep.recentOf(signature) != null)) {
+            // Turned back on its way, to what it was: at once, or it would go a frame further first.
             false
         } else if (waits) {
             val now = clock.nowMs
             val gen = MutantGenerator(cassette)
-            // With a frame of it, so its static layers are there for the frame that takes it.
+
+            // B-286: with the very frames the frame that takes it draws: its own, and the one of the body as it was that it goes
+            // over from. Both with their layers, which a body on its way is drawn from.
+            fun frameOf(
+                of: Pair<Instance, FieldCache>,
+                at: Double,
+                paths: Boolean,
+            ) = FirstFrame(
+                gen.frame(of.first, of.second, at, 0.0, steadyWebs = steadyWebs, paths = paths, layers = true),
+                at,
+                paths,
+            )
+            val tick = maxOf(clock.restTimeMs(), inFrame.drawnAt(now))
+            // The tick the next frame falls in.
+            val at = clock.nextRestTimeMs().takeIf { it - now <= FRAME_MS } ?: tick
+            val paths = !onGpu
+            // One it had before needs no building, but its frame of now does.
+            val back = keep.recentOf(signature)
             val made =
-                keep.held.takeNext(signature, now, scope) {
-                    build(slot).also {
-                        gen.frame(it.first, it.second, now, 0.0, steadyWebs = steadyWebs, layers = true)
-                    }
+                keep.held.takeNext(
+                    signature,
+                    now,
+                    scope,
+                    inFrame,
+                    inTurn,
+                    leave = { frameOf(it.first to it.second, tick, paths = false) },
+                ) {
+                    val built = back ?: build(slot)
+                    NextBuilt(built, frameOf(built.first to built.second, at, paths))
                 }
             if (made != null) keep.of(signature) { made }
             made == null
@@ -940,7 +965,7 @@ internal fun MutantSurface(
                                     skipParts,
                                     cassette,
                                     stage,
-                                    wear,
+                                    g.slot.calm,
                                     dead,
                                     grid,
                                 ),
@@ -949,7 +974,7 @@ internal fun MutantSurface(
                                     g,
                                     look.slip,
                                     colors,
-                                    speckle,
+                                    speckleOf(g),
                                     Offset.Zero,
                                     dead,
                                     skipParts,
@@ -985,13 +1010,24 @@ internal fun MutantSurface(
                     val grid = Offset(slot.ox.toFloat(), slot.oy.toFloat())
                     return keep.stillLayers.of(
                         g,
-                        listOf(look.slip, colors, d, layoutDirection, skipParts, cassette, stage, wear, dead, grid),
+                        listOf(
+                            look.slip,
+                            colors,
+                            d,
+                            layoutDirection,
+                            skipParts,
+                            cassette,
+                            stage,
+                            g.slot.calm,
+                            dead,
+                            grid,
+                        ),
                     ) {
                         stillLayersImage(
                             g,
                             look.slip,
                             colors,
-                            speckle,
+                            speckleOf(g),
                             Offset.Zero,
                             dead,
                             skipParts,
@@ -1006,7 +1042,10 @@ internal fun MutantSurface(
                 // B-166: what a body's picture is drawn with besides its frame — a brush built ahead bakes them in, and is
                 // used only while they are still what it was built with: a chip chosen pours its new fill in, and drew
                 // its old one again from a brush built ahead before it was chosen once the pour was over.
-                fun lookOf(dead: io.github.youndie.mutant.gen.DeadPixels?): List<Any?> =
+                fun lookOf(
+                    g: Instance,
+                    dead: io.github.youndie.mutant.gen.DeadPixels?,
+                ): List<Any?> =
                     listOf(
                         outlineOverride?.invoke(key),
                         look.fill,
@@ -1023,14 +1062,16 @@ internal fun MutantSurface(
                         skipParts,
                         cassette,
                         stage,
-                        wear,
+                        g.slot.calm,
                         dead,
                     )
 
                 // B-82: everything the image of a resting body depends on besides its frame. An image built ahead is
                 // used only if these are still what they were when it was prepared.
-                fun imageInputsOf(dead: io.github.youndie.mutant.gen.DeadPixels?): List<Any?>? =
-                    if (bodyAsImage) lookOf(dead) else null
+                fun imageInputsOf(
+                    g: Instance,
+                    dead: io.github.youndie.mutant.gen.DeadPixels?,
+                ): List<Any?>? = if (bodyAsImage) lookOf(g, dead) else null
 
                 // A resting frame at [next], built off the frame, with its image when the body is drawn as one (B-75, B-82).
                 fun aheadOf(
@@ -1048,13 +1089,13 @@ internal fun MutantSurface(
                         return Ahead(
                             f,
                             null,
-                            lookOf(dead),
+                            lookOf(g, dead),
                             if (joined == null) shaderOf(g, f, dead, next, 0.0) else null,
                             parts,
                             joined,
                         )
                     }
-                    val inputs = imageInputsOf(dead)
+                    val inputs = imageInputsOf(g, dead)
                     val image =
                         inputs?.let {
                             val t0 =
@@ -1069,7 +1110,7 @@ internal fun MutantSurface(
                                     pic.paths,
                                     pic.look,
                                     colors,
-                                    speckle,
+                                    speckleOf(g),
                                     Offset.Zero,
                                     dead,
                                     pic.decor,
@@ -1453,7 +1494,13 @@ internal fun MutantSurface(
                 var frame = now0.frame
                 member?.stirred
                 // B-237: out of a neighbour or into it, it is joined as its picture is.
-                val moving = turn.runs(clock)
+                // B-286: while the instance of another wear is built, in the size it has, it stands as it did. A focus shows on the
+                // body at once.
+                val asItWas =
+                    stretched && member == null && !focused && g.slot.calm != FOCUS_CALM && g.slot.w == slot.w &&
+                        g.slot.h == slot.h &&
+                        turn.onlyWaits(clock.nowMs)
+                val moving = turn.runs(clock) && !asItWas
                 val beside =
                     if (member == null) {
                         emptyList()
@@ -1595,7 +1642,7 @@ internal fun MutantSurface(
                         }
                 } else if (onGpu) {
                     val shaded =
-                        early?.shaded.takeIf { early?.frame === frame && early.inputs == lookOf(dead) }
+                        early?.shaded.takeIf { early?.frame === frame && early.inputs == lookOf(g, dead) }
                             ?: shaderOf(g, frame, dead, t, k)
                     if (shaded != null) {
                         view.drawn = null
@@ -1625,7 +1672,19 @@ internal fun MutantSurface(
                             val (pp, pl, pd) = byPathsPicture
                             scale(d, Offset.Zero) {
                                 translate(-ox, -oy) {
-                                    drawBody(g, pp, pl, colors, speckle, Offset.Zero, dead, pd, null, skipParts, null)
+                                    drawBody(
+                                        g,
+                                        pp,
+                                        pl,
+                                        colors,
+                                        speckleOf(g),
+                                        Offset.Zero,
+                                        dead,
+                                        pd,
+                                        null,
+                                        skipParts,
+                                        null,
+                                    )
                                 }
                             }
                         }
@@ -1637,7 +1696,7 @@ internal fun MutantSurface(
                                         Offset(ox - 16, oy - 19),
                                         androidx.compose.ui.geometry.Size(
                                             slot.w.toFloat() + 34,
-                                            (slot.h + slot.over).toFloat() + 55,
+                                            (slot.h + maxOf(slot.over, g.slot.over)).toFloat() + 55,
                                         ),
                                     )
                                 }
@@ -1659,7 +1718,7 @@ internal fun MutantSurface(
                                 )
                             }
                 }
-                val imageInputs = imageInputsOf(dead)
+                val imageInputs = imageInputsOf(g, dead)
                 val image =
                     early?.image?.takeIf {
                         imageInputs != null && early.inputs == imageInputs && early.joined === joined && pour == null &&
@@ -1700,7 +1759,7 @@ internal fun MutantSurface(
                                     paths,
                                     hotLook,
                                     colors,
-                                    speckle,
+                                    speckleOf(g),
                                     Offset.Zero,
                                     dead,
                                     decor,
@@ -1717,7 +1776,7 @@ internal fun MutantSurface(
                                             paths,
                                             hotLook,
                                             colors,
-                                            speckle,
+                                            speckleOf(g),
                                             Offset.Zero,
                                             dead,
                                             decor,
@@ -1784,6 +1843,9 @@ internal data class BodyPicture(
     val look: BodyLook,
     val decor: BodyDecor,
 )
+
+/** A frame of a screen of 60 Hz, ms. */
+private const val FRAME_MS = 1000.0 / 60
 
 /** A focused body's wear (`data-calm=".3"`: «повреждения 30 %»). */
 private const val FOCUS_CALM: Double = .3
