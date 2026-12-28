@@ -1215,6 +1215,13 @@ internal fun MutantSurface(
                 if (keep.held.isEmpty) keep.restore(signature)
                 // B-277: in a window that has not set out yet nothing shows: its first build is not waited for.
                 if (setOut != null && keep.held.isEmpty && setOut.holds(keep.held)) return@drawWithCache onDrawBehind {}
+                // B-284: nor under the mosaics it tunes in behind, which stand for 213 ms and need no body. Asked on every frame of
+                // them; the frame that shows the body waits for what is still missing.
+                if (keep.held.isEmpty && keep.held.starting && !keep.held.firstDone &&
+                    (tuneBodies?.hidden == true || tune?.hides(clock, tuneStill) == true)
+                ) {
+                    return@drawWithCache onDrawBehind {}
+                }
                 // B-149: a first build started for this frame is taken here, waited for.
                 if (offFrame && keep.held.isEmpty && waits) keep.held.takeFirst(signature)
                 if (offFrame && keep.held.isEmpty) {
