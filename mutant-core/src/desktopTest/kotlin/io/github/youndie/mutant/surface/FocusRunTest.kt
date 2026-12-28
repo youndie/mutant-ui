@@ -34,6 +34,7 @@ import kotlin.test.assertTrue
 class FocusRunTest {
     private var focused by mutableStateOf(false)
     private var wide by mutableIntStateOf(WIDE)
+    private var calm by mutableStateOf(1.0)
 
     /** A lime card at 20, 40 with a white square for its words. */
     @Composable
@@ -44,6 +45,7 @@ class FocusRunTest {
             Modifier.absolutePadding(20.dp, 40.dp).requiredSize(wide.dp, HIGH.dp),
             fill = MutantTheme.colors.primary,
             focused = focused,
+            calm = calm,
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(20.dp).mutantCleanZone().background(Color.White))
@@ -109,6 +111,22 @@ class FocusRunTest {
                 assertTrue(end.drips(was) > 200, "${end.drips(was)} px in all, browser ${look.browser}")
                 assertTrue(mid.drips(was) > 60, "${mid.drips(was)} px by the middle, browser ${look.browser}")
                 assertTrue(mid.drips(end) > 60, "${mid.drips(end)} px left at the middle, browser ${look.browser}")
+            }
+        }
+    }
+
+    /** On a phone each took milliseconds of the frame a carousel's next card came in, for two cards at once (B-286). */
+    @Test
+    fun `a body going over to another wear builds no frame in the frame`() {
+        for (rest in 12..19) {
+            stage(MorphLook()).use { s ->
+                s.frames(rest)
+                val before = s.builtHere
+                for (to in listOf(.5, 1.0)) {
+                    calm = to
+                    s.frames(30)
+                    assertEquals(before, s.builtHere, "calm $to after $rest frames")
+                }
             }
         }
     }

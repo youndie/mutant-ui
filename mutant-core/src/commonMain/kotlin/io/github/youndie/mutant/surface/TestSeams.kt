@@ -97,6 +97,9 @@ internal val LocalMutantTapeSkip = staticCompositionLocalOf<Set<TapePart>> { emp
 /** B-149: told each time a body draws its stand-in, its build not ready: `FirstFrameOffTheFrameTest` reads it. */
 internal val LocalMutantStandInProbe = staticCompositionLocalOf<(() -> Unit)?> { null }
 
+/** B-286: told each time a body builds a frame in the frame that draws it: `FocusRunTest` reads it. */
+internal val LocalMutantBuiltHereProbe = staticCompositionLocalOf<(() -> Unit)?> { null }
+
 /**
  * Told, for every body frame a surface draws, whether it was built ahead off the frame (B-75), whether it is drawn from
  * an image rasterised ahead (B-82), and whether its webs were steadied (B-84): the surface's tests and the tall-body and

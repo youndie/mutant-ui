@@ -148,31 +148,44 @@ internal class HeldInstance {
     }
 
     // B-225: the instance being built for the size a stretched body stands at.
-    private var next: Deferred<Built>? = null
+    private var next: Deferred<NextBuilt>? = null
+    private var leaving: Deferred<FirstFrame>? = null
     private var nextFor: List<Any?>? = null
     private var nextAt = Double.NaN
 
     /**
      * Starts [build] for [signature] on a background thread and returns null; what it made, waited for, in a later frame than that of
-     * [now], in which the body and its neighbours may all ask (B-263).
+     * [now], in which the body and its neighbours may all ask (B-263). The frames that later frame draws go to [memo], and to
+     * [leftMemo] the one it goes over from, of the instance held, which [leave] makes on a thread of its own (B-286).
      */
     fun takeNext(
         signature: List<Any?>,
         now: Double,
         scope: CoroutineScope,
-        build: () -> Built,
+        memo: FrameMemo,
+        leftMemo: FrameMemo,
+        leave: (Built) -> FirstFrame,
+        build: () -> NextBuilt,
     ): Built? {
         val n = next
         if (n != null && nextFor == signature) {
             if (nextAt == now) return null
+            val left = leaving
             next = null
             nextFor = null
-            return n.awaitHere()
+            leaving = null
+            val made = n.awaitHere()
+            memo.keep(made.built.first, made.frame)
+            val had = held
+            if (left != null && had != null) leftMemo.keep(had.first, left.awaitHere())
+            return made.built
         }
         n?.cancel()
+        leaving?.cancel()
         nextFor = signature
         nextAt = now
         next = scope.async(aheadDispatcher) { build() }
+        leaving = held?.let { had -> scope.async(aheadDispatcher) { leave(had) } }
         return null
     }
 
@@ -228,6 +241,12 @@ internal class HeldInstance {
     }
 }
 
+/** The instance of a size or a wear the body goes over to, and the frame of it that is drawn first (B-286). */
+internal class NextBuilt(
+    val built: Built,
+    val frame: FirstFrame,
+)
+
 /** The frame of a resting body made with its first instance, for time [at]; [paths] as [FrameMemo.of]'s (B-284). */
 internal class FirstFrame(
     val frame: BodyFrame,
@@ -268,6 +287,7 @@ internal class FrameAhead {
     /**
      * The frame built ahead for [g] at [t], once it is done; with [wait] (a test's [LocalMutantTickWaits], B-173), a frame
      * prepared for that very instance and time is waited for here instead of being missed while its thread is late.
+     * The one handed over last is handed over again for its own time (B-286).
      * With [orEarlier], the latest frame done for a time before [t], but none from before [notBefore], the time the body
      * last drew: a frame prepared before a press waits here all through it, and would step the body back (B-220).
      */
@@ -298,7 +318,9 @@ internal class FrameAhead {
             lastAt = at
             return a
         }
-        return last.takeIf { orEarlier && lastFor === g && lastAt <= t && lastAt >= notBefore }
+        // B-286: a body drawn again within its tick, as one that moves is on every frame, has that tick's frame already; by then the
+        // one being built is the next tick's.
+        return last.takeIf { lastFor === g && (lastAt == t || (orEarlier && lastAt <= t && lastAt >= notBefore)) }
     }
 
     /** A new instance is given a later frame before it is taken (B-251): the one it replaces builds no more of its own. */
@@ -415,8 +437,8 @@ internal class BodyKeep : androidx.compose.runtime.RememberObserver {
         while (recent.size > RECENT) recent.remove(recent.keys.first())
     }
 
-    /** Whether this surface held an instance for [signature] before, and keeps it (B-162). */
-    fun hasRecent(signature: List<Any?>): Boolean = recent.containsKey(signature)
+    /** The instance this surface held for [signature] before, if it keeps it (B-162). */
+    fun recentOf(signature: List<Any?>): Built? = recent[signature]?.first
 
     /**
      * Has the instance for [signature] take the place of the one held, between frames as [HeldInstance.buildOffFrame] does, with a
@@ -518,7 +540,9 @@ internal object BodyPool {
  * It also knows the time the body last drew ([drawn]), whoever built that frame and of whichever instance, so that a body
  * never draws an earlier one while its clock runs on (B-220), nor as another instance takes the place of its last (B-251).
  */
-internal class FrameMemo {
+internal class FrameMemo(
+    private val builtHere: (() -> Unit)? = null,
+) {
     private var instance: Instance? = null
     private var at = Double.NaN
     private var heat = Double.NaN
@@ -572,6 +596,7 @@ internal class FrameMemo {
         ) {
             return f
         }
+        builtHere?.invoke()
         return build().also {
             frame = it
             instance = g
