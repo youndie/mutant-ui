@@ -1,0 +1,42 @@
+total 5172.433
+other               1495 ms  28.9 %   in the frame    1082
+join                1229 ms  23.8 %   in the frame     932
+field columns        743 ms  14.4 %   in the frame      31
+gpu flush            414 ms   8.0 %   in the frame     414
+shader brush         341 ms   6.6 %   in the frame       0
+morph                196 ms   3.8 %   in the frame     196
+program              154 ms   3.0 %   in the frame       0
+group                128 ms   2.5 %   in the frame     126
+frame lines           88 ms   1.7 %   in the frame      15
+skia draw             83 ms   1.6 %   in the frame      46
+drawBody              70 ms   1.4 %   in the frame      70
+mosh                  58 ms   1.1 %   in the frame      58
+compose               57 ms   1.1 %   in the frame      57
+gc                    37 ms   0.7 %   in the frame       0
+still                 32 ms   0.6 %   in the frame      31
+layout                22 ms   0.4 %   in the frame      22
+tape                  15 ms   0.3 %   in the frame      15
+morph other           10 ms   0.2 %   in the frame      10
+
+    73 wasm-function[2697] < wasm-function[2692] < wasm-function[4653] < wasm-function[3237]
+    47 kotlin.DoubleArray.get < (root)
+    37 wasm-function[2692] < wasm-function[4653] < wasm-function[3237] < wasm-function[2430]
+    30 kotlin.FloatArray.get < (root)
+    30 wasm-function[10638] < wasm-function[2700] < wasm-function[2692] < wasm-function[4653]
+    26 wasm-function[3730] < wasm-function[2697] < wasm-function[2692] < wasm-function[4653]
+    18 kotlin.FloatArray.set < (root)
+    18 wasm-function[6436] < wasm-function[10638] < wasm-function[2700] < wasm-function[2692]
+    18 wasm-function[2797] < wasm-function[3734] < wasm-function[2692] < wasm-function[4653]
+    15 wasm-function[470] < wasm-function[10638] < wasm-function[2700] < wasm-function[2692]
+    14 wasm-function[471] < wasm-function[2697] < wasm-function[2692] < wasm-function[4653]
+    13 kotlin.Array.get < (root)
+    12 texSubImage2D < _glTexSubImage2D < wasm-to-js < wasm-function[7764]
+    11 wasm-function[541] < wasm-function[471] < wasm-function[2697] < wasm-function[2692]
+    11 kotlin.IntArray.get < (root)
+     9 wasm-function[8546] < wasm-function[271] < wasm-function[2001] < wasm-function[1681]
+     9 .github.youndie.mutant.gen.roundedRectDistance < (root)
+     9 .github.youndie.mutant.surface.readImagePixels < rface.SuspendFunction1_bound9_AJAAFFFAA.invoke < insics.startCoroutineUninterceptedOrReturnImpl < outines.intrinsics.<no name provided>.doResume
+     9 wasm-function[6000] < wasm-function[3808] < wasm-function[2185] < wasm-function[1079]
+     8 wasm-function[271] < wasm-function[2001] < wasm-function[1681] < wasm-function[8509]
+     8 wasm-function[2695] < wasm-function[2697] < wasm-function[2692] < wasm-function[4653]
+     8 wasm-function[317] < wasm-function[6324] < wasm-function[2197] < wasm-function[209]

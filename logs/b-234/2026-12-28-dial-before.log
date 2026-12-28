@@ -1,0 +1,42 @@
+total 5908.525
+join                1931 ms  32.7 %   in the frame    1477
+other               1557 ms  26.3 %   in the frame    1057
+field columns        730 ms  12.4 %   in the frame      28
+gpu flush            401 ms   6.8 %   in the frame     401
+shader brush         338 ms   5.7 %   in the frame       0
+morph                189 ms   3.2 %   in the frame     189
+program              159 ms   2.7 %   in the frame       0
+group                138 ms   2.3 %   in the frame     133
+frame lines           88 ms   1.5 %   in the frame      13
+skia draw             86 ms   1.5 %   in the frame      51
+drawBody              68 ms   1.2 %   in the frame      67
+compose               54 ms   0.9 %   in the frame      54
+mosh                  52 ms   0.9 %   in the frame      52
+gc                    43 ms   0.7 %   in the frame       0
+still                 30 ms   0.5 %   in the frame      29
+layout                20 ms   0.3 %   in the frame      20
+tape                  14 ms   0.2 %   in the frame      14
+morph other           10 ms   0.2 %   in the frame      10
+
+   154 kotlin.DoubleArray.get < (root)
+    68 wasm-function[2697] < wasm-function[2692] < wasm-function[4653] < wasm-function[3237]
+    40 wasm-function[2692] < wasm-function[4653] < wasm-function[3237] < wasm-function[2430]
+    31 kotlin.FloatArray.get < (root)
+    30 wasm-function[10638] < wasm-function[2700] < wasm-function[2692] < wasm-function[4653]
+    25 wasm-function[3730] < wasm-function[2697] < wasm-function[2692] < wasm-function[4653]
+    22 wasm-function[2797] < wasm-function[3734] < wasm-function[2692] < wasm-function[4653]
+    19 wasm-function[6436] < wasm-function[10638] < wasm-function[2700] < wasm-function[2692]
+    17 wasm-function[471] < wasm-function[2697] < wasm-function[2692] < wasm-function[4653]
+    16 kotlin.FloatArray.set < (root)
+    16 texSubImage2D < _glTexSubImage2D < wasm-to-js < wasm-function[7764]
+    14 wasm-function[15025] < wasm-function[271] < wasm-function[2001] < wasm-function[1681]
+    13 kotlin.IntArray.get < (root)
+    11 kotlin.DoubleArray.set < (root)
+     9 wasm-function[470] < wasm-function[10638] < wasm-function[2700] < wasm-function[2692]
+     9 wasm-function[6000] < wasm-function[3808] < wasm-function[2185] < wasm-function[1079]
+     8 wasm-function[317] < wasm-function[6324] < wasm-function[2197] < wasm-function[209]
+     8 wasm-function[231] < wasm-function[6436] < wasm-function[10638] < wasm-function[2700]
+     8 wasm-function[271] < wasm-function[2001] < wasm-function[1681] < wasm-function[8509]
+     8 wasm-function[541] < wasm-function[471] < wasm-function[2697] < wasm-function[2692]
+     8 wasm-function[4558] < wasm-function[7956] < wasm-function[271] < wasm-function[2001]
+     8 wasm-function[2180] < wasm-function[2697] < wasm-function[2692] < wasm-function[4653]
