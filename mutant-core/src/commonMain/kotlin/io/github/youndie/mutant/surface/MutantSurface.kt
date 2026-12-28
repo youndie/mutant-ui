@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntSize
@@ -35,6 +36,7 @@ import io.github.youndie.mutant.gen.FieldCache
 import io.github.youndie.mutant.gen.Instance
 import io.github.youndie.mutant.gen.MorphShape
 import io.github.youndie.mutant.gen.MutantGenerator
+import io.github.youndie.mutant.gen.Priming
 import io.github.youndie.mutant.gen.Primitive
 import io.github.youndie.mutant.gen.REST_ROUGH
 import io.github.youndie.mutant.gen.Slot
@@ -650,7 +652,7 @@ internal fun MutantSurface(
             } else {
                 val (slot, signature, _) = slotNow
                 if (keep.held.isEmpty) keep.restore(signature)
-                if (offFrame && keep.held.isEmpty && waits) keep.held.takeFirst(signature)
+                if (offFrame && keep.held.isEmpty && waits) keep.held.takeFirst(signature, inFrame)
                 val held = keep.held.current
                 val b =
                     if (stretchedNow(slot, signature)) {
@@ -669,7 +671,7 @@ internal fun MutantSurface(
         member.next = { at ->
             val b = member.built()
             val resting = b != null && pick(b.first, b.second).resting
-            if (b == null || !resting || turn.buds() || member.turns() || (!b.second.settledFor(b.first) && waits)) {
+            if (b == null || !resting || turn.buds() || member.turns()) {
                 null
             } else {
                 member.frameAt(b.first, at) {
@@ -704,7 +706,21 @@ internal fun MutantSurface(
         modifier
             .then(if (morphKey != null) Modifier.lent(turn) else Modifier)
             .then(if (interactionSource != null) Modifier.mutantPressHoldWatch(pressHold) else Modifier)
-            .onGloballyPositioned {
+            .onSizeChanged { size ->
+                // B-284: most of a first build needs the size alone, and a row a lazy list prefetches is measured well before it is
+                // placed and drawn. Nothing read here is the measure's to follow.
+                androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation {
+                    val still = state == BodyState.Disabled || state == BodyState.Success
+                    val stands = clock.paused || clock.holds > 0
+                    if (waits && offFrame && keep.held.isEmpty && !keep.held.starting && !still && !stands) {
+                        slotOf(densityNow, size.width.toFloat(), size.height.toFloat())?.let { (slot, signature, _) ->
+                            keep.held.prime(signature, scope) {
+                                Priming(MutantGenerator(cassette).instance(slot, key, still = true), newCache())
+                            }
+                        }
+                    }
+                }
+            }.onGloballyPositioned {
                 pressHold.coords = it
                 registry.surface = it
                 moshBody.coords = it
@@ -724,25 +740,42 @@ internal fun MutantSurface(
                 val standing = clock.paused || clock.holds > 0
                 if (waits && offFrame && keep.held.isEmpty && !keep.held.starting && !standing && !pooled) {
                     val coords = it
-                    FirstBuilds.ask {
+                    FirstBuilds.ask { first ->
                         if (!coords.isAttached || !keep.held.isEmpty) return@ask
                         val (slot, signature, _) =
                             slotOf(densityNow, coords.size.width.toFloat(), coords.size.height.toFloat()) ?: return@ask
                         val still = state == BodyState.Disabled || state == BodyState.Success
-                        val warmAt = clock.nowMs
-                        keep.held.startFirst(signature, scope) {
-                            val built = build(slot)
-                            if (!still) {
-                                MutantGenerator(cassette).frame(
-                                    built.first,
-                                    built.second,
-                                    warmAt,
-                                    0.0,
-                                    pressed = false,
-                                    steadyWebs = steadyWebs,
-                                )
+                        // B-284: the very frame the body is about to be drawn from, not one like it to fill the cache with. Asked in
+                        // some body's draw, which must not take the tick for its own: a still one would be drawn again at the next.
+                        val firstAt =
+                            androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation {
+                                if (clock.frozen) clock.nowMs else clock.restTimeMs()
                             }
-                            built
+                        val paths = !onGpu
+                        // Under mosaics or in a window that waits no draw comes for it yet, so a background thread makes it.
+                        val drawsNow =
+                            first && setOut == null &&
+                                androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation {
+                                    tuneBodies?.hidden != true && tune?.hides(clock, tuneStill) != true
+                                }
+                        keep.held.startFirst(signature, scope, here = drawsNow) { filled ->
+                            val built = build(slot).let { if (filled == null) it else it.copy(second = filled) }
+                            filled?.takenBy(built.first)
+                            val frame =
+                                if (still) {
+                                    null
+                                } else {
+                                    MutantGenerator(cassette).frame(
+                                        built.first,
+                                        built.second,
+                                        firstAt,
+                                        0.0,
+                                        pressed = false,
+                                        steadyWebs = steadyWebs,
+                                        paths = paths,
+                                    )
+                                }
+                            built to frame?.let { FirstFrame(it, firstAt, paths) }
                         }
                     }
                 }
@@ -1216,14 +1249,15 @@ internal fun MutantSurface(
                 // B-277: in a window that has not set out yet nothing shows: its first build is not waited for.
                 if (setOut != null && keep.held.isEmpty && setOut.holds(keep.held)) return@drawWithCache onDrawBehind {}
                 // B-284: nor under the mosaics it tunes in behind, which stand for 213 ms and need no body. Asked on every frame of
-                // them; the frame that shows the body waits for what is still missing.
-                if (keep.held.isEmpty && keep.held.starting && !keep.held.firstDone &&
+                // them; the frame that shows the body waits for what is still missing. Not where a picture must not depend on how fast
+                // that thread ran ([LocalMutantTickWaits]): a body's first frame has no still layers yet, two levels off with them.
+                if (!tickWaits && keep.held.isEmpty && keep.held.starting && !keep.held.firstDone &&
                     (tuneBodies?.hidden == true || tune?.hides(clock, tuneStill) == true)
                 ) {
                     return@drawWithCache onDrawBehind {}
                 }
                 // B-149: a first build started for this frame is taken here, waited for.
-                if (offFrame && keep.held.isEmpty && waits) keep.held.takeFirst(signature)
+                if (offFrame && keep.held.isEmpty && waits) keep.held.takeFirst(signature, inFrame)
                 if (offFrame && keep.held.isEmpty) {
                     // The static layers are what makes a first frame ten times a warm one: where the frame cannot wait
                     // for another thread (the browser), they are built there with the instance and the body is drawn
@@ -1437,9 +1471,10 @@ internal fun MutantSurface(
                     }
                 // B-86: what the window shows of the body now, in the surface's pixels; an image covering less is not drawn.
                 val shown = registry.surface?.takeIf { it.isAttached }?.let { view.shownOf(it) }
-                // B-155: in the browser the next tick is built ahead from the first, its cache filled there: the one thread
-                // is the frame's, so nothing reads the cache while the build writes it.
-                if (resting && !keep.ahead.gives && (cache.settledFor(g) || !waits)) {
+                // B-155, B-284: the next tick is built ahead from the first, whatever its cache still lacks filled there. A clock
+                // that stands has no next tick, and the picture of one would take the place of the body's own (B-83).
+                val runs = !clock.paused && clock.holds == 0
+                if (resting && !keep.ahead.gives && (runs || !waits)) {
                     // B-89: the next tick's time as the clock will read it, so the frame built for it is found.
                     val next = clock.nextRestTimeMs()
                     // B-233: a body in a group shares the frame with those that join it, and is joined there too.
@@ -1769,6 +1804,12 @@ private fun sameBody(
                 else -> a[it] == b[it]
             }
         }
+
+/** Whether two signatures of a body differ by its clean zone at most (B-284). */
+internal fun sameButZone(
+    a: List<Any?>,
+    b: List<Any?>,
+): Boolean = a.size == b.size && a.indices.all { it == SIGNATURE_ZONE || a[it] == b[it] }
 
 private const val SIGNATURE_W = 2
 private const val SIGNATURE_H = 3

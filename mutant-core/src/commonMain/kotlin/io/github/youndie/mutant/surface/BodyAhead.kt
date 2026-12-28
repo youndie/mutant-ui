@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Rect
 import io.github.youndie.mutant.gen.BodyFrame
 import io.github.youndie.mutant.gen.FieldCache
 import io.github.youndie.mutant.gen.Instance
+import io.github.youndie.mutant.gen.Priming
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -67,44 +68,82 @@ internal class HeldInstance {
         held = built
     }
 
-    // B-149: the first build started for the frame, and what it was started for.
-    private var first: Deferred<Built>? = null
+    // B-149: the first build started for the frame, and what it was started for. B-284: with the frame it made, if any.
+    private var first: SharedBuild<Pair<Built, FirstFrame?>>? = null
     private var firstFor: List<Any?>? = null
+
+    // B-284: the cache being filled for the first build, before it is known where its clean zone is.
+    private var primed: SharedFill? = null
+    private var primedFor: List<Any?>? = null
+
+    /**
+     * Starts [fill] on background threads for a body of [signature], whatever its clean zone: at its first measure, which in a
+     * lazy list comes some frames before it shows (B-284). For [takePrimed].
+     */
+    fun prime(
+        signature: List<Any?>,
+        scope: CoroutineScope,
+        fill: () -> Priming,
+    ) {
+        if (held != null || first != null || primedFor?.let { sameButZone(it, signature) } == true) return
+        val shared = SharedFill(fill)
+        primedFor = signature
+        primed = shared
+        repeat(FILLERS) { scope.launch(aheadDispatcher) { shared.help() } }
+    }
+
+    /** What [prime] started for a body of [signature], once; null if nothing, or for another. */
+    fun takePrimed(signature: List<Any?>): SharedFill? {
+        val its = primed.takeIf { primedFor?.let { of -> sameButZone(of, signature) } == true }
+        primed = null
+        primedFor = null
+        return its
+    }
 
     /** Whether a first build was started and not taken yet. */
     val starting: Boolean get() = first != null
 
     /** Whether the first build is done or none is under way: [takeFirst] waits for nothing (B-277). */
-    val firstDone: Boolean get() = first?.isCompleted ?: true
+    val firstDone: Boolean get() = first?.isDone ?: true
 
-    /** Starts [build] for [signature] on a background thread, to be taken by [takeFirst] in this frame's draw. */
+    /**
+     * Starts [build] for [signature] on a background thread, to be taken by [takeFirst] in this frame's draw; [here], it is left
+     * for that draw to make (B-284). It is given what [prime] filled for it, if anything.
+     */
     fun startFirst(
         signature: List<Any?>,
         scope: CoroutineScope,
-        build: () -> Built,
+        here: Boolean = false,
+        build: (FieldCache?) -> Pair<Built, FirstFrame?>,
     ) {
         if (held != null || first != null) return
         firstFor = signature
-        first = scope.async(aheadDispatcher) { build() }
+        val shared = SharedBuild(takePrimed(signature), build)
+        first = shared
+        if (!here) scope.launch(aheadDispatcher) { shared.run() }
     }
 
     /**
      * The first build started for [signature], waited for here; null if none was, or it was started for another
-     * signature (the slot changed between layout and draw), which is then dropped.
+     * signature (the slot changed between layout and draw), which is then dropped. The frame it made goes to [memo] (B-284).
      */
-    fun takeFirst(signature: List<Any?>): Built? {
+    fun takeFirst(
+        signature: List<Any?>,
+        memo: FrameMemo,
+    ): Built? {
         val f = first ?: return null
         val forNow = firstFor == signature
         first = null
         firstFor = null
         if (!forNow) {
-            f.cancel()
+            f.drop()
             return null
         }
-        val built = f.awaitHere()
+        val (built, frame) = f.here()
         this.signature = signature
         pending = null
         held = built
+        frame?.let { memo.keep(built.first, it) }
         return built
     }
 
@@ -188,6 +227,13 @@ internal class HeldInstance {
             }
     }
 }
+
+/** The frame of a resting body made with its first instance, for time [at]; [paths] as [FrameMemo.of]'s (B-284). */
+internal class FirstFrame(
+    val frame: BodyFrame,
+    val at: Double,
+    val paths: Boolean,
+)
 
 /** A tick's frame built ahead, with its image when one was asked for and the inputs that image was drawn with. */
 internal class Ahead(
@@ -428,6 +474,9 @@ internal class BodyKeep : androidx.compose.runtime.RememberObserver {
     override fun onAbandoned() {}
 }
 
+/** B-284: the threads that fill what a first build needs, beside the frame's own. */
+private const val FILLERS = 2
+
 /** B-162: the instances a surface keeps besides the one it holds. */
 private const val RECENT = 3
 
@@ -493,6 +542,20 @@ internal class FrameMemo {
         g: Instance,
         t: Double,
     ): BodyFrame? = frame.takeIf { instance === g && at == t }
+
+    /** Keeps [first], made on another thread for [g] at rest, as the frame built last (B-284). */
+    fun keep(
+        g: Instance,
+        first: FirstFrame,
+    ) {
+        frame = first.frame
+        instance = g
+        at = first.at
+        heat = 0.0
+        pressHeat = 0.0
+        pressed = false
+        paths = first.paths
+    }
 
     fun of(
         g: Instance,

@@ -1,5 +1,8 @@
 package io.github.youndie.mutant.gen
 
+import kotlin.concurrent.Volatile
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -67,18 +70,51 @@ internal class FieldStatic(
     val warpY: FloatArray,
     val body0: FloatArray,
     val quantPairs: IntArray?,
+    boil: Array<FloatArray?> = arrayOfNulls(BOIL_PHASES),
 ) {
-    val boil = HashMap<Int, FloatArray>()
+    // B-284: replaced whole, as [FieldCache]'s own map is: a frame may be built on another thread while one is on this.
+    @Volatile
+    private var boil: Array<FloatArray?> = boil
+
+    /** These layers under another mosaic's [pairs]: nothing else in them depends on where the clean zone is. */
+    fun under(pairs: IntArray?) = FieldStatic(noise, lowerBody, warpX, warpY, body0, pairs, boil)
+
+    /** The boil's noise of [phase], null until a frame has built it. */
+    fun boilOf(phase: Int): FloatArray? = boil[phase]
+
+    /** Keeps [noise] for [phase], unless another thread has by now; the one kept, the same to the bit. */
+    fun keepBoil(
+        phase: Int,
+        noise: FloatArray,
+    ): FloatArray =
+        boil[phase] ?: noise.also {
+            boil = boil.copyOf().also { it[phase] = noise }
+        }
 }
 
-/** Per-instance field caches, keyed by grid size. */
+/**
+ * Per-instance field caches, keyed by grid size. Read and filled from any thread (B-284): what is kept is never changed, only
+ * replaced by a copy with more in it, and two threads that fill it at once build the same values, one of which may be let go
+ * and built again.
+ */
 internal class FieldCache {
-    val static = HashMap<Long, FieldStatic>()
+    @Volatile
+    private var static: Map<Long, FieldStatic> = emptyMap()
+
+    /** The static layers of the grid [key], null until a frame has built them. */
+    fun staticOf(key: Long): FieldStatic? = static[key]
+
+    /** Keeps [layers] for the grid [key], unless another thread has by now; the ones kept. */
+    fun keepStatic(
+        key: Long,
+        layers: FieldStatic,
+    ): FieldStatic = static[key] ?: layers.also { static = static + (key to it) }
 
     /**
      * The cells this body's grid is padded by past the engine's (B-97): 0, the engine's grid, until a frame built on the
      * frame's thread found the body at the grid's edge. It only grows, and only there.
      */
+    @Volatile
     var pad: Int = 0
 
     /**
@@ -91,14 +127,15 @@ internal class FieldCache {
     /** The cells [g]'s grid is padded by: [pad], and at least what [joinRadius] needs (research D26). */
     fun padFor(g: Instance): Int = max(pad, joinPad(joinRadius, gridStep(g)))
 
-    /**
-     * Whether a resting frame of [g] would only read this cache: its static layers built and, where the body boils
-     * at rest, all four boil phases. A frame may then be built on another thread while the frame's own thread reads
-     * the cache too (B-75); before that, the first frames fill it, on the frame's thread alone.
-     */
-    fun settledFor(g: Instance): Boolean {
-        val st = static[gridKey(g, padFor(g))] ?: return false
-        return REST_BOIL * g.slot.calm == 0.0 || st.boil.size == BOIL_PHASES
+    /** B-284: hands a cache [Priming] filled for [g]'s body with no clean zone over to [g], which has one and its mosaic clear of it. */
+    fun takenBy(g: Instance) {
+        val pad = padFor(g)
+        val key = gridKey(g, pad)
+        val nx = (key shr 32).toInt()
+        static =
+            static.mapValues { (at, layers) ->
+                if (at != key) layers else layers.under(mosaicPairs(g, nx, (key and 0xFFFFFFFFL).toInt(), pad))
+            }
     }
 }
 
@@ -110,6 +147,9 @@ internal fun joinPad(
     radius: Double,
     step: Double,
 ): Int = ceil(max(0.0, 1.25 * radius - 5) / step).toInt()
+
+/** Deeper inside the body than this, dp, the field is the body's distance alone (`field`): no noise is read there. */
+private const val DEEP = -12.5
 
 private fun gridStep(g: Instance) = if (g.slot.w > 200) 1.5 else .9
 
@@ -228,13 +268,13 @@ private class FieldOn(
     private val cacheNow = cache
 
     // B-161: the instance's static layers and this boil phase's noise, a few rows at a time where the cache has neither.
-    private var staticSteps: StaticSteps? =
-        if (cache.static.containsKey(key)) null else StaticSteps(g, nx, ny, x0, y0, s, pad)
-    private var st: FieldStatic? = cache.static[key]
+    private var st: FieldStatic? = cache.staticOf(key)
+    private var staticSteps: StaticSteps? = if (st != null) null else StaticSteps(StaticRows(g, nx, ny, x0, y0, s, pad))
     private val phase = boilPhase
     private var bk: FloatArray? = null
     private var boilRow = -1
     private var boilNoise: FloatArray? = null
+    private val boilRows by lazy(LazyThreadSafetyMode.NONE) { BoilRows(nx, x0, y0, s, pad, phase) }
     private val f = FloatArray(n)
     private val layered = layers || cache.joinRadius > 0
     private val bodyLayer = if (layered) FloatArray(n) else null
@@ -257,40 +297,38 @@ private class FieldOn(
 
     /** Computes up to [count] more rows of what the cache lacks, then columns; true once all are. */
     fun columns(count: Int): Boolean {
+        if (!still(count)) return false
+        val end = if (count >= nx - next) nx else next + count
+        for (i in next until end) column(i)
+        next = end
+        return next >= nx
+    }
+
+    /** Computes up to [count] more rows of what the cache lacks; true, and nothing computed, once it lacks nothing. */
+    fun still(count: Int): Boolean {
         val steps = staticSteps
         if (steps != null) {
             if (!steps.rows(count)) return false
-            st = cacheNow.static.getOrPut(key) { steps.result() }
+            st = cacheNow.keepStatic(key, steps.result())
             staticSteps = null
             return false
         }
         if (boil != 0.0 && bk == null) {
-            val ready = checkNotNull(st).boil[phase]
+            val ready = checkNotNull(st).boilOf(phase)
             if (ready != null) {
                 bk = ready
             } else {
                 val k = boilNoise ?: FloatArray(n).also { boilNoise = it }
                 val from = boilRow + 1
                 val to = if (count >= ny - from) ny else from + count
-                for (j in from until to) {
-                    for (i in 0 until nx) {
-                        k[j * nx + i] =
-                            valueNoise(
-                                (x0 + (i - pad) * s) * .16 + phase * 41.3,
-                                (y0 + (j - pad) * s) * .16 + phase * 17.9,
-                            ).toFloat()
-                    }
-                }
+                for (j in from until to) boilRows.row(j, checkNotNull(st).body0, k)
                 boilRow = to - 1
                 if (to < ny) return false
-                bk = checkNotNull(st).boil.getOrPut(phase) { k }
+                bk = checkNotNull(st).keepBoil(phase, k)
                 return false
             }
         }
-        val end = if (count >= nx - next) nx else next + count
-        for (i in next until end) column(i)
-        next = end
-        return next >= nx
+        return true
     }
 
     private fun column(i: Int) {
@@ -312,7 +350,7 @@ private class FieldOn(
             val idx = j * nx + i
             val bc = st.lowerBody[idx].toDouble()
             val b0 = st.body0[idx].toDouble()
-            if (b0 < -12.5 || (b0 > far && y > cm)) {
+            if (b0 < DEEP || (b0 > far && y > cm)) {
                 f[idx] = b0.toFloat()
                 bodyLayer?.set(idx, b0.toFloat())
                 continue
@@ -386,46 +424,42 @@ private const val STEADY_POWER: Double = 2.0
 /** What a node takes of a tremble or a neighbour's pull where a [web] is, 0 outside one … 1 in its middle. */
 internal fun webGive(web: Double): Double = if (web > 0) (1 - web).pow(STEADY_POWER) else 1.0
 
-private fun fieldStatic(
-    g: Instance,
-    nx: Int,
-    ny: Int,
-    x0: Double,
-    y0: Double,
-    s: Double,
-    pad: Int,
-): FieldStatic {
-    val steps = StaticSteps(g, nx, ny, x0, y0, s, pad)
-    var done = false
-    while (!done) done = steps.rows(Int.MAX_VALUE)
-    return steps.result()
+/** [StaticRows] a few rows at a time (B-161), by one thread. */
+private class StaticSteps(
+    private val rows: StaticRows,
+) {
+    private val walk = rows.Walk()
+    private var j = 0
+
+    /** Computes some of the rows left, a third of [count]: each is three of the field's own; true once all are done. */
+    fun rows(count: Int): Boolean {
+        val to = min(rows.ny.toLong(), j + (count + 2L) / 3).toInt()
+        while (j < to) walk.row(j++)
+        return j >= rows.ny
+    }
+
+    fun result(): FieldStatic = rows.result()
 }
 
-/** [fieldStatic] a few rows at a time (B-161): its three passes over the grid, each row in the order it had. */
-private class StaticSteps(
+/**
+ * What a grid's field keeps for good ([FieldStatic]), each row by itself, so that several threads may compute it together
+ * (B-284), each by a [Walk] of its own.
+ */
+private class StaticRows(
     private val g: Instance,
-    private val nx: Int,
-    private val ny: Int,
+    val nx: Int,
+    val ny: Int,
     private val x0: Double,
     private val y0: Double,
     private val s: Double,
     private val pad: Int,
 ) {
     private val el = g.slot
-    private val n = nx * ny
-    private val a = FloatArray(n)
-    private val b = FloatArray(n) { Float.NaN }
-
-    // B-149: the same values as the engine's per-cell calls, each computed once. A lattice corner's hash serves every
-    // cell around it, and a term of the row alone or of the column alone serves the whole row or column.
-    private val edge = LatticeRows(nx) { i -> (x0 + (i - pad) * s) * .8 }
-    private val v1 = FloatArray(n)
-    private val v2 = FloatArray(n)
-    private val warp1 = LatticeRows(nx) { i -> (x0 + (i - pad) * s - el.ox) * .03 + g.shape[7] }
-    private val warp2 = LatticeRows(nx) { i -> (x0 + (i - pad) * s - el.ox) * .03 + g.shape[7] + 31 }
-    private val xw = FloatArray(n)
-    private val yw = FloatArray(n)
-    private val b0 = FloatArray(n)
+    private val a = FloatArray(nx * ny)
+    private val b = FloatArray(nx * ny) { Float.NaN }
+    private val xw = FloatArray(nx * ny)
+    private val yw = FloatArray(nx * ny)
+    private val b0 = FloatArray(nx * ny)
     private val sh = g.shape
     private val w = el.w
     private val h = el.h
@@ -433,49 +467,8 @@ private class StaticSteps(
     // The column's terms: the horizontal warp's swing and the top's wave, each a function of the column alone.
     private val swing = DoubleArray(nx)
     private val wave = DoubleArray(nx)
-    private var pass = 0
-    private var j = 0
 
-    /** Computes up to [count] more rows; true once all three passes are done. */
-    fun rows(count: Int): Boolean {
-        var left = count
-        while (pass < 3 && left > 0) {
-            when (pass) {
-                0 -> edgeRow(j)
-                1 -> warpRow(j)
-                else -> bodyRow(j)
-            }
-            j++
-            left--
-            if (j == ny) {
-                j = 0
-                pass++
-                if (pass == 2) columns()
-            }
-        }
-        return pass >= 3
-    }
-
-    private fun edgeRow(j: Int) {
-        for (i in 0 until nx) {
-            val x = x0 + (i - pad) * s
-            val y = y0 + (j - pad) * s
-            val ly = y - el.oy
-            a[j * nx + i] = (.55 * edge.noise(x * .8, y * .8) + .3 * valueNoise(x * 2.1 + 17, y * 2.1 + 17)).toFloat()
-            if (ly >= el.h * .5) b[j * nx + i] = bodyDistance(x - el.ox, ly, g, 0.0).toFloat()
-        }
-    }
-
-    private fun warpRow(j: Int) {
-        for (i in 0 until nx) {
-            val lx = x0 + (i - pad) * s - el.ox
-            val ly = y0 + (j - pad) * s - el.oy
-            v1[j * nx + i] = warp1.noise(lx * .03 + g.shape[7], ly * .05).toFloat()
-            v2[j * nx + i] = warp2.noise(lx * .03 + g.shape[7] + 31, ly * .05 + 9).toFloat()
-        }
-    }
-
-    private fun columns() {
+    init {
         for (i in 0 until nx) {
             val px = x0 + (i - pad) * s - el.ox
             val u = clamp01(px / w)
@@ -488,45 +481,165 @@ private class StaticSteps(
         }
     }
 
-    private fun bodyRow(j: Int) {
-        val py = y0 + (j - pad) * s - el.oy
-        val v = clamp01(py / h)
-        val m = clamp01(1 - py / (h * .5))
-        val bulge = jsSin(PI * v)
-        for (i in 0 until nx) {
-            val idx = j * nx + i
-            val px = x0 + (i - pad) * s - el.ox
-            xw[idx] = (px + (if (px < w / 2) sh[0] else -sh[1]) * bulge + sh[3] * v1[idx].toDouble()).toFloat()
-            yw[idx] = (py - swing[i] * m + sh[3] * .7 * v2[idx].toDouble()).toFloat()
-            b0[idx] = roundedRectDistance(g, xw[idx].toDouble(), yw[idx].toDouble() - wave[i] * m).toFloat()
+    /**
+     * One thread's way over the rows, forward. B-149: the values are the engine's per-cell calls', each computed once: a lattice
+     * corner's hash serves every cell around it, and a term of the row or of the column alone the whole row or column.
+     */
+    inner class Walk {
+        private val edge = LatticeRows(nx) { i -> (x0 + (i - pad) * s) * .8 }
+        private val warp1 = LatticeRows(nx) { i -> (x0 + (i - pad) * s - el.ox) * .03 + sh[7] }
+        private val warp2 = LatticeRows(nx) { i -> (x0 + (i - pad) * s - el.ox) * .03 + sh[7] + 31 }
+        private val boils = arrayOfNulls<BoilRows>(BOIL_PHASES)
+
+        /** Row [j] of every layer. */
+        fun row(j: Int) {
+            val y = y0 + (j - pad) * s
+            val py = y - el.oy
+            val m = clamp01(1 - py / (h * .5))
+            val bulge = jsSin(PI * clamp01(py / h))
+            // B-284: the lower half's own distance, [bodyDistance]`(px, py, g, 0.0)` to the bit: its noise is the warp's, and the
+            // top does not reach below the middle.
+            val lower = py >= h * .5
+            for (i in 0 until nx) {
+                val idx = j * nx + i
+                val x = x0 + (i - pad) * s
+                val px = x - el.ox
+                val n1 = warp1.noise(px * .03 + sh[7], py * .05)
+                val n2 = warp2.noise(px * .03 + sh[7] + 31, py * .05 + 9)
+                val side = px + (if (px < w / 2) sh[0] else -sh[1]) * bulge
+                if (lower) b[idx] = roundedRectDistance(g, side + sh[3] * n1, py + sh[3] * .7 * n2).toFloat()
+                xw[idx] = (side + sh[3] * n1.toFloat().toDouble()).toFloat()
+                yw[idx] = (py - swing[i] * m + sh[3] * .7 * n2.toFloat().toDouble()).toFloat()
+                b0[idx] = roundedRectDistance(g, xw[idx].toDouble(), yw[idx].toDouble() - wave[i] * m).toFloat()
+                // The edge's noise, where a frame reads it (B-284).
+                if (b0[idx] >= DEEP) {
+                    a[idx] = (.55 * edge.noise(x * .8, y * .8) + .3 * valueNoise(x * 2.1 + 17, y * 2.1 + 17)).toFloat()
+                }
+            }
+        }
+
+        /** Row [j] of the boil's noise of [phase], after [row]'s, into [out]. */
+        fun boil(
+            j: Int,
+            phase: Int,
+            out: FloatArray,
+        ) {
+            val rows = boils[phase] ?: BoilRows(nx, x0, y0, s, pad, phase).also { boils[phase] = it }
+            rows.row(j, b0, out)
         }
     }
 
-    fun result(): FieldStatic {
-        var pairs: IntArray? = null
-        if (g.mosaic.isNotEmpty()) {
-            val pr = ArrayList<Int>()
-            for (blk in g.mosaic) {
-                val bx = blk.x
-                val by = blk.y
-                val bs = blk.size
-                val ci = clamp(jsRound((el.ox + bx + bs / 2 - x0) / s) + pad, 0.0, (nx - 1).toDouble()).toInt()
-                val cj = clamp(jsRound((el.oy + by + bs / 2 - y0) / s) + pad, 0.0, (ny - 1).toDouble()).toInt()
-                var j = max(0.0, ceil((el.oy + by - y0) / s) + pad).toInt()
-                while (j < ny && y0 + (j - pad) * s < el.oy + by + bs) {
-                    var i = max(0.0, ceil((el.ox + bx - x0) / s) + pad).toInt()
-                    while (i < nx && x0 + (i - pad) * s < el.ox + bx + bs) {
-                        pr += j * nx + i
-                        pr += cj * nx + ci
-                        i++
-                    }
-                    j++
-                }
-            }
-            pairs = pr.toIntArray()
+    fun result(boil: Array<FloatArray?> = arrayOfNulls(BOIL_PHASES)): FieldStatic =
+        FieldStatic(a, b, xw, yw, b0, mosaicPairs(g, nx, ny, pad), boil)
+}
+
+/** The boil's noise of one [phase], row by row, where a frame reads it: not [DEEP] inside the body (B-284). */
+private class BoilRows(
+    private val nx: Int,
+    private val x0: Double,
+    private val y0: Double,
+    private val s: Double,
+    private val pad: Int,
+    private val phase: Int,
+) {
+    private val lattice = LatticeRows(nx) { i -> (x0 + (i - pad) * s) * .16 + phase * 41.3 }
+
+    fun row(
+        j: Int,
+        body0: FloatArray,
+        out: FloatArray,
+    ) {
+        val y = (y0 + (j - pad) * s) * .16 + phase * 17.9
+        for (i in 0 until nx) {
+            if (body0[j * nx + i] < DEEP) continue
+            out[j * nx + i] = lattice.noise((x0 + (i - pad) * s) * .16 + phase * 41.3, y).toFloat()
         }
-        return FieldStatic(a, b, xw, yw, b0, pairs)
     }
+}
+
+/**
+ * B-284: fills [cache] with all that a resting frame of [g] takes from it at any tick, some nine tenths of what a first frame
+ * costs. None of it but the mosaic depends on the clean zone, so it can be made before that is known ([FieldCache.takenBy]).
+ * Several threads may [help] at once: each takes some rows as long as there are any, so one on a slow core holds up a few rows.
+ */
+@OptIn(ExperimentalAtomicApi::class)
+internal class Priming(
+    private val g: Instance,
+    val cache: FieldCache,
+) {
+    private val pad = cache.padFor(g)
+    private val key = gridKey(g, pad)
+    private val rows =
+        StaticRows(
+            g,
+            (key shr 32).toInt(),
+            (key and 0xFFFFFFFFL).toInt(),
+            g.slot.ox - 7,
+            g.slot.oy - 13,
+            gridStep(g),
+            pad,
+        )
+    private val boil =
+        Array<FloatArray?>(BOIL_PHASES) { if (REST_BOIL * g.slot.calm == 0.0) null else FloatArray(rows.nx * rows.ny) }
+    private val next = AtomicInt(0)
+    private val left = AtomicInt(rows.ny)
+
+    /** Computes rows until none is left to take; true for the one that finished the last of them all, the cache then filled. */
+    fun help(): Boolean {
+        if (next.load() >= rows.ny) return false
+        val walk = rows.Walk()
+        while (true) {
+            val from = next.fetchAndAdd(ROWS_A_TURN)
+            if (from >= rows.ny) return false
+            val to = min(rows.ny, from + ROWS_A_TURN)
+            for (j in from until to) {
+                walk.row(j)
+                boil.forEachIndexed { phase, out -> if (out != null) walk.boil(j, phase, out) }
+            }
+            if (left.addAndFetch(from - to) == 0) {
+                cache.keepStatic(key, rows.result(boil))
+                return true
+            }
+        }
+    }
+
+    private companion object {
+        /** Rows taken at once: some 3 ms of a slow core of a Pixel 6a for a card, and few enough to share a tile's 60. */
+        const val ROWS_A_TURN = 6
+    }
+}
+
+/** The nodes under [g]'s mosaic on its grid padded by [pad], each before the node its block takes the value of; null for none. */
+private fun mosaicPairs(
+    g: Instance,
+    nx: Int,
+    ny: Int,
+    pad: Int,
+): IntArray? {
+    if (g.mosaic.isEmpty()) return null
+    val el = g.slot
+    val s = gridStep(g)
+    val x0 = el.ox - 7
+    val y0 = el.oy - 13
+    val pr = ArrayList<Int>()
+    for (blk in g.mosaic) {
+        val bx = blk.x
+        val by = blk.y
+        val bs = blk.size
+        val ci = clamp(jsRound((el.ox + bx + bs / 2 - x0) / s) + pad, 0.0, (nx - 1).toDouble()).toInt()
+        val cj = clamp(jsRound((el.oy + by + bs / 2 - y0) / s) + pad, 0.0, (ny - 1).toDouble()).toInt()
+        var j = max(0.0, ceil((el.oy + by - y0) / s) + pad).toInt()
+        while (j < ny && y0 + (j - pad) * s < el.oy + by + bs) {
+            var i = max(0.0, ceil((el.ox + bx - x0) / s) + pad).toInt()
+            while (i < nx && x0 + (i - pad) * s < el.ox + bx + bs) {
+                pr += j * nx + i
+                pr += cj * nx + ci
+                i++
+            }
+            j++
+        }
+    }
+    return pr.toIntArray()
 }
 
 /**
