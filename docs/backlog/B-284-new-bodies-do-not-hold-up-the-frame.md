@@ -1,0 +1,32 @@
+---
+id: B-284
+title: "New bodies that come in do not hold up the frame"
+status: open
+priority: P0
+size: L
+stage: stage-7-smooth
+blocked_by: []
+---
+
+# B-284 — New bodies that come in do not hold up the frame
+
+On the Pixel 6a, natively, whatever moves bodies already there holds the bar, and whatever brings new ones in does not: a screen change (121 ms at worst), a menu (104), a card
+tuning in (102), a snackbar (87), a fling (77), a dialog (66), and the first pull to refresh of a process (149)
+([B-219](B-219-the-baseline-on-every-platform.md), round two). All of it is the main thread's work. On the JVM, iOS and Android the first frame of a body waits for its build
+(B-149), and [B-277](B-277-a-sheet-and-a-drawer-open-within-a-frame.md) showed that for a sheet and a drawer this wait was nearly the whole of it.
+
+- **To find first**, by a trace of each on the phone: how much of the frame is the wait, and how much is composing, laying out and drawing. Where it is not the wait, this item is not
+  its cure, and the kind gets an item of its own.
+- **The decision to test.** What comes in from under something waits under it, as the panels do: a screen, a card, a menu and a dialog tune in behind mosaics that need no body
+  (B-180, B-242), so the steps can start on time and the bodies come when they are built. A row under a fling cannot wait unseen; for it, bodies are kept or built as the list
+  prefetches it.
+- [B-226](B-226-a-screens-first-visit.md) asks the same of one case, a screen's first visit in the phone's Chrome; whichever comes first reads the other.
+- Rejected: a simpler picture while things move. The owner, 2026-12-27: not for now.
+
+- AC:
+  - on the Pixel 6a, natively, three runs: `ScreenChange`, `Menu`, `CardTunesInAndOut`, `Snackbar`, `Dialog` and `ScrollAndFling` held, or the trace says what else holds them
+  - no body is missing from a frame in which its place shows: the continuity gate is green with no new `Cut`
+  - no golden moves
+- Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/SetOut.kt`,
+  `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/FirstBuilds.kt`,
+  `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/MutantAppear.kt`

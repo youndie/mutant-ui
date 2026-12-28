@@ -1,0 +1,6 @@
+23:19:39 before 1   AC powered: true  level: 93  temperature: 270 Thermal Status: 0
+23:33:23 after 1   AC powered: true  level: 96  temperature: 314 Thermal Status: 0
+23:33:24 before 2   AC powered: true  level: 96  temperature: 314 Thermal Status: 0
+23:47:07 after 2   AC powered: true  level: 98  temperature: 329 Thermal Status: 0
+23:47:08 before 3   AC powered: true  level: 98  temperature: 329 Thermal Status: 0
+00:00:51 after 3   AC powered: true  level: 100  temperature: 334 Thermal Status: 0
