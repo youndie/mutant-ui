@@ -1,7 +1,7 @@
 ---
 id: B-284
 title: "New bodies that come in do not hold up the frame"
-status: open
+status: wip
 priority: P0
 size: L
 stage: stage-7-smooth
