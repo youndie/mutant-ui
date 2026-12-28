@@ -1,21 +1,21 @@
 ---
 id: B-282
-title: "What stops a gesture in Safari"
+title: "A sheet in Safari misses too many frames"
 status: open
-priority: P1
+priority: P2
 size: M
 stage: stage-7-smooth
-blocked_by: [B-276, B-277, B-279]
+blocked_by: []
 ---
 
-# B-282 — What stops a gesture in Safari
+# B-282 — A sheet in Safari misses too many frames
 
-On the M1 in Safari ten kinds of twenty do not hold the bar where Chrome holds nineteen, on one build and one screen
-([B-219](B-219-the-baseline-on-every-platform.md)). Of its 57 intervals over 2.5 T, 22 are the page's own work, the drags of a sheet and a drawer among them
-(up to 188 ms), and in 35 the page's main thread did little: WebKit's collector or its compositor, which the bench cannot tell apart.
+In Safari on the M1 a sheet coming in or out misses 3.9 % of its intervals and one dragged 7.5 %, where 2 % is the bar; every other kind holds
+([B-219](B-219-the-baseline-on-every-platform.md), round two). They are not stalls: the longest is 43 ms, but two and three frames in a row are late. In Chrome on the same Mac both hold.
+A drawer is at the edge of the bar, 1.97 %.
 
-**Read again first**, once [B-276](B-276-the-bench-lets-go-of-a-played-page.md) is in: 34 of the 35 and 16 of the 22 fell in the last three visits of eleven, with every page ever played still in memory. If the column then holds, this item is dropped.
+This item asked what stops Safari at large, for ten red kinds. Eight of them were the bench's own memory ([B-276](B-276-the-bench-lets-go-of-a-played-page.md)).
 
-- **To find first**: a Web Inspector timeline over a tooltip leaving, a carousel turning back and a keyframe loss, the three with the most of the 35.
-- AC: every red cell of Safari's column has its cause named with a number, and is fixed here or by an item of its own.
-- Anchors: `scripts/motion-browser.mjs`
+- **To find first**: whether it is the page's work (13.7 ms a frame at the 95th percentile for a sheet, 18 dragged) or WebKit's compositing of a layer as wide as the window.
+- AC: `node scripts/motion-browser.mjs … 11 safari`, three runs on the M1: `Sheet` and `SheetDragged` held.
+- Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/components/MutantBottomSheet.kt`

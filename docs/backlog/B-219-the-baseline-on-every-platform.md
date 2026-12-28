@@ -76,3 +76,44 @@ alike the worst are the drawer dragged, 15 % of intervals missed, a press and a 
 
 **Every red cell's item**: sheet and drawer in, [B-277](B-277-a-sheet-and-a-drawer-open-within-a-frame.md); venom, [B-278](B-278-the-venom-in-a-drawer.md); menu, [B-279](B-279-the-first-menu-in-a-browser.md); press, pour, slide, carousel, cards, tooltip, snackbar, drawer dragged and keyframe loss
 on the JVM, [B-281](B-281-less-garbage-on-the-jvm.md); Safari's others, [B-282](B-282-what-stops-safari.md). **Still to do**: the pull to refresh at `5a70b97f` against today's on the Pixel (B-261), the phones, Windows.
+
+## Round two, 2026-12-28: the mended bench
+
+The bench lets go of its pages ([B-276](B-276-the-bench-lets-go-of-a-played-page.md)) and a panel waits for its bodies past the edge
+([B-277](B-277-a-sheet-and-a-drawer-open-within-a-frame.md)). Three processes of 11 visits a host, the floor holding in every one. Chrome on macOS was not measured again: round one's
+column stands, 19 of 20. The JVM's and the Pixel's logs are in `logs/b-277/`, Safari's in `logs/b-219/`, with the Pixel's before B-277 (7 of 20 held).
+
+| Gesture | JVM | Safari, macOS | Android, Pixel 6a |
+|---|---|---|---|
+| PressAndRelease | **not held**: max 6 T | held | held |
+| Pour | held | held | held |
+| Melt | **not held**: max 4 T | held | held |
+| Slide | held | held | held |
+| Venom | **not held**: p95 3 T, missed 2.16 % | held | **not held**: p95 5 T, max 5 T, missed 4.96 % |
+| Tabs | held | held | **not held**: first 5 T |
+| Carousel | held | held | **not held**: p95 3 T, max 4 T |
+| CardTunesInAndOut | **not held**: max 4 T | held | **not held**: p95 5 T, max 6 T, first 7 T |
+| PullToRefresh | held | held | **not held**: first 9 T |
+| ScrollAndFling | held | held | **not held**: p95 4 T, max 5 T, missed 2.53 %, first 5 T |
+| Menu | held | held | **not held**: p95 6 T, max 6 T, first 5 T |
+| Tooltip | held | held | held |
+| Snackbar | held | held | **not held**: p95 4 T, max 5 T |
+| ScreenChange | held | held | **not held**: p95 6 T, max 7 T, first 5 T |
+| Sheet | held | **not held**: missed 3.90 % | held |
+| SheetDragged | **not held**: max 4 T | **not held**: missed 7.48 % | held |
+| Drawer | held | held | held |
+| DrawerDragged | held | held | held |
+| Dialog | held | held | **not held**: p95 3 T, max 4 T, first 5 T |
+| KeyframeLossUnderAScroll | **not held**: p95 3 T | held | **not held**: p95 3 T |
+
+- **Safari** had only the bench's memory against it: 18 of 20, from 10. A sheet is what is left, [B-282](B-282-what-stops-safari.md).
+- **On the Pixel no long frame is the collector's or unexplained**: all 331 intervals over 2.5 T are the main thread's own work. 98 of them are the venom going down a drawer,
+  one in nearly every such gesture ([B-278](B-278-the-venom-in-a-drawer.md)). The rest bring new bodies in: a fling 57, a screen 56, a menu 33, a card 28, a keyframe loss 21, a snackbar 15, a
+  dialog 11 ([B-284](B-284-new-bodies-do-not-hold-up-the-frame.md)). At rest and in a move the thread has room: 1 to 6 ms a frame at the median.
+- **On the JVM** 34 of 79 are the venom in a drawer and 20 the collector's, from 43, its longest pause no longer growing with the visits.
+- A carousel's touch changed nothing 4 times of 66 in the Pixel's run before B-277, each a swipe back, and never in the three after it. Not looked into.
+
+| Host | Cell | Why |
+|---|---|---|
+| Chrome, Android | void, every kind | the floor: [B-280](B-280-the-blank-page-wakes-the-collector.md) |
+| iOS; Safari, iOS; Desktop JVM and Chrome, Windows | not measured | the devices were not there |

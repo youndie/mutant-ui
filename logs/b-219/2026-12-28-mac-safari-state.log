@@ -1,0 +1,6 @@
+23:37:03 before safari 1 Now drawing from 'AC Power' load averages: 2.78 2.94 2.93 top: 34.0 sysmond;23.2 java;20.2 WindowServer;
+23:50:36 after safari 1 Now drawing from 'AC Power' load averages: 2.66 2.47 2.49 top: 46.3 com.apple.WebKit.WebContent;34.1 WindowServer;23.5  23.5 gh;
+23:50:36 before safari 2 Now drawing from 'AC Power' load averages: 2.66 2.47 2.49 top: 34.7 biomesyncd;28.7 com.apple.WebKit.WebContent;23.6 WindowServer;
+00:04:08 after safari 2 Now drawing from 'AC Power' load averages: 2.68 2.52 2.48 top: 53.5 com.apple.WebKit.WebContent;38.2 WindowServer;12.5 com.apple.WebKit.GPU;
+00:04:08 before safari 3 Now drawing from 'AC Power' load averages: 2.68 2.52 2.48 top: 40.6 biomesyncd;26.0 com.apple.WebKit.WebContent;22.7 WindowServer;
+00:17:40 after safari 3 Now drawing from 'AC Power' load averages: 1.80 2.07 2.22 top: 46.0 com.apple.WebKit.WebContent;35.5 WindowServer;25.9 spotlightknowledged.updater;

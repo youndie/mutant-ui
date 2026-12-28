@@ -5,7 +5,7 @@ status: open
 priority: P0
 size: S
 stage: stage-7-smooth
-blocked_by: [B-276]
+blocked_by: []
 ---
 
 # B-280 — The bench's blank page does not wake the browser's collector
@@ -15,7 +15,7 @@ blocked_by: [B-276]
 page has gone quiet. The blank page comes after the keyframe loss, the scene's heaviest, and is the only quiet one, so it calls up a stall no gesture meets and
 charges it to the host. One more, at 299 s, was V8 throwing away compiled wasm code, 69 ms.
 
-**Read again first**, once [B-276](B-276-the-bench-lets-go-of-a-played-page.md) is in: these runs held every page ever played, which gives V8 more to collect.
+**Read again first**, now that [B-276](B-276-the-bench-lets-go-of-a-played-page.md) is in: these runs held every page ever played, which gives V8 more to collect.
 
 - **The decision.** The floor is what the host gives a page that does nothing *of its own*: the blank page is played where no garbage of another page is left to
   collect, first in the process or after a wait for the collection to pass. A stall there still voids the run. The bars and the reader's arithmetic stay (D27).
