@@ -1,0 +1,42 @@
+total 4628.438
+other               1018 ms  22.0 %   in the frame     664
+join                1001 ms  21.6 %   in the frame     797
+field columns        742 ms  16.0 %   in the frame      26
+shader brush         428 ms   9.3 %   in the frame      69
+group                404 ms   8.7 %   in the frame     288
+gpu flush            263 ms   5.7 %   in the frame     263
+morph                202 ms   4.4 %   in the frame     202
+program              153 ms   3.3 %   in the frame       0
+frame lines           90 ms   1.9 %   in the frame      13
+skia draw             82 ms   1.8 %   in the frame      43
+mosh                  56 ms   1.2 %   in the frame      56
+compose               48 ms   1.0 %   in the frame      48
+gc                    41 ms   0.9 %   in the frame       0
+drawBody              35 ms   0.8 %   in the frame      35
+layout                22 ms   0.5 %   in the frame      22
+tape                  17 ms   0.4 %   in the frame      17
+still                 17 ms   0.4 %   in the frame      16
+morph other            9 ms   0.2 %   in the frame       9
+
+    45 kotlin.DoubleArray.get < (root)
+    24 kotlin.FloatArray.get < (root)
+    17 kotlin.FloatArray.set < (root)
+    13 wasm-function[2697] < wasm-function[2692] < wasm-function[4653] < wasm-function[3237]
+    12 texSubImage2D < _glTexSubImage2D < wasm-to-js < wasm-function[7764]
+    11 kotlin.ranges.coerceIn_203 < (root)
+    10 kotlin.IntArray.get < (root)
+     8 .github.youndie.mutant.surface.readImagePixels < rface.SuspendFunction1_bound9_AJAAFFFAA.invoke < insics.startCoroutineUninterceptedOrReturnImpl < outines.intrinsics.<no name provided>.doResume
+     8 wasm-function[15025] < wasm-function[271] < wasm-function[2001] < wasm-function[1681]
+     8 kotlin.Array.get < (root)
+     8 wasm-function[2692] < wasm-function[4653] < wasm-function[3237] < wasm-function[2430]
+     7 .github.youndie.mutant.gen.roundedRectDistance < (root)
+     7 wasm-function[6000] < wasm-function[3808] < wasm-function[2185] < wasm-function[1079]
+     6 io.github.youndie.mutant.gen.smoothMin < (root)
+     6 kotlin.createJsError < wasm-to-js < kotlin.Throwable.<init>_2591 < kotlin.Exception.<init>_24
+     6 tions.AbstractList$Companion.checkElementIndex < (root)
+     6 wasm-function[1691] < wasm-function[1683] < wasm-function[838] < wasm-function[8082]
+     6 io.github.youndie.mutant.gen.webGive < (root)
+     6 io.github.youndie.mutant.gen.FieldOn.<init> < io.github.youndie.mutant.gen.frameSteps < o.github.youndie.mutant.gen.frameSteps$default < ambda$lambda$slambda.invokeCOROUTINE$.doResume
+     6 kotlin.wasm.internal.rangeCheck < (root)
+     6 wasm-function[3730] < wasm-function[2697] < wasm-function[2692] < wasm-function[4653]
+     6 wasm-function[7991] < wasm-function[2001] < wasm-function[1681] < wasm-function[8509]

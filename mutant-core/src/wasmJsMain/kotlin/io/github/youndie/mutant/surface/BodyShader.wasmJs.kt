@@ -26,6 +26,8 @@ internal actual val bodyOnGpuByDefault: Boolean = true
 
 private val effect by lazy { RuntimeEffect.makeForShader(BODY_SKSL) }
 
+private val joinedEffect by lazy { RuntimeEffect.makeForShader(JOINED_SKSL) }
+
 private val nearest = FilterMipmap(FilterMode.NEAREST, MipmapMode.NONE)
 
 internal actual fun bodyShaderBrush(
@@ -35,6 +37,7 @@ internal actual fun bodyShaderBrush(
     density: Float,
     still: StillImage?,
     flow: GenPath,
+    join: JoinTexels?,
 ): Brush? {
     // The flow lines' coverage reaches half a pixel past their edge, and a little.
     val flows = if (flow.isEmpty) null else flowBins(flow, .5f / density + .25f) ?: return null
@@ -43,7 +46,7 @@ internal actual fun bodyShaderBrush(
     val image =
         rasterImage(
             ImageInfo(nx, ny, ColorType.RGB_565, ColorAlphaType.OPAQUE, ColorSpace.sRGB),
-            fieldTexels(field),
+            join?.fill ?: fieldTexels(field),
             nx * 2,
         )
     val texture = image.makeShader(FilterTileMode.CLAMP, FilterTileMode.CLAMP, nearest)
@@ -54,7 +57,7 @@ internal actual fun bodyShaderBrush(
     val r = slot.r.toFloat()
     val over = slot.over.toFloat()
     val step = field.step.toFloat()
-    val b = RuntimeShaderBuilder(effect)
+    val b = RuntimeShaderBuilder(if (join == null) effect else joinedEffect)
     b.child("field", texture)
     b.uniform("origin", (field.x0 - field.pad * field.step).toFloat(), (field.y0 - field.pad * field.step).toFloat())
     b.uniform("stepDp", step)
@@ -93,6 +96,12 @@ internal actual fun bodyShaderBrush(
         b.uniform("stillAt", 0f, 0f)
     }
     b.uniform("dens", density)
+    if (join != null) {
+        b.child("fieldDeep", words565(Words(join.deep, nx, ny)))
+        b.child("fieldShape", join.shape?.let { words565(Words(it, nx, ny)) } ?: texture)
+        b.child("edge", words565(Words(join.edge, nx, ny)))
+        b.uniform("inkScale", look.outline / look.baseOutline)
+    }
     if (flows != null) {
         b.child("flowBins", raster(flows.bins, flows.binsW, flows.binsH))
         b.child("flow", words565(flows.entries))

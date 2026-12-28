@@ -35,6 +35,8 @@ internal expect fun bodyShaderBrush(
     still: StillImage? = null,
     /** B-131: the flow lines this tick. */
     flow: io.github.youndie.mutant.gen.GenPath = io.github.youndie.mutant.gen.GenPath.Empty,
+    /** B-234: what the body is joined with others, on [field]'s grid; null for one alone. */
+    join: JoinTexels? = null,
 ): Brush?
 
 /** The SkSL of [bodyShaderBrush], shared by the platforms that run it. */
@@ -94,6 +96,14 @@ float word(half4 t) {
     return r * 2048.0 + g * 32.0 + b;
 }
 
+float segD(float2 p, float2 a, float2 b) {
+    float2 pa = p - a;
+    float2 ba = b - a;
+    float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-8), 0.0, 1.0);
+    return length(pa - ba * h);
+}
+
+// B-234: from here to its end, a joined body reads its other fields too.
 float texel(float2 ij) { return val(node(ij)); }
 
 // The field at p, bilinear.
@@ -105,13 +115,6 @@ float bil(float2 g) {
     float c = texel(i0 + float2(0.0, 1.0));
     float d = texel(i0 + float2(1.0, 1.0));
     return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-}
-
-float segD(float2 p, float2 a, float2 b) {
-    float2 pa = p - a;
-    float2 ba = b - a;
-    float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-8), 0.0, 1.0);
-    return length(pa - ba * h);
 }
 
 // The distance from p to the iso-line in cell ij, as `march` draws it there: the crossings on the cell's edges, joined
@@ -165,6 +168,7 @@ float sdist(float2 p, float iso, float r, float bit) {
     return v < 0.0 ? -best : best;
 }
 
+// B-234: the end.
 float c8(half v) { return floor(float(v) * 255.0 + 0.5); }
 
 float u16(half hi, half lo) {

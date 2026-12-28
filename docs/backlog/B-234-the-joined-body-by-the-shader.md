@@ -89,6 +89,32 @@ arrays, which wasm checks by a call each. **The join takes 1 229 ms of the same 
 - The lines are the ones they were, to the tenth of a dp: compared with the join as it was on 700 random groups of two to six bodies, 2 708 of them joined, with strands, pulls, zones, seams, buds and errors. The copy it was compared with is not
   kept; the goldens are.
 
-- [ ] against the paths, a pair at eight gaps in both themes is within the body shader's own parity line, 0.5 %
-- [ ] on the Pixel 6a in Chrome a pair under a finger holds B-245's bar; the outlines looked at on the phone
 
+## Iteration 2, 2026-12-28: a body that stands, by the shader
+
+`JOINED_SKSL` is the body's shader with three more textures on the body's own grid: the joined shape for the highlight, what a shadow does not fall on, and, in one, how far a node is past the fill's end and how wide the outline is there. It
+draws what [B-235](B-235-two-looks-in-one-body.md)'s paths do: an outline that ends round where the fill ends inside the shape and thins to its neighbour's, a highlight that keeps to its side of the seam, no shadow on a neighbour.
+
+- **Against the paths**, a card and a round button at eight gaps, from 20 dp into each other to out of reach, in both themes, at 1 and 2.625 pixels a dp: 0.21 % of the pixels at most differ by more than 32 levels, bare or with every
+  decoration, where the line is 0.5 and 0.8 (`JoinShaderParityTest`). Two lime bodies come to 0.28 %.
+- **What it takes away**, headless Chrome on the M1, 8.7 s of the demo each:
+
+| ms of the page's thread | before this item | now |
+|---|---|---|
+| the library at rest | 3 288 | **2 088** |
+| the round button's actions, out and back six times | 5 909 | **4 628** |
+| the search, out and back six times | 4 805 | **4 182** |
+
+- **Still by paths**: a body on its way, out of another, into another or to another size, and those that were by paths before: a press, a pour, a slide, a focus ([B-223](B-223-a-hot-and-a-pouring-body-by-the-shader.md)). The search has the focus while it is
+  open, so it gains the least.
+- **Its programs are linked as the page loads**, four of them, where a page has a group: in none of the demo's gestures is one linked.
+- `BodyShaderPrecisionTest` holds the new shader to the channels' rule too.
+- **Two of `MorphGroupTest`'s expectations moved with it.** The browser drew a joined pair by paths, so the test asked its picture to be the paths' to the bit; now it is held to what a body alone is there, under 10 px over 90 levels. And whether a
+  strand still holds was a count of pieces, which a strand 1.5 px thick is at the edge of: in the browser every frame of a catch and of a tear is compared with the paths' instead, 3 px apart at most between the bodies.
+- **Looked at on the Pixel 6a**, 2026-12-28: the chips, the open dial, the message and its button, the dialog. Every outline, seam and shadow is there, as by paths (B-167).
+- **Not told yet: whether the phone gains by it.** One run each in Chrome, the new, the old, the new again (`logs/b-234/2026-12-28-pixel-6a-demo.log`): the first misses a third to a half of what the old does, the last, on a phone 7 °C warmer than at
+  the start, up to twice as much as the old. Heat or the shader's own cost is to be told apart by runs in turn, each begun as cool, **before this merges**.
+
+- [x] against the paths, a pair at eight gaps in both themes is within the body shader's own parity line, 0.5 %
+- [ ] on the Pixel 6a in Chrome a pair under a finger holds B-245's bar; the outlines looked at on the phone: done
+- [ ] a body on its way by the shader too: the next step

@@ -16,10 +16,16 @@ internal const val HIGHLIGHT_ISO: Float = -3.4f
  * node is within reach of a crossing of the contour (1: two cells, for the outline) and of the highlight (2: one cell), so
  * a pixel far from both reads one texel.
  */
-internal fun fieldTexels(field: DistanceField): ByteArray {
-    val nx = field.nx
-    val ny = field.ny
-    val v = field.values
+internal fun fieldTexels(field: DistanceField): ByteArray = isoTexels(field.values, field.nx, field.ny)
+
+/** [v] at [nx] × [ny] nodes as [fieldTexels] packs a field; marked round the [contour]'s line, round the [highlight]'s, or both. */
+internal fun isoTexels(
+    v: FloatArray,
+    nx: Int,
+    ny: Int,
+    contour: Boolean = true,
+    highlight: Boolean = true,
+): ByteArray {
     val near = IntArray(nx * ny)
 
     fun mark(
@@ -41,8 +47,8 @@ internal fun fieldTexels(field: DistanceField): ByteArray {
             }
         }
     }
-    mark(0f, 2, 1)
-    mark(HIGHLIGHT_ISO, 1, 2)
+    if (contour) mark(0f, 2, 1)
+    if (highlight) mark(HIGHLIGHT_ISO, 1, 2)
     val bytes = ByteArray(nx * ny * 2)
     for (k in 0 until nx * ny) {
         val u = ((v[k].coerceIn(-32f, 32f) + 32f) / 64f * FIELD_STEPS).roundToInt() shl 2 or near[k]

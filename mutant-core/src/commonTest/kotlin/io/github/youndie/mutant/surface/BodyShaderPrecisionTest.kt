@@ -14,29 +14,34 @@ import kotlin.test.assertTrue
 class BodyShaderPrecisionTest {
     private val helpers = setOf("c5", "c6", "c8")
 
-    /** The shader's functions, by name, with their bodies. */
-    private fun functions(): Map<String, String> {
+    /** B-234: and the one a joined body is drawn by. */
+    private val shaders = listOf(BODY_SKSL, JOINED_SKSL)
+
+    /** The functions of [sksl], by name, with their bodies. */
+    private fun functions(sksl: String): Map<String, String> {
         val out = HashMap<String, String>()
         val head =
             Regex("""^\s*(?:float|half|half4|float2|bool|half2)\s+(\w+)\s*\([^)]*\)\s*\{""", RegexOption.MULTILINE)
-        for (m in head.findAll(BODY_SKSL)) {
+        for (m in head.findAll(sksl)) {
             var depth = 1
             var i = m.range.last + 1
-            while (depth > 0 && i < BODY_SKSL.length) {
-                when (BODY_SKSL[i]) {
+            while (depth > 0 && i < sksl.length) {
+                when (sksl[i]) {
                     '{' -> depth++
                     '}' -> depth--
                 }
                 i++
             }
-            out[m.groupValues[1]] = BODY_SKSL.substring(m.range.last + 1, i - 1)
+            out[m.groupValues[1]] = sksl.substring(m.range.last + 1, i - 1)
         }
         return out
     }
 
     @Test
-    fun `a channel becomes a number only through the small helpers`() {
-        val fns = functions()
+    fun `a channel becomes a number only through the small helpers`() = shaders.forEach(::helped)
+
+    private fun helped(sksl: String) {
+        val fns = functions(sksl)
         assertTrue(helpers.all { it in fns }, "the helpers c5, c6 and c8 are in the shader: ${fns.keys}")
         // A half turned into a float, `float(x)` of anything but a whole float expression, outside the helpers.
         val cast = Regex("""float\(\s*[\w.]+\s*\)""")
@@ -56,8 +61,8 @@ class BodyShaderPrecisionTest {
 
     @Test
     fun `the words and the field are read through the helpers`() {
-        val fns = functions()
-        for (name in listOf("val", "flagsOf", "word", "u16")) {
+        val fns = functions(JOINED_SKSL)
+        for (name in listOf("val", "flagsOf", "word", "u16", "past", "inkAt")) {
             val body = fns[name] ?: error("$name is not in the shader")
             assertTrue(helpers.any { "$it(" in body }, "$name reads its channels through a helper: $body")
         }

@@ -106,6 +106,10 @@ internal class MorphGroup(
     private val members = LinkedHashSet<MorphMember>()
     val join = FieldJoin()
 
+    init {
+        ProgramWarmUp.joins = true
+    }
+
     // The joins of the next tick, made off the frame's thread, one at a time.
     private val aheadTurn = Mutex()
     private val aheadJoin = FieldJoin()
@@ -115,7 +119,9 @@ internal class MorphGroup(
     suspend fun joinedAhead(
         of: List<Instance>,
         parts: List<JoinPart>,
-    ): BodyPaths? = aheadTurn.withLock { joinedPaths(aheadJoin, aheadOut, k, of, parts) }
+        onGpu: Boolean,
+    ): BodyPaths? =
+        aheadTurn.withLock { joinedOf(aheadJoin, aheadOut, k, of, parts, spill(parts[0]).toFloat().takeIf { onGpu }) }
 
     /** The next [MutantBud.rank]. */
     var ranks = 0
@@ -948,16 +954,19 @@ internal class MorphMember(
 
     private val out = JoinedBody()
     private var pathsWith: List<JoinPart>? = null
+    private var pathsOnGpu = false
     private var paths: BodyPaths? = null
 
     /** What the first of [parts], this body, draws joined with the others, or null where none changes it. Kept while they stand. */
     fun pathsWith(
         of: List<Instance>,
         parts: List<JoinPart>,
+        onGpu: Boolean = false,
     ): BodyPaths? {
-        if (pathsWith != parts) {
-            paths = joinedPaths(group.join, out, group.k, of, parts)
+        if (pathsWith != parts || pathsOnGpu != onGpu) {
+            paths = joinedOf(group.join, out, group.k, of, parts, group.spill(parts[0]).toFloat().takeIf { onGpu })
             pathsWith = parts
+            pathsOnGpu = onGpu
         }
         return paths
     }
@@ -1087,6 +1096,34 @@ private fun LayoutCoordinates.findRoot(): LayoutCoordinates {
     while (true) root = root.parentCoordinates ?: return root
 }
 
+/**
+ * What the first of [parts] draws joined with the others, [of] being the instance of each; null: its frame's own. With [spill], how
+ * far past its own it may go, it is for the shader (B-234).
+ */
+private fun joinedOf(
+    join: FieldJoin,
+    out: JoinedBody,
+    k: Double,
+    of: List<Instance>,
+    parts: List<JoinPart>,
+    spill: Float?,
+): BodyPaths? {
+    if (spill == null) return joinedPaths(join, out, k, of, parts)
+    val f = parts[0].frame.field
+    val texels =
+        join.joined(bodiesOf(of, parts), 0, k) { joinTexels(it, f.nx, f.ny, parts[0].casts, spill) } ?: return null
+    // Asked for on whatever thread, seldom: with arrays of its own.
+    return BodyPaths(texels) { checkNotNull(joinedPaths(FieldJoin(), JoinedBody(), k, of, parts)) }
+}
+
+private fun bodiesOf(
+    of: List<Instance>,
+    parts: List<JoinPart>,
+): List<JoinBody> =
+    parts.mapIndexed { i, p ->
+        JoinBody(of[i], p.frame, p.dx, p.dy, p.arms, p.pulls, p.over, p.ink, p.casts, p.red, p.outOf)
+    }
+
 /** The paths the first of [parts] draws joined with the others, [of] being the instance of each; null: its frame's own. */
 internal fun joinedPaths(
     join: FieldJoin,
@@ -1095,11 +1132,7 @@ internal fun joinedPaths(
     of: List<Instance>,
     parts: List<JoinPart>,
 ): BodyPaths? {
-    val bodies =
-        parts.mapIndexed { i, p ->
-            JoinBody(of[i], p.frame, p.dx, p.dy, p.arms, p.pulls, p.over, p.ink, p.casts, p.red, p.outOf)
-        }
-    if (!join.join(bodies, 0, k, out)) return null
+    if (!join.join(bodiesOf(of, parts), 0, k, out)) return null
     return BodyPaths(
         out.fill.toPath(),
         out.highlight.toPath(),

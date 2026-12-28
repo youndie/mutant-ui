@@ -110,7 +110,7 @@ class MorphGroupTest {
         // The browser's shader draws the holes under 5 dp that the paths leave out; in a group they are shut in the field,
         // so there it is nearer to the paths than outside one.
         val browser = pair(40.0, look = MorphLook(browser = true)).differs(alone, over = 90)
-        assertTrue(browser < 10, "$browser px of the browser's")
+        assertTrue(browser < BY_SHADER, "$browser px of the browser's")
     }
 
     /** In the frame a pair joins or parts in, each body is what it is alone but by the neck. */
@@ -123,11 +123,9 @@ class MorphGroupTest {
             val left = joined.differs(alone, xs = 0..95, over = 24)
             val right = joined.differs(alone, xs = (120 + gap + 25) until MorphStage.WIDE, over = 24)
             assertEquals(0, left + right, "$gap dp apart: $left and $right px")
-            assertEquals(
-                0,
-                pair(gap.toDouble(), look = MorphLook(browser = true)).differs(joined),
-                "the browser's, $gap dp apart",
-            )
+            // B-234: the browser's shader, to the line a body alone is held to above.
+            val browser = pair(gap.toDouble(), look = MorphLook(browser = true)).differs(joined, over = 90)
+            assertTrue(browser < BY_SHADER, "$browser px of the browser's, $gap dp apart")
         }
     }
 
@@ -837,23 +835,37 @@ class MorphGroupTest {
         }
     }
 
+    /** B-234: by the shader too, whose strand is a hair's breadth another: so held to the paths' frames and not to a count of pieces. */
+    @Test
+    fun `in the browser it is what the paths draw on every frame of it`() {
+        for ((from, to) in listOf(20 to 15, 14 to 26)) {
+            val paths = moved(from, to)
+            val shader = moved(from, to, MorphLook(browser = true))
+            // The way between the two and 6 dp into each: what stands beside it is held above.
+            val off = paths.zip(shader) { a, b -> b.differs(a, xs = 114..126 + to, over = 90) }
+            assertTrue(off.all { it < BY_SHADER }, "$from to $to dp apart: $off px")
+            // Catching, on every frame of its way out of the bodies; torn, it has snapped before that.
+            val ways = shader.subList(1, 10).zipWithNext { a, b -> b.differs(a) }
+            assertTrue(to > from || ways.all { it > 0 }, "a frame that stood: $ways")
+        }
+        assertEquals(2, moved(90, 10, MorphLook(browser = true))[1].pieces(), "it came from far")
+    }
+
     @Test
     fun `under a running clock a pair catches and tears in time`() {
-        for (browser in listOf(false, true)) {
-            val caught = moved(20, 15, MorphLook(browser)).map { it.pieces() }
-            assertEquals(listOf(2, 2), caught.take(2), "a catch starts from nothing")
-            assertEquals(1, caught[12], "200 ms on")
-            assertEquals(1, caught.zipWithNext().count { (a, b) -> a != b }, "once: $caught")
-            // From out of each other's reach in one frame it is no other.
-            assertEquals(2, moved(90, 10, MorphLook(browser))[1].pieces(), "it came from far")
-            // On every frame of its way out of the bodies, not on their ticks.
-            val ways = moved(20, 15, MorphLook(browser)).subList(1, 10).zipWithNext { a, b -> b.differs(a) }
-            assertTrue(ways.all { it > 0 }, "a frame that stood: $ways")
-            val torn = moved(14, 26, MorphLook(browser)).map { it.pieces() }
-            assertEquals(1, torn[0], "a tear starts from the strand")
-            assertEquals(2, torn[8], "it has snapped")
-            assertEquals(1, torn.zipWithNext().count { (a, b) -> a != b }, "once: $torn")
-        }
+        val caught = moved(20, 15).map { it.pieces() }
+        assertEquals(listOf(2, 2), caught.take(2), "a catch starts from nothing")
+        assertEquals(1, caught[12], "200 ms on")
+        assertEquals(1, caught.zipWithNext().count { (a, b) -> a != b }, "once: $caught")
+        // From out of each other's reach in one frame it is no other.
+        assertEquals(2, moved(90, 10)[1].pieces(), "it came from far")
+        // On every frame of its way out of the bodies, not on their ticks.
+        val ways = moved(20, 15).subList(1, 10).zipWithNext { a, b -> b.differs(a) }
+        assertTrue(ways.all { it > 0 }, "a frame that stood: $ways")
+        val torn = moved(14, 26).map { it.pieces() }
+        assertEquals(1, torn[0], "a tear starts from the strand")
+        assertEquals(2, torn[8], "it has snapped")
+        assertEquals(1, torn.zipWithNext().count { (a, b) -> a != b }, "once: $torn")
     }
 
     @Test
@@ -1001,3 +1013,6 @@ class MorphGroupTest {
         }
     }
 }
+
+/** So many pixels of a picture of [MorphStage] may differ by more than 90 levels between the shader and the paths. */
+private const val BY_SHADER = 10
