@@ -18,15 +18,13 @@ jobs:
   publish:
     uses: youndie/sborka/.github/workflows/publish-wip.yaml@v0.5.0.144
     with:
-      # macOS for two reasons. The check before the publish is the whole gate, and its goldens are a
-      # claim about the Mac's rasteriser. And a multiplatform module publishes its root and every
-      # target from one host.
+      # macOS, as a multiplatform module publishes its root and every target from one host.
       runner: macos-latest
       konan-cache: true
-      # In a step of its own, before the publish: a publish is the one step that cannot be taken back.
-      check: check
+      # No `check` before it (the owner, 2026-12-28): the gate is run on a Mac before each merge, as
+      # CLAUDE.md has it, and a second time here it took 40 minutes and stopped publications by the
+      # tests that a slow runner fails (B-289).
       tasks: publishAllPublicationsToWipRepository
-      test-results: true
       # The root only: a consumer names the root, and its module metadata sends Gradle to the
       # target's variant.
       coordinates: |
