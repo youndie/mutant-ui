@@ -156,7 +156,8 @@ internal class HeldInstance {
     /**
      * Starts [build] for [signature] on a background thread and returns null; what it made, waited for, in a later frame than that of
      * [now], in which the body and its neighbours may all ask (B-263). The frames that later frame draws go to [memo], and to
-     * [leftMemo] the one it goes over from, of the instance held, which [leave] makes on a thread of its own (B-286).
+     * [leftMemo] the one it goes over from, of the instance held, which [leave] makes on a thread of its own (B-286). Not [wait]ed
+     * for, it is null until all of it is made.
      */
     fun takeNext(
         signature: List<Any?>,
@@ -164,6 +165,7 @@ internal class HeldInstance {
         scope: CoroutineScope,
         memo: FrameMemo,
         leftMemo: FrameMemo,
+        wait: Boolean,
         leave: (Built) -> FirstFrame,
         build: () -> NextBuilt,
     ): Built? {
@@ -171,6 +173,7 @@ internal class HeldInstance {
         if (n != null && nextFor == signature) {
             if (nextAt == now) return null
             val left = leaving
+            if (!wait && !(n.isCompleted && left?.isCompleted != false)) return null
             next = null
             nextFor = null
             leaving = null

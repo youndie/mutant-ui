@@ -13,11 +13,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.cancel
+import java.util.concurrent.CountDownLatch
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 /**
  * B-249: a body asked for at another size at every tick, each taking longer than a tick to build. The builds stand in a queue
@@ -86,11 +88,38 @@ class BuildsInTurnTest {
         ) = FirstFrame(MutantGenerator("mutant").frame(body.first, body.second, at, 0.0), at, true)
 
         fun ask(now: Double) =
-            held.takeNext(listOf(60), now, surface, FrameMemo(), FrameMemo(), leave = { of(it, now) }) {
+            held.takeNext(listOf(60), now, surface, FrameMemo(), FrameMemo(), wait = true, leave = { of(it, now) }) {
                 bodyOf(60).let { NextBuilt(it, of(it, now)) }
             }
         repeat(3) { assertNull(ask(16.0)) }
         assertNotNull(ask(32.0))
+        surface.cancel()
+    }
+
+    /** B-286: a carousel's cards waited some 20 ms of a frame for theirs on a phone. */
+    @Test
+    fun `one that is not waited for comes in the frame after it is made`() {
+        val surface = surface()
+        val held = HeldInstance()
+        val made = bodyOf(60)
+        val frame = FirstFrame(MutantGenerator("mutant").frame(made.first, made.second, 0.0, 0.0), 0.0, true)
+        val go = CountDownLatch(1)
+
+        fun ask(now: Double) =
+            held.takeNext(listOf(60), now, surface, FrameMemo(), FrameMemo(), wait = false, leave = { frame }) {
+                go.await()
+                NextBuilt(made, frame)
+            }
+        for (now in 0..3) assertNull(ask(now * 16.0))
+        go.countDown()
+        val until = System.nanoTime() + 5_000_000_000
+        var now = 4
+        var taken = ask(now * 16.0)
+        while (taken == null && System.nanoTime() < until) {
+            Thread.sleep(1)
+            taken = ask(++now * 16.0)
+        }
+        assertSame(made, taken)
         surface.cancel()
     }
 

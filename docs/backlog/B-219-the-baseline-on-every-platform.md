@@ -123,6 +123,8 @@ column stands, 19 of 20. The JVM's and the Pixel's logs are in `logs/b-277/`, Sa
 
 **The collector's long pauses on the JVM** are skiko's, one every thirty seconds, and a flag of the JVM's takes them away ([B-281](B-281-less-garbage-on-the-jvm.md)); the column was not read again on a quiet machine.
 
+**The Pixel 6a natively with B-286 in**: all 20 kinds held in two runs, a third to come ([B-286](B-286-the-carousel-goes-to-its-next-card.md)); the logs are in `logs/b-286/`.
+
 **Safari on the M1 at `2b925e61`**, the same day: **20 kinds of 20**, over three runs, a sheet dragged by a hair ([B-282](B-282-what-stops-safari.md)). The logs are in `logs/b-282/`.
 
 **The Pixel 6a natively, the same day**: 16 kinds of 20 at `a81af59b`, after B-278, B-279 and B-284's first part, and **19 of 20** after its second. The carousel is left, not held by its 95th percentile

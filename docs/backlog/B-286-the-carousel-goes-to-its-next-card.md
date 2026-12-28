@@ -39,5 +39,28 @@ frame, there and back, from eight places in the tick. No golden moved.
 **Compiled ahead or not** makes little of it: with all the app's code compiled (`speed`) the drag's heavy frame is 31, 16, 45, 15, 21 and 16 ms in three visits, as installed 30, 36, 32, 23, 46 and 19. A profile for the kit to ship is
 not what this frame waits for.
 
-- [ ] natively on the Pixel 6a, three runs, `Carousel` held: to be read with this in
-- [ ] no gesture of it changes nothing: not looked into yet
+- To be read with this in: iteration 2.
+
+## Iteration 2, 2026-12-28: the card to come, and what was waited for
+
+**Read with iteration 1 in**, one run of 11 visits: back the carousel goes at 17 to 21 ms, every time. Forth it still had a frame of 40 to 67 ms in six swipes of eleven, 131 ms into them: the one in which the card after the next first
+shows. Two things filled it.
+
+- **That card was composed and built as it came.** The pager keeps one card past the edge now, and a body that does not show yet holds up no frame: its first build is taken in the frame it shows in. This is any body's, not a carousel's
+  alone. `CarouselBehaviourTest` holds a swipe to waiting for no card; without the card kept it fails on the third.
+- **Traced again** with that in, 43 ms: 23 of work and some 20 of nothing at all, the frame's thread waiting for the two that built both cards' new wear. A card that only changes its wear is not waited for any more: it stands as it was
+  until its own is made (`BuildsInTurnTest`). One that moves, or that a neighbour joins, goes over in the frame they all do, as before.
+
+| Natively on the Pixel 6a | missed | p95 of the longest | longest | the first |
+|---|---|---|---|---|
+| before (B-284, three runs) | 0.70 % | 42.3 ms | 50 ms | |
+| the card kept (one run) | 0.27 % | 52.6 ms | 52.7 ms | 33.5 ms |
+| **and not waited for (two runs)** | **0.00 %** | **21.0 ms** | **24.3 ms** | 35.3 ms |
+
+**All twenty kinds are held in both runs**, the first time on any phone. Two runs are no cell of D27's matrix: the third is owed, when the phone is lent again.
+
+- **What is left of the first swipe of a process**, 32 and 35 ms, is code not compiled yet: `FieldMorph.fields` took 14.5 ms of it in the first swipe forth and 1 ms in the next one back.
+- **A drag that changed nothing** did not come in the 88 of these four runs.
+
+- [ ] natively on the Pixel 6a, three runs, `Carousel` held: two of the three
+- [ ] no gesture of it changes nothing: none in 88; to be seen in the third
