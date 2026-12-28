@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.components.MutantBadge
 import io.github.youndie.mutant.components.MutantDivider
+import io.github.youndie.mutant.components.MutantFab
 import io.github.youndie.mutant.components.MutantLinearProgress
 import io.github.youndie.mutant.components.MutantListItem
 import io.github.youndie.mutant.components.MutantPullToRefresh
@@ -55,8 +56,22 @@ internal fun Queue(
             refreshing = false
         }
     }
+    val message = remember { DemoMessage() }
+    message.HideInTime()
     Box(Modifier.fillMaxSize()) {
-        stage.Screen(this) {
+        stage.Screen(
+            this,
+            // B-283: the message grows together with the button it lifts, and lets it down.
+            floating = {
+                DemoDock(this, s, message) {
+                    MutantFab(MutantIcons.Add, s.putInQueue, {
+                        val next = tapes.firstOrNull { it !in queue }
+                        if (next != null) queue.add(next)
+                        message.show(s.queued) { if (next != null) queue.remove(next) }
+                    }, key = "queue-fab")
+                }
+            },
+        ) {
             Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                 TabBar(s.queue, s, nav, status = s.inLine(queue.size))
                 Spacer(Modifier.height(8.dp))

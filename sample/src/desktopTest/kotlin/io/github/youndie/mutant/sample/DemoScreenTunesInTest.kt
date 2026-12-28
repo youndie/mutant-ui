@@ -54,7 +54,7 @@ class DemoScreenTunesInTest {
     )
 
     private val navigation =
-        Switch("navigation", DemoScreen.Library, "demo-library", s.findRecording, s.rain, {
+        Switch("navigation", DemoScreen.Library, "demo-library", s.nightTuesday, s.rain, {
             onNodeWithText(s.queue).performClick()
         }) { d ->
             // The bar's icon row, left of the button that stands over the bar's right end.

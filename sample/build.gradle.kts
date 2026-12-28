@@ -81,6 +81,21 @@ for ((name, measures) in mapOf(
     }
 }
 
+// B-283: `./gradlew :sample:demoPictures --args="$PWD/docs/images/demo"`: the demo's screens and what moves in them.
+tasks.register<JavaExec>("demoPictures") {
+    group = "documentation"
+    description = "Makes the demo's pictures for the README and the site."
+    mainClass = "io.github.youndie.mutant.sample.bench.DemoPicturesKt"
+    val test =
+        kotlin.targets
+            .getByName("desktop")
+            .compilations
+            .getByName("test")
+    classpath = test.output.allOutputs + test.runtimeDependencyFiles!!
+    dependsOn(test.compileAllTaskName)
+    notCompatibleWithConfigurationCache("run by hand")
+}
+
 // B-71: a test task is never taken from the build cache. Under `allTests` and `check`, Kotlin lets a test task
 // with failing tests succeed and fails the aggregate after it, so the failed run is stored like any other; a
 // fresh checkout (every CI run) then loads it and the build passes without a single test having run.

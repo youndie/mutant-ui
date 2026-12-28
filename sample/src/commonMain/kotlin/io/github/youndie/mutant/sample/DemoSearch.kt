@@ -39,6 +39,8 @@ import io.github.youndie.mutant.components.MutantTableColumn
 import io.github.youndie.mutant.components.MutantTextButton
 import io.github.youndie.mutant.icons.MutantIcons
 import io.github.youndie.mutant.surface.MutantAppear
+import io.github.youndie.mutant.surface.MutantMorphGroup
+import io.github.youndie.mutant.surface.MutantMorphKey
 import io.github.youndie.mutant.theme.MutantTheme
 
 @Composable
@@ -168,13 +170,18 @@ internal fun Search(
                         rowKey = { it.title },
                     )
                     Spacer(Modifier.height(20.dp))
-                    MutantOutlinedButton(
-                        s.eraseSelected(selected.size),
-                        { erasing = true },
-                        Modifier.focusRequester(eraseButton),
-                        enabled = selected.isNotEmpty(),
-                        key = "demo-erase",
-                    )
+                    // B-283: the dialog comes out of the button that asks for it, and cancelled goes back into it.
+                    MutantMorphGroup {
+                        MutantMorphKey("demo-erase") {
+                            MutantOutlinedButton(
+                                s.eraseSelected(selected.size),
+                                { erasing = true },
+                                Modifier.focusRequester(eraseButton),
+                                enabled = selected.isNotEmpty(),
+                                key = "demo-erase",
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -185,6 +192,7 @@ internal fun Search(
             text = s.eraseText,
             returnFocusTo = if (selected.isEmpty()) sortButton else eraseButton,
             key = "dialog",
+            from = "demo-erase",
         ) {
             MutantDialogAction(s.cancel, { erasing = false })
             MutantDialogAction(s.erase, {

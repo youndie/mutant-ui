@@ -1,7 +1,7 @@
 ---
 id: B-283
 title: "The demo shows bodies that join, wherever it is shown"
-status: open
+status: wip
 priority: P2
 size: L
 stage: stage-8-morph
@@ -41,3 +41,33 @@ has to find its section on the Components page or know of `?scene=Morph`. The RE
   `sample/src/commonMain/kotlin/io/github/youndie/mutant/sample/DemoLibrary.kt`,
   `sample/src/commonMain/kotlin/io/github/youndie/mutant/sample/DemoRecording.kt`,
   `sample/src/commonMain/kotlin/io/github/youndie/mutant/sample/DemoAppScene.kt`, `README.md`
+
+## Iteration 1, 2026-12-28: the demo itself
+
+| Where | What joins |
+|---|---|
+| Library, the round button | `MutantSpeedDial` in a `MutantSnackbarDock`: a new recording, the next tape into the queue, a copy. What it did is said by a snackbar, which lifts it, for four seconds and with a way back; the bar's badge counts the queue |
+| Library, the search | An icon at the end of the shelf's line that becomes the search bar, and the button that closes it, which buds out of the bar once that is there. Escape closes it too |
+| Library, the filter | One piece: the chips stand 2 dp apart in a group |
+| Queue, the round button | It puts the next tape in, and grows together with the message that lifts it |
+| Search, the erase | The dialog comes out of «Erase n» and, cancelled, goes back into it |
+| Recording, the controls | Listen, queue and share are one piece, 3 dp apart |
+
+- **On the library the button and its message do not grow together**, on the queue they do: a dial is a group of its own, and a group inside a group joins its own bodies alone (B-271, B-272). So each screen shows one of the two.
+- **A card does not become its recording.** A body goes over to another in one change of the composition and in one group; a screen of the demo waits for the one before it to leave through its mosaic (B-242), so the
+  card is gone when the recording comes. It would take another way for screens to change, and is left out as the item allows.
+- **Settings keeps its dialog as it was**: it stands open as the screen opens, as the design draws it, and no button asked for it.
+- **A departure from the design's screens (D20)**: the library had a search field where the icon's line is now, a plain button, and chips 6 dp apart; the recording's controls stood 12 apart. The references are for the
+  eye alone (B-37), and no check moved. In Russian «Слушать» was cut before, at 12 dp; at 3 it stands whole.
+- `DemoJoinsTest`: each of these does what it says, by touch and by key, right to left, and under reduce motion; and no word of the chips and the controls is cut.
+- **The pictures** are the demo's now, by `./gradlew :sample:demoPictures`: four screens and a film of eight seconds for the README.
+
+**Left**: the site's stills, recording and words, once this is on Pages; the pace in the Pixel's Chrome; the owner's word.
+
+- [x] from the first screen a tap on the round button shows bodies budding
+- [x] `?scene=app` fills 390 × 844 (B-213's test); every screen is reached, under reduce motion and right to left
+- [x] the README's pictures are of the new demo
+- [x] no new motion: each is in the continuity gate already
+- [ ] the site's stills and recording
+- [ ] the Pixel in Chrome
+- [ ] the owner's word

@@ -89,7 +89,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
 | [B-281](docs/backlog/B-281-less-garbage-on-the-jvm.md) `[ ]` | The collector does not stop a gesture on the JVM | P2 | M | B-276, B-277, B-278 |
 | [B-282](docs/backlog/B-282-what-stops-safari.md) `[ ]` | A sheet in Safari misses too many frames | P2 | M | - |
-| [B-283](docs/backlog/B-283-the-demo-of-joining-bodies.md) `[ ]` | The demo shows bodies that join, wherever it is shown | P2 | L | - |
+| [B-283](docs/backlog/B-283-the-demo-of-joining-bodies.md) `[~]` | The demo shows bodies that join, wherever it is shown | P2 | L | - |
 | [B-275](docs/backlog/B-275-menu-out-of-its-anchor.md) `[ ]` | A menu comes out of the button that opened it | P3 | L | B-240 |
 
 ## Closed (270)

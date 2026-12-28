@@ -44,6 +44,7 @@ import io.github.youndie.mutant.components.MutantTopAppBar
 import io.github.youndie.mutant.icons.MutantIcons
 import io.github.youndie.mutant.illustration.MutantIllustration
 import io.github.youndie.mutant.illustration.MutantIllustrationKind
+import io.github.youndie.mutant.surface.MutantMorphGroup
 import io.github.youndie.mutant.surface.MutantScreen
 import io.github.youndie.mutant.theme.MutantTheme
 import kotlinx.coroutines.delay
@@ -133,24 +134,27 @@ internal fun Recording(
                         )
                     }
                     Spacer(Modifier.height(22.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        // B-195: the design's play triangle before «Listen»; the kit has no pause icon, so «Pause» goes without.
-                        MutantButton(
-                            if (listening) s.pause else s.listen,
-                            { listening = !listening },
-                            Modifier.weight(1f),
-                            icon = if (listening) null else MutantIcons.Play,
-                            key = "buttonB",
-                        )
-                        MutantOutlinedButton(s.toQueue, { queued = true }, key = "button-o")
-                        MutantTooltipBox(s.shareWord, key = s.shareWord) {
-                            MutantIconButton(MutantIcons.Share, s.shareWord, {
-                                queued = false
-                                share = true
-                            }, key = "iconbtn")
+                    // B-283: the three are the tape's own controls, and one piece.
+                    MutantMorphGroup {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            // B-195: the design's play triangle before «Listen»; the kit has no pause icon, so «Pause» goes without.
+                            MutantButton(
+                                if (listening) s.pause else s.listen,
+                                { listening = !listening },
+                                Modifier.weight(1f),
+                                icon = if (listening) null else MutantIcons.Play,
+                                key = "buttonB",
+                            )
+                            MutantOutlinedButton(s.toQueue, { queued = true }, key = "button-o")
+                            MutantTooltipBox(s.shareWord, key = s.shareWord) {
+                                MutantIconButton(MutantIcons.Share, s.shareWord, {
+                                    queued = false
+                                    share = true
+                                }, key = "iconbtn")
+                            }
                         }
                     }
                     Spacer(Modifier.height(26.dp))
