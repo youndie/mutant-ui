@@ -156,6 +156,7 @@ internal class FieldJoin {
     private val rowArms = ArrayList<Arm>()
 
     private val zones = ArrayList<Zone>()
+    private var zoneCount = 0
     private val rowZones = ArrayList<Zone>()
 
     // The others the row is in reach of, by their place in [others].
@@ -562,12 +563,19 @@ internal class FieldJoin {
 
     /** What of [bodies] every row asks for: the drips, the clean zones, the pulls. */
     private fun gather(bodies: List<JoinBody>) {
-        zones.clear()
+        zoneCount = 0
         for (q in bodies.indices) {
             val b = bodies[q]
             val el = b.g.slot
             val z = el.cleanZone
-            if (z[2] > 0) zones += Zone(b.dx + el.ox + z[0], b.dy + el.oy + z[1], z[2], z[3])
+            if (z[2] > 0) {
+                if (zoneCount == zones.size) zones += Zone()
+                val o = zones[zoneCount++]
+                o.x = b.dx + el.ox + z[0]
+                o.y = b.dy + el.oy + z[1]
+                o.w = z[2]
+                o.h = z[3]
+            }
             for (o in bodies.indices) pullOf[q * bodies.size + o] = b.pulls?.get(o) ?: 1.0
             drips[q].of(b.frame.primitives)
         }
@@ -596,7 +604,9 @@ internal class FieldJoin {
             armOf.fill(NO_ARM, 0, of)
         }
         rowZones.clear()
-        for (z in zones) {
+        // By number: an iterator a row is what a moving pair would then allocate.
+        for (q in 0 until zoneCount) {
+            val z = zones[q]
             z.away = max(max(z.y - y, y - z.y - z.h), 0.0)
             if (z.away < ZONE_FADE) rowZones += z
         }
@@ -938,12 +948,11 @@ private class Arm {
 }
 
 /** A clean zone in the group, and how far above or below it the row is. */
-private class Zone(
-    val x: Double,
-    val y: Double,
-    val w: Double,
-    val h: Double,
-) {
+private class Zone {
+    var x = 0.0
+    var y = 0.0
+    var w = 0.0
+    var h = 0.0
     var away = 0.0
 }
 

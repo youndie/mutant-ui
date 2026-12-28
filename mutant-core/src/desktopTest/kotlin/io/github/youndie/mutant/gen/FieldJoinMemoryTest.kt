@@ -10,7 +10,9 @@ class FieldJoinMemoryTest {
     @Test
     fun `a moving pair allocates nothing to speak of`() {
         val k = 16.0
-        val a = JoinScene.body(JoinScene.slots[0], "m/a", k)
+        // B-234: with words on both, whose clean zones a join keeps out of.
+        val words = JoinScene.slot(120.0, 48.0, 14.0, 14.0, doubleArrayOf(16.0, 12.0, 88.0, 24.0))
+        val a = JoinScene.body(words, "m/a", k)
         val b = JoinScene.body(JoinScene.slots[1], "m/b", k)
         val bodies = listOf(a, b)
         val join = FieldJoin()
