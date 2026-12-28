@@ -1,0 +1,9 @@
+# page 1280x727 at 2x, Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36
+# gpu ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)
+PressAndRelease: card              1  8fae3d74 (0.9 ms)
+(opening, before Blank: tap)     1 programs, the last at 244 ms, 0.5 ms waited for
+(opening, before PressAndRelease: card) 58 programs, the last at 7595 ms, 35.4 ms waited for
+(opening, before Venom: segmented) 1 programs, the last at 18495 ms, 0.7 ms waited for
+(opening, before Menu: in)       1 programs, the last at 34868 ms, 0.7 ms waited for
+(opening, before KeyframeLossUnderAScroll: loss) 1 programs, the last at 61058 ms, 2.6 ms waited for
+1 of 63 programs linked inside a gesture
