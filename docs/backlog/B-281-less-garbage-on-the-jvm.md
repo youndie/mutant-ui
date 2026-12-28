@@ -45,3 +45,5 @@ them; no other gesture has more than two. What is left is worth a look after the
 
 - [x] three runs on the M1 with G1, the default collector, and the flag: 0 pauses of over 15 ms, from 27
 - [x] no golden moved: no code of the kit changed
+
+**On a quiet machine**, 2026-12-29, three runs at `b8317eb3` with B-280's blank page: the floor holds, 19 kinds of 20 are held, and no pause is over 15 ms. The numbers are in [B-219](B-219-the-baseline-on-every-platform.md).

@@ -1,7 +1,7 @@
 ---
 id: B-286
 title: "The carousel goes to its next card within two frames"
-status: open
+status: done
 priority: P1
 size: S
 stage: stage-7-smooth
@@ -62,5 +62,8 @@ shows. Two things filled it.
 - **What is left of the first swipe of a process**, 32 and 35 ms, is code not compiled yet: `FieldMorph.fields` took 14.5 ms of it in the first swipe forth and 1 ms in the next one back.
 - **A drag that changed nothing** did not come in the 88 of these four runs.
 
-- [ ] natively on the Pixel 6a, three runs, `Carousel` held: two of the three
-- [ ] no gesture of it changes nothing: none in 88; to be seen in the third
+**The third run**, the same evening: as the two before it. Over all three the carousel misses nothing, its longest interval is 24.3 ms and the first swipe of a process 35.3 at most, and **the Pixel 6a holds all twenty kinds natively, the
+first full column of the matrix on a phone**.
+
+- [x] natively on the Pixel 6a, three runs, `Carousel` held
+- [x] no gesture of it changes nothing: none in the 110 of these five runs. What made it happen before was not found: it is to be opened again if it comes back
