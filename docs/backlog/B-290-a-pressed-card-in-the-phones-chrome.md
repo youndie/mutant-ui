@@ -1,0 +1,32 @@
+---
+id: B-290
+title: "A pressed card in the phone's Chrome"
+status: open
+priority: P1
+size: M
+stage: stage-7-smooth
+blocked_by: []
+---
+
+# B-290 — A pressed card in the phone's Chrome
+
+Read in the first run of the Pixel 6a's Chrome whose blank page holds ([B-280](B-280-the-blank-page-wakes-the-collector.md)), 11 visits, 2026-12-28; two more runs follow it, and the numbers here are to be
+set right by all three. The bar is 2 % of intervals missed. **A press and its release miss 7 %**, more than any other kind.
+
+| | missed | the page's thread, ms a frame, p50 / p95 |
+|---|---|---|
+| a card | 152 of 667 | 16.4 / 29.0 |
+| a button | 9 of 751 | 10.7 / 22.2 |
+| a list item | 0 of 781 | 4.3 / 14.3 |
+
+- **It is a card's, and it is work**: in each of the 152 the page's own thread took more than a frame. They lie evenly over the first 400 ms, the press and the cooling, and stop there.
+- **The first press of a page** has a frame of 66 ms, where 3 T is 50.
+- **What is expected to help**: [B-223](B-223-a-hot-and-a-pouring-body-by-the-shader.md). A hot body is built and stroked by paths on that thread at every hot tick, and a card is the largest body pressed. That item asks a press
+  only to be no worse than it was; this one asks it to hold.
+- **To find first**: a profile of a card's press on the phone: how much is the field, how much the contour and Skia's stroke, and what the frames between two hot ticks do. And, apart from it, what the first press
+  waits for.
+- Rejected: a smaller tremble or fewer hot ticks for a large body: that is a simpler picture.
+
+- AC: in the Pixel 6a's Chrome, three runs, `PressAndRelease` held, the first press within 3 T; no golden moved.
+- Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/MutantSurface.kt`,
+  `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/BodyShader.kt`

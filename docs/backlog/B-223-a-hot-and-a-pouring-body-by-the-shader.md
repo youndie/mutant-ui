@@ -22,6 +22,7 @@ edge changes in the frame of the press and again when the body cools.
   are.
 - What stays on paths is named, with its share of the bench's time.
 - B-132 is the other half: once both ways round alike, a hand-over that remains shows nothing.
+- In the phone's Chrome a pressed card is the dearest look of all, 7 % of a press's frames missed: [B-290](B-290-a-pressed-card-in-the-phones-chrome.md) asks it to hold.
 - Rejected: building hot frames ahead: the heat of the next tick is not known until it comes.
 
 - AC:
