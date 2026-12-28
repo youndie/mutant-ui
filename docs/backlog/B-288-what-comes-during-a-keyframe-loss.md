@@ -1,7 +1,7 @@
 ---
 id: B-288
 title: "What comes or moves during a keyframe loss keeps its body"
-status: wip
+status: done
 priority: P1
 size: S
 stage: stage-7-smooth
@@ -24,3 +24,13 @@ was not there then is in no snapshot, so its icon stands alone until the band ha
   - a body that comes during a loss, by a bud, by tuning in or in one frame, and one that moves, are drawn whole at each of its steps, held by a test that fails without the change
   - a loss over a page where nothing comes or moves is as it was: no golden moves
 - Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/MutantKeyframeLoss.kt`
+
+## Done, 2026-12-28
+
+- As a loss begins it notes where each body stands. One it did not note, or that has gone more than a pixel from there, is not cut by the band and draws whole over it (`MoshScene.holds`).
+- **A scroll is left as it was**: a body inside a container that scrolls keeps the band's picture wherever it is carried, as B-198 and the KDoc have it. A row that a list brings in meanwhile is new, and draws whole.
+- **The band keeps its ghost**: where a moved body stood, its broken picture stays until the band recovers, as everything there does.
+- `KeyframeLossComersTest`: a body that comes in one frame, tunes in, buds, or is moved by the layout or a layer, at five steps of a loss. Before, all but four of 5 520 px inside one that had come were wrong.
+
+- [x] what comes or moves is whole at each step
+- [x] no golden moved, and a body that stays is broken as before
