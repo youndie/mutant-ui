@@ -62,6 +62,8 @@ internal class MotionPart(
 
 internal class MotionPage(
     val script: List<MotionPart>,
+    /** From the page's first frames to the first touch: its first builds are not the gesture's. */
+    val settleMs: Int = 1_000,
     val content: @Composable () -> Unit,
 )
 
@@ -144,7 +146,7 @@ private class MotionRun(
                 show(page)
                 // Its first frames compose and build it, and may take seconds: the settling is counted from their end.
                 repeat(FIRST_FRAMES) { frames.next() }
-                hand.wait(SETTLE_MS)
+                hand.wait(page.settleMs)
                 pageFrom = log.count
                 for (part in page.script) play(part)
             }
@@ -167,8 +169,6 @@ private class MotionRun(
     }
 
     private companion object {
-        /** From a page's first frames to the first touch: its first builds are not the gesture's. */
-        const val SETTLE_MS = 1_000
         const val FIRST_FRAMES = 3
     }
 }

@@ -123,6 +123,7 @@ private fun blankPage(
                 late()
             },
         ),
+        QUIET_MS,
     ) {
         Box(
             Modifier.fillMaxSize().background(Color(0xFF10142A)).aim(host, page).pointerInput(Unit) {
@@ -482,3 +483,11 @@ private const val SETTLED_MS = 1_000
 private const val LOSS_AT_MS = 3_300
 private const val HEALED_BY_MS = 200
 private const val DRAWER_THIRD_Y = 170f
+
+/**
+ * B-280: what the blank page waits before its first touch. It is the only quiet page and comes after the heaviest, and once a page
+ * has gone quiet V8 collects what the ones before it left, more than once: 40 to 100 ms of the Pixel's main thread each time, the
+ * last of them some 18 s after the page opened, and none in the minute after. The floor is what the host gives a page that does
+ * nothing, with nothing of another's to clear away.
+ */
+private const val QUIET_MS = 30_000
