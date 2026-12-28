@@ -1,0 +1,40 @@
+jdk.SystemGC {
+  startTime = 18:23:11.167 (2026-12-28)
+  duration = 35.3 ms
+  invokedConcurrent = false
+  eventThread = "DefaultDispatcher-worker-8" (javaThreadId = 54)
+  stackTrace = [
+    java.lang.Runtime.gc()
+    java.lang.System.gc() line: 1573
+    org.jetbrains.skiko.FrameWatcher$start$1.invokeSuspend(Object) line: 32
+    kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(Object) line: 34
+    kotlinx.coroutines.DispatchedTask.run() line: 100
+    kotlinx.coroutines.internal.LimitedDispatcher$Worker.run() line: 124
+    kotlinx.coroutines.scheduling.TaskImpl.run() line: 89
+    kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(Task) line: 586
+    kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(Task) line: 798
+    kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker() line: 717
+    kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run() line: 704
+  ]
+}
+
+jdk.SystemGC {
+  startTime = 18:23:41.213 (2026-12-28)
+  duration = 27.4 ms
+  invokedConcurrent = false
+  eventThread = "DefaultDispatcher-worker-1" (javaThreadId = 35)
+  stackTrace = [
+    java.lang.Runtime.gc()
+    java.lang.System.gc() line: 1573
+    org.jetbrains.skiko.FrameWatcher$start$1.invokeSuspend(Object) line: 32
+    kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(Object) line: 34
+    kotlinx.coroutines.DispatchedTask.run() line: 100
+    kotlinx.coroutines.internal.LimitedDispatcher$Worker.run() line: 124
+    kotlinx.coroutines.scheduling.TaskImpl.run() line: 89
+    kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(Task) line: 586
+    kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(Task) line: 798
+    kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker() line: 717
+    kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run() line: 704
+  ]
+}
+
