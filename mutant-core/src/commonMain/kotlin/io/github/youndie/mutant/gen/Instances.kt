@@ -682,7 +682,7 @@ internal fun taperInto(
         lx[2 * n - 1 - i] = xs[i] - nx * hw
         ly[2 * n - 1 - i] = ys[i] - ny * hw
     }
-    builder.addLoop(lx, ly, 2 * n, 0.0)
+    builder.addLoop(0, 2 * n, 0.0, { lx[it] }, { ly[it] })
 }
 
 /** B-137: the chance that an edge block has a block of its size past the contour. */

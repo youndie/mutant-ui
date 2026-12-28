@@ -53,39 +53,56 @@ internal class GenPathBuilder {
     private val loops = ArrayList<IntArray>()
 
     /**
-     * Adds one smoothed loop through [xs], [ys] (`n` points): points closer than [minStep] in
-     * Manhattan distance to the last kept one are dropped; fewer than three kept points add nothing.
+     * Adds one smoothed loop through the points ([x], [y]) from [from] until [to]: points closer than [minStep] in
+     * Manhattan distance to the last kept one are dropped; fewer than three kept points add nothing. The points are gone through
+     * twice, to count those kept and to write them, so that nothing is made but the loop itself (B-287).
      */
-    fun addLoop(
-        xs: DoubleArray,
-        ys: DoubleArray,
-        count: Int,
+    inline fun addLoop(
+        from: Int,
+        to: Int,
         minStep: Double,
+        x: (Int) -> Double,
+        y: (Int) -> Double,
     ) {
-        val kx = DoubleArray(count)
-        val ky = DoubleArray(count)
         var n = 0
-        for (i in 0 until count) {
-            val x = xs[i]
-            val y = ys[i]
-            if (n == 0 || kotlin.math.abs(x - kx[n - 1]) + kotlin.math.abs(y - ky[n - 1]) > minStep) {
-                kx[n] = x
-                ky[n] = y
+        var lastX = 0.0
+        var lastY = 0.0
+        for (i in from until to) {
+            val px = x(i)
+            val py = y(i)
+            if (n == 0 || kotlin.math.abs(px - lastX) + kotlin.math.abs(py - lastY) > minStep) {
+                lastX = px
+                lastY = py
                 n++
             }
         }
         if (n < 3) return
+        val firstX = x(from)
+        val firstY = y(from)
         val out = IntArray(2 + 4 * n)
-        out[0] = GenPath.toTenths((kx[n - 1] + kx[0]) / 2)
-        out[1] = GenPath.toTenths((ky[n - 1] + ky[0]) / 2)
-        for (i in 0 until n) {
-            val k = if (i + 1 == n) 0 else i + 1
-            out[2 + 4 * i] = GenPath.toTenths(kx[i])
-            out[3 + 4 * i] = GenPath.toTenths(ky[i])
-            out[4 + 4 * i] = GenPath.toTenths((kx[i] + kx[k]) / 2)
-            out[5 + 4 * i] = GenPath.toTenths((ky[i] + ky[k]) / 2)
+        out[0] = GenPath.toTenths((lastX + firstX) / 2)
+        out[1] = GenPath.toTenths((lastY + firstY) / 2)
+        var at = 2
+        lastX = firstX
+        lastY = firstY
+        for (i in from + 1..to) {
+            // After the last point kept comes the first again.
+            val px = if (i < to) x(i) else firstX
+            val py = if (i < to) y(i) else firstY
+            if (i < to && !(kotlin.math.abs(px - lastX) + kotlin.math.abs(py - lastY) > minStep)) continue
+            out[at] = GenPath.toTenths(lastX)
+            out[at + 1] = GenPath.toTenths(lastY)
+            out[at + 2] = GenPath.toTenths((lastX + px) / 2)
+            out[at + 3] = GenPath.toTenths((lastY + py) / 2)
+            at += 4
+            lastX = px
+            lastY = py
         }
-        loops += out
+        add(out)
+    }
+
+    fun add(loop: IntArray) {
+        loops += loop
     }
 
     /** A dot: nothing to fill, and its stroke with round joins is a disc as wide as the line (B-267). */
