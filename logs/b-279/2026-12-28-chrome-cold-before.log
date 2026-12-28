@@ -1,0 +1,4 @@
+# COLD=1 node scripts/gpu-programs.mjs at 2368e6c1, before the fix
+PressAndRelease: 32 programs, the warm-up under way
+Menu: in                           1  cff6dbb4 (116.5 ms)
+33 of 63 programs linked inside a gesture; the first menu's longest interval 135 ms

@@ -83,7 +83,6 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-234](docs/backlog/B-234-the-joined-body-by-the-shader.md) `[ ]` | A joined body drawn by the shader | P1 | M | B-233 |
 | [B-240](docs/backlog/B-240-the-morph-on-every-platform.md) `[ ]` | The morph holds the bar on every platform | P1 | M | B-216, B-234, B-236, B-237, B-239 |
 | [B-254](docs/backlog/B-254-the-warm-up-on-windows.md) `[ ]` | The warm-up of GPU programs, measured on Windows | P1 | S | B-227 |
-| [B-279](docs/backlog/B-279-the-first-menu-in-a-browser.md) `[ ]` | The first menu of a page opens within the bar | P1 | S | - |
 | [B-109](docs/backlog/B-109-bodies-as-vectors-in-the-browser.md) `[ ]` | Resting bodies as vectors in the browser | P2 | S | - |
 | [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P2 | M | - |
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
@@ -92,8 +91,9 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-282](docs/backlog/B-282-what-stops-safari.md) `[ ]` | A sheet in Safari misses too many frames | P2 | M | - |
 | [B-283](docs/backlog/B-283-the-demo-of-joining-bodies.md) `[ ]` | The demo shows bodies that join, wherever it is shown | P2 | L | - |
 | [B-275](docs/backlog/B-275-menu-out-of-its-anchor.md) `[ ]` | A menu comes out of the button that opened it | P3 | L | B-240 |
+| [B-285](docs/backlog/B-285-a-cards-first-press-links-a-program.md) `[ ]` | A card's first press links a GPU program | P3 | S | - |
 
-## Closed (266)
+## Closed (267)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -367,6 +367,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-270](docs/backlog/B-270-a-test-past-its-minute.md) `[x]` - A test runs past its minute on the runner and holds up publishing
 - [B-276](docs/backlog/B-276-the-bench-lets-go-of-a-played-page.md) `[x]` - The motion bench lets go of a page it has played
 - [B-277](docs/backlog/B-277-a-sheet-and-a-drawer-open-within-a-frame.md) `[x]` - A sheet and a drawer open without a long frame
+- [B-279](docs/backlog/B-279-the-first-menu-in-a-browser.md) `[x]` - The first menu of a page opens within the bar
 
 **Bodies in a group join, part, bud and become one another on every host within the same bar**
 
