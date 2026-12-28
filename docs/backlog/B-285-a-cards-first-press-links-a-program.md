@@ -26,10 +26,10 @@ page of bodies opens, its bodies are in the atlas with the steps' contours, and 
 the steps, only the quiet.
 
 - The last step, one small contour, is drawn for thirty frames: on the M1 the program comes some ten frames after the other steps are done, 0.5 to 0.9 s before the press. In four runs of the changed page no
-  program is linked inside a gesture; of `main`, one in each of three. The page links the same 63 as before.
+  program is linked inside a gesture; of `main`, one in each of two. The page links the same 63 as before.
 - Tried and dropped: a contour drawn without smoothing, which goes past the atlas. One run of it read 0, by chance, the page having been quiet for a frame while it opened; two more read 1, and it linked a
   program nobody else draws with. One run is no reading here.
-- In one run of `main` of four the body's own program off the pixel grid came at the first venom instead of while the page opened. It was not seen again.
+- In one of those two runs of `main` the body's own program off the pixel grid came at the first venom instead of while the page opened. It was not seen again.
 - Not looked for: since which commit. Not measured: Windows, [B-254](B-254-the-warm-up-on-windows.md).
 
 - [x] `scripts/gpu-programs.mjs` finds no program linked inside a gesture and exits 0 (`logs/b-285/`)
