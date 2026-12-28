@@ -1,0 +1,11 @@
+ANGLE (ARM, Mali-G78, OpenGL ES 3.2)
+snackbar alone                298 kpx  0.83 ms  2.8 ns/px  0.75..0.93
+fab alone                      78 kpx  0.35 ms  4.5 ns/px  0.31..0.37
+chip alone                     87 kpx  0.41 ms  4.7 ns/px  0.35..0.44
+card alone                    387 kpx  1.09 ms  2.8 ns/px  0.98..1.20
+snackbar and fab, apart 60    437 kpx  1.38 ms  3.1 ns/px  1.18..1.65
+snackbar and fab, 8 dp        437 kpx  2.54 ms  5.8 ns/px  2.18..2.75
+snackbar and fab, 0 dp        437 kpx  2.16 ms  4.9 ns/px  1.84..2.44
+snackbar and fab, inside      373 kpx  1.98 ms  5.3 ns/px  1.85..2.09
+chips, 2 dp                   142 kpx  0.91 ms  6.4 ns/px  0.86..1.01
+chips, 8 dp                   146 kpx  0.97 ms  6.6 ns/px  0.85..1.20

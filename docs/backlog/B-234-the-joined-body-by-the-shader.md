@@ -36,7 +36,7 @@ are two reads and one smooth minimum: moving a body then changes a uniform and b
 - From [B-235](B-235-two-looks-in-one-body.md): the later body of a pair ends at the seam, half the difference of the two distances and a
   wave, but only where the earlier one's fill lies under it; the outline's width, the shadow's clip and the red's line are
   each one more value at a node there, and here one more expression a pixel.
-- The reading asked for above needs the phone, so the item waits for it (2026-12-24).
+- The reading asked for above needed the phone; it is below (2026-12-28).
 
 - AC:
   - against the paths, a pair at eight gaps in both themes is within the body shader's own parity line, 0.5 %
@@ -44,3 +44,20 @@ are two reads and one smooth minimum: moving a body then changes a uniform and b
   - on the Pixel 6a in Chrome a pair under a finger holds B-245's bar; the outlines looked at on the phone
 - Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/BodyShader.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/BodyShaderField.kt`
+
+## The reading asked for first, 2026-12-28: the GPU can
+
+B-230's shader, two fields and the join at the nodes of the nearer one's grid, in a page of its own, on two real fields. Forty draws of a pair at 2.625 pixels a dp and a read of one pixel that waits for them, the median of eight
+rounds (`logs/b-234/`). Without the still layers and the flow lines, and in full precision throughout, where the kit's shader has halves.
+
+| ms a draw | Pixel 6a, Mali-G78 | M1 |
+|---|---|---|
+| a card alone, for the scale of it | 1.09 | 0.77 |
+| a snackbar alone; a round button alone | 0.83; 0.35 | 0.76; 0.25 |
+| the two, out of reach | 1.38 | 0.82 |
+| **the two, 8 dp apart; touching** | **2.54; 2.16** | 2.55; 2.59 |
+| two chips, 2 dp apart; 8 | 0.91; 0.97 | 0.79; 0.83 |
+
+- **A pair costs the phone's GPU about a millisecond more than its two bodies apart**, of the 16.7 a frame has. By paths the same moment takes the page's one thread 25 to 30 ms at the 95th percentile
+  ([B-283](B-283-the-demo-of-joining-bodies.md)). So the browser joins by the shader.
+- **What it does not tell**: the phone may clock its GPU higher under forty draws in a row than under one a frame. That is read again in the kit itself.
