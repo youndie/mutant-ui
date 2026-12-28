@@ -1,7 +1,7 @@
 ---
 id: B-289
 title: "LateInstanceTest passes on a machine with no core to spare"
-status: open
+status: wip
 priority: P2
 size: S
 stage: stage-7-smooth
