@@ -34,7 +34,7 @@ class DemoPhoneTest {
     fun `a fling that reaches a tab's top stops there, and the page stays where the finger left it`() =
         demoPage(289f) { scroll ->
             assertEquals(289, scroll.value, "the page scrolled to the phone")
-            onNodeWithText(s.findRecording, useUnmergedTree = true).performTouchInput {
+            onNodeWithText(s.archiveWord, useUnmergedTree = true).performTouchInput {
                 swipeDown(startY = 4f, endY = 200f, durationMillis = 80)
             }
             // The drag itself goes on to the page, the phone's tab being at its top; its fling does not. The drag's last

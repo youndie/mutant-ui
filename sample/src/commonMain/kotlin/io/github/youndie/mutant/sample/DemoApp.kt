@@ -18,6 +18,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.movableContentWithReceiverOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,11 +42,14 @@ import io.github.youndie.mutant.components.MutantIconButton
 import io.github.youndie.mutant.components.MutantNavigationBar
 import io.github.youndie.mutant.components.MutantNavigationDrawer
 import io.github.youndie.mutant.components.MutantNavigationItem
+import io.github.youndie.mutant.components.MutantSnackbar
+import io.github.youndie.mutant.components.MutantSnackbarDock
 import io.github.youndie.mutant.components.MutantTooltipBox
 import io.github.youndie.mutant.components.MutantTopAppBar
 import io.github.youndie.mutant.icons.MutantIcons
 import io.github.youndie.mutant.surface.MutantScreen
 import io.github.youndie.mutant.theme.MutantTheme
+import kotlinx.coroutines.delay
 
 /** The demo app's four destinations, the navigation bar's and the drawer's, in their order. */
 internal enum class DemoTab { OnAir, Queue, Search, Settings }
@@ -165,7 +169,7 @@ internal fun DemoApp(
         } else {
             holder.SaveableStateProvider(nav.tab) {
                 when (nav.tab) {
-                    DemoTab.OnAir -> Library(s, tapes, nav, stage)
+                    DemoTab.OnAir -> Library(s, tapes, queue, nav, stage)
                     DemoTab.Queue -> Queue(s, queue, nav, tapes, stage)
                     DemoTab.Search -> Search(s, tapes, nav, stage)
                     DemoTab.Settings -> Settings(s, nav, stage)
@@ -214,6 +218,72 @@ internal class DemoStage(
         under(content)
         if (!bare) box.bar()
         over(floating)
+    }
+}
+
+/** What a screen of the demo has just done, said by a snackbar for four seconds, with a way back where there is one. */
+@Stable
+internal class DemoMessage {
+    var visible by mutableStateOf(false)
+        private set
+    var text by mutableStateOf("")
+        private set
+    var undo by mutableStateOf<(() -> Unit)?>(null)
+        private set
+    private var said by mutableIntStateOf(0)
+
+    fun show(
+        text: String,
+        undo: (() -> Unit)? = null,
+    ) {
+        this.text = text
+        this.undo = undo
+        visible = true
+        said++
+    }
+
+    fun hide() {
+        visible = false
+    }
+
+    @Composable
+    fun HideInTime() {
+        LaunchedEffect(said) {
+            if (said == 0) return@LaunchedEffect
+            delay(MESSAGE_MS)
+            hide()
+        }
+    }
+
+    private companion object {
+        const val MESSAGE_MS = 4_000L
+    }
+}
+
+/** B-283: a tab's button over its navigation bar, [message]'s snackbar lifting it as it comes up. */
+@Composable
+internal fun DemoDock(
+    box: BoxScope,
+    s: SampleStrings,
+    message: DemoMessage,
+    fab: @Composable () -> Unit,
+) = with(box) {
+    MutantSnackbarDock(
+        fab,
+        // Its own foot is 18 dp: the button stands 84 over the screen's, clear of the bar.
+        Modifier.align(Alignment.BottomCenter).padding(bottom = 66.dp),
+        windowInsets = WindowInsets(0),
+    ) {
+        MutantSnackbar(
+            message.text,
+            visible = message.visible,
+            actionLabel = if (message.undo != null) s.undo else null,
+            onAction = {
+                message.undo?.invoke()
+                message.hide()
+            },
+            key = "demo-message",
+        )
     }
 }
 

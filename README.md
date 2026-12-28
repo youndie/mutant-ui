@@ -7,12 +7,15 @@ unkeyed one takes its place in the composition for a key ([B-206](docs/backlog/B
 holds from launch to launch but not from one platform's host to another's. There is no Material dependency.
 
 <p>
-  <img src="mutant-core/src/desktopTest/snapshots/design/Demo_Library_Efir.png" width="300" alt="The demo's library screen in the dark Efir palette">
+  <img src="docs/images/demo/joins.gif" width="300" alt="The demo: actions bud out of the round button, a message lifts it, the search opens out of its icon, and in the queue the button and the message grow together">
   &nbsp;
-  <img src="mutant-core/src/desktopTest/snapshots/design/Demo_Recording_Kopiya.png" width="300" alt="The demo's recording screen in the light Kopiya palette">
+  <img src="docs/images/demo/recording-kopiya.png" width="300" alt="The demo's recording screen in the light Kopiya palette, its three controls grown into one body">
 </p>
 
-*Both pictures are the kit's own screenshot goldens, so they show what the code at this commit draws.*
+*Both are drawn by the code of this repository: `./gradlew :sample:demoPictures --args="$PWD/docs/images/demo"` makes them.*
+
+Bodies near each other flow together, bud out of one another and become one another: a button lets its actions out, a dialog
+comes out of the button that asks for it and goes back into it.
 
 **[Try it in the browser →](https://youndie.github.io/mutant-ui/)** Every component on one page, both palettes,
 reduce motion, the clean signal and the demo screens.

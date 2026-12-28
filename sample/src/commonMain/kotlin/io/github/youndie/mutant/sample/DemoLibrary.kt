@@ -11,16 +11,26 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.youndie.mutant.components.MutantBottomSheet
@@ -33,25 +43,34 @@ import io.github.youndie.mutant.components.MutantCarouselItem
 import io.github.youndie.mutant.components.MutantChip
 import io.github.youndie.mutant.components.MutantCocoon
 import io.github.youndie.mutant.components.MutantEmptyState
-import io.github.youndie.mutant.components.MutantFab
+import io.github.youndie.mutant.components.MutantIconButton
+import io.github.youndie.mutant.components.MutantSearchBar
 import io.github.youndie.mutant.components.MutantSegmentedButton
-import io.github.youndie.mutant.components.MutantTextField
-import io.github.youndie.mutant.components.MutantTooltipBox
+import io.github.youndie.mutant.components.MutantSpeedDial
+import io.github.youndie.mutant.components.MutantSpeedDialAction
 import io.github.youndie.mutant.icons.MutantIcons
 import io.github.youndie.mutant.illustration.MutantIllustrationKind
 import io.github.youndie.mutant.surface.MutantAppear
+import io.github.youndie.mutant.surface.MutantMorphGroup
+import io.github.youndie.mutant.surface.MutantMorphKey
 import io.github.youndie.mutant.surface.MutantScreen
 import io.github.youndie.mutant.theme.MutantTheme
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun Library(
     s: SampleStrings,
     tapes: List<Cassette>,
+    queue: SnapshotStateList<Cassette>,
     nav: DemoNav,
     stage: DemoStage,
 ) {
     var chosen by rememberSaveable { mutableIntStateOf(1) }
     var query by rememberSaveable { mutableStateOf("") }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
+    val message = remember { DemoMessage() }
+    message.HideInTime()
     var sheet by remember { mutableStateOf(false) }
     var speed by remember { mutableIntStateOf(0) }
     val shown =
@@ -67,12 +86,39 @@ internal fun Library(
     Box(Modifier.fillMaxSize()) {
         stage.Screen(
             this,
-            // The button is the screen's own: it comes and leaves with it.
+            // The button is the screen's own: it comes and leaves with it. B-283: what it can do buds out of it, and a message
+            // lifts it.
             floating = {
-                Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp)) {
-                    MutantTooltipBox(s.newRecording, supportingText = s.recLeft, key = s.newRecording) {
-                        MutantFab(MutantIcons.Add, s.newRecording, { sheet = true }, key = "fab")
-                    }
+                DemoDock(this, s, message) {
+                    MutantSpeedDial(
+                        adding,
+                        { adding = it },
+                        MutantIcons.Add,
+                        s.add,
+                        listOf(
+                            MutantSpeedDialAction(s.newRecording, MutantIcons.Edit),
+                            MutantSpeedDialAction(s.putInQueue, MutantIcons.Schedule),
+                            MutantSpeedDialAction(s.copyToBlank, MutantIcons.Share),
+                        ),
+                        { action ->
+                            when (action) {
+                                0 -> {
+                                    sheet = true
+                                }
+
+                                1 -> {
+                                    val next = shown.map { it.value }.firstOrNull { it !in queue }
+                                    if (next != null) queue.add(next)
+                                    message.show(s.queued) { if (next != null) queue.remove(next) }
+                                }
+
+                                else -> {
+                                    message.show(s.copyStarted)
+                                }
+                            }
+                        },
+                        key = "fab",
+                    )
                 }
             },
         ) {
@@ -80,18 +126,17 @@ internal fun Library(
                 TabBar(s.onAir, s, nav, status = s.clock)
                 TabScroll {
                     Spacer(Modifier.height(8.dp))
-                    MutantTextField(
-                        query,
-                        { query = it },
-                        Modifier.fillMaxWidth(),
-                        prefix = s.search,
-                        placeholder = s.findRecording,
-                        key = "field",
-                    )
+                    LibrarySearch(s, searching, query, { query = it }) {
+                        searching = it
+                        if (!it) query = ""
+                    }
                     Spacer(Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(s.all, s.recordings, s.noise, s.favourites).forEachIndexed { i, label ->
-                            MutantChip(label, chosen == i, { chosen = i }, key = "chipA$i")
+                    // B-283: the filter is one piece: its chips stand near enough to have grown together.
+                    MutantMorphGroup {
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            listOf(s.all, s.recordings, s.noise, s.favourites).forEachIndexed { i, label ->
+                                MutantChip(label, chosen == i, { chosen = i }, key = "chipA$i")
+                            }
                         }
                     }
                     Spacer(Modifier.height(12.dp))
@@ -160,6 +205,88 @@ internal fun Library(
         }
     }
 }
+
+/**
+ * B-283: the library's search: an icon at the end of the shelf's line that becomes the search bar it opens, and before the bar the
+ * arrow that closes it, which buds out of the bar; a cross would stand by the bar's own, which empties it. Escape closes it as well, and the focus goes back to the
+ * icon.
+ */
+@Composable
+private fun LibrarySearch(
+    s: SampleStrings,
+    open: Boolean,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onOpenChange: (Boolean) -> Unit,
+) {
+    val field = remember { FocusRequester() }
+    val icon = remember { FocusRequester() }
+    var asked by remember { mutableStateOf(false) }
+    LaunchedEffect(open) {
+        if (!asked) return@LaunchedEffect
+        asked = false
+        (if (open) field else icon).requestFocus()
+    }
+    // It buds from the bar, so it waits until the bar is there to come out of.
+    var closes by remember { mutableStateOf(open) }
+    LaunchedEffect(open) {
+        if (open) delay(BAR_COMES_MS)
+        closes = open
+    }
+    val turn = { to: Boolean ->
+        asked = true
+        onOpenChange(to)
+    }
+    MutantMorphGroup(
+        Modifier.fillMaxWidth().height(SEARCH_LINE).onPreviewKeyEvent {
+            (open && it.type == KeyEventType.KeyDown && it.key == Key.Escape).also { closes -> if (closes) turn(false) }
+        },
+    ) {
+        Box(contentAlignment = Alignment.CenterStart) {
+            if (!open) Osd(s.archiveWord, MutantTheme.colors.textSecondary, size = 18)
+            MutantMorphKey(SEARCH) {
+                if (open) {
+                    MutantSearchBar(
+                        query,
+                        onQueryChange,
+                        Modifier.fillMaxWidth().padding(start = CLOSE_ROOM).focusRequester(field),
+                        prefix = s.search,
+                        placeholder = s.findRecording,
+                        clearLabel = s.clear,
+                        key = "field",
+                    )
+                } else {
+                    MutantIconButton(
+                        MutantIcons.Search,
+                        s.findRecording,
+                        { turn(true) },
+                        Modifier.align(Alignment.CenterEnd).focusRequester(icon),
+                        key = "field-icon",
+                    )
+                }
+            }
+            // It goes in one frame: the shelf's word stands where it stood.
+            if (open) {
+                Box(Modifier.align(Alignment.CenterStart).size(CLOSE)) {
+                    MutantAppear(closes, from = SEARCH) {
+                        MutantIconButton(MutantIcons.Back, s.close, { turn(false) }, key = "field-close")
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The search's line, as tall as its bar; the button that closes it, and the room it takes from the bar. */
+private val SEARCH_LINE = 56.dp
+private val CLOSE = 48.dp
+private val CLOSE_ROOM = 54.dp
+
+/** The icon and the bar it becomes are one thing. */
+private const val SEARCH = "library-search"
+
+/** What a body takes to become another, and a frame or two more. */
+private const val BAR_COMES_MS = 370L
 
 /** The speeds' hours, in the language's letter. */
 private fun List<String>.localised(s: SampleStrings) =

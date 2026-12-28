@@ -51,7 +51,7 @@ class DemoNavigationTest {
     @Test
     fun `the navigation bar moves between the four tabs`() =
         app {
-            onNodeWithText(s.findRecording, useUnmergedTree = true).assertIsDisplayed()
+            onNodeWithContentDescription(s.findRecording).assertIsDisplayed()
             onNodeWithText(s.queue).performClick()
             settle()
             onNodeWithText(s.copying, useUnmergedTree = true).assertIsDisplayed()
@@ -85,7 +85,7 @@ class DemoNavigationTest {
             onNodeWithText(s.volume, useUnmergedTree = true).assertExists()
             onNodeWithContentDescription(s.back).performClick()
             settle()
-            onNodeWithText(s.findRecording, useUnmergedTree = true).assertIsDisplayed()
+            onNodeWithContentDescription(s.findRecording).assertIsDisplayed()
             assertEquals(0, shows(s.listen), "the recording is closed")
         }
 
