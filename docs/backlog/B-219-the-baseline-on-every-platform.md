@@ -123,3 +123,35 @@ column stands, 19 of 20. The JVM's and the Pixel's logs are in `logs/b-277/`, Sa
 
 **The Pixel 6a natively, the same day**: 16 kinds of 20 at `a81af59b`, after B-278, B-279 and B-284's first part, and **19 of 20** after its second. The carousel is left, not held by its 95th percentile
 ([B-286](B-286-the-carousel-goes-to-its-next-card.md)). Three processes of 11 visits each, the floor holding in all; the logs are in `logs/b-284/`.
+
+## The iPhone 17 natively, 2026-12-28
+
+Three processes of 11 visits at `78526ee5`, iOS 27.2.1, 120 Hz, T 8.33 ms, on a charger, the floor holding in all. **4 kinds of 20 are held.** The logs are in `logs/b-219/`, `-iphone-17-*`.
+
+| Gesture | iOS, iPhone 17 |
+|---|---|
+| PressAndRelease | **not held**: missed 2.32 % |
+| Pour | **not held**: p95 3 T, missed 2.72 % |
+| Melt | **not held**: p95 3 T, max 4 T, missed 3.18 % |
+| Slide | **not held**: p95 3 T, missed 2.20 % |
+| Venom | **not held**: p95 4 T, max 4 T |
+| Tabs | **not held**: p95 3 T, missed 3.18 % |
+| Carousel | **not held**: p95 4 T, max 4 T, missed 2.22 % |
+| CardTunesInAndOut | **not held**: p95 3 T, max 4 T, missed 2.79 % |
+| PullToRefresh | **not held**: p95 3 T, missed 2.03 % |
+| ScrollAndFling | **not held**: p95 3 T, missed 3.30 % |
+| Menu | **not held**: p95 4 T, max 6 T, missed 3.08 %, first 4 T |
+| Tooltip | held |
+| Snackbar | **not held**: p95 3 T, missed 2.43 % |
+| ScreenChange | **not held**: p95 3 T, missed 2.85 % |
+| Sheet | **not held**: p95 3 T |
+| SheetDragged | held |
+| Drawer | **not held**: p95 3 T |
+| DrawerDragged | held |
+| Dialog | held |
+| KeyframeLossUnderAScroll | **not held**: p95 3 T |
+
+- **It is one cause for most of it**: Kotlin/Native's collector, [B-287](B-287-less-garbage-on-ios.md). It is not heat: the losses do not grow from visit to visit, and the third run, begun at nominal heat, is as the
+  first two, begun at fair. It is not B-284 either: `a81af59b` and `78526ee5`, two runs of three visits each in turn, have 82 and 94 such intervals a visit, and the later one has fewer of the thread's own, 39 from 57.
+- **A menu is slow by itself too**: it loses the most frames to the thread's own work, 2.3 %.
+- Left: Safari on the iPhone; Chrome on the Pixel ([B-280](B-280-the-blank-page-wakes-the-collector.md)); Windows.

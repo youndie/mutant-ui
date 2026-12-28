@@ -1,0 +1,43 @@
+---
+id: B-287
+title: "The collector does not take frames on an iPhone"
+status: open
+priority: P0
+size: L
+stage: stage-7-smooth
+blocked_by: []
+---
+
+# B-287 — The collector does not take frames on an iPhone
+
+At 120 Hz an iPhone 17 holds 4 kinds of 20 ([B-219](B-219-the-baseline-on-every-platform.md)). In seven of ten intervals over 1.5 T the main thread did nothing for a frame, and it is
+Kotlin/Native's collector that takes them. It runs some 540 times a visit, seven a second, and the pauses it reports come to 0.4 ms each: what it takes is more than what it reports.
+
+| Version, three visits each | Collections a visit | Intervals over 1.5 T with an idle thread |
+|---|---|---|
+| `98a4236a`, 23 December | 160 | 12 |
+| `41b01cce`, the last good one | 148 | 14 |
+| `f9a98c64`, the bench lets go of its pages | 541 | 77 |
+| `78526ee5`, three times over | 534 | 89 |
+| `78526ee5`, the app's `GC.minHeapBytes` at 128 MB | 81 | 8 |
+
+Where it runs seldom, in the first two versions and in the last, 97 to 100 % of these intervals lie within 60 ms of a collection, where chance would put a quarter or less. At seven a second nearly any
+interval does, so there it is the count that says it: they go with the collections, version by version (`logs/b-219/beside-a-collection.py`).
+
+**It is not a regression of the kit's.** Until [B-276](B-276-the-bench-lets-go-of-a-played-page.md) the bench kept every page it had played, and with a heap that large the collector ran seldom. A consumer's app has
+no such leak, so the reading of 23 December flattered the kit. With the larger floor 15 kinds of 20 are held, over three visits, and the thread's own long frames halve as well.
+
+- **The decision to test.** The kit throws away less: a body's field, its layers and its outline are new arrays on every tick, 0.9 MB for a card by [B-06](B-06-frame-cost.md)'s estimate, and each body has a
+  use for the same ones again at the next. [B-281](B-281-less-garbage-on-the-jvm.md) asks it for the JVM; the arrays are the same, so whichever comes first reads the other.
+- **The app's setting is the app's.** `GC.minHeapBytes` is one line in a consumer's `main` and costs it memory. The kit does not set it; whether the sample does and the README names it is decided once it is
+  known what is left without it.
+- **To find first**: what is allocated, by size and by place, over one visit; and what the collector does to the main thread beside its pauses.
+- Not tried: marking in one thread (`kotlin.native.binary.gcMarkSingleThreaded`): the build with it in `gradle.properties` came out the same to the byte.
+- Rejected: a simpler picture while things move. The owner, 2026-12-27: not for now.
+
+- AC:
+  - on the iPhone 17, three runs of eleven visits with the default collector: no more than a quarter of the collections, and the kinds held named
+  - no golden moves
+- Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/gen/Field.kt`,
+  `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/gen/Frame.kt`,
+  `sample/src/iosMain/kotlin/io/github/youndie/mutant/sample/IosMotionHost.kt`
