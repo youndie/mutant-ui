@@ -1,7 +1,7 @@
 ---
 id: B-284
 title: "New bodies that come in do not hold up the frame"
-status: wip
+status: open
 priority: P0
 size: L
 stage: stage-7-smooth
@@ -49,5 +49,12 @@ three visits. The emulator adds some 10 to 20 ms of its own to a frame, so it is
   frame that shows it waits if it still has to. No picture changes. `HiddenBodyTest` holds it and fails without it.
 - **A menu is another matter.** Its first frame is heavy with something else, likely its popup's window ([B-279](B-279-the-first-menu-in-a-browser.md) asks the same of a browser).
 - **A fling** builds its rows as they come in, in the frame.
+
+**On the M1's JVM in a window**, three runs beside B-278's three. The frame a screen comes in with has at most 20 ms of work, from 33. Intervals missed: a screen change 0.37 % from 0.97, a card 0.31
+from 0.91. The step that shows the screen costs what it did.
+
+The host holds 16 kinds of 20 there, from 19, and not by this change: a slide, a tooltip, a screen and a dialog have each one to three intervals over 3 T in the third run alone. In all but one the
+thread did nothing and the collector little, 124 ms at the longest; the one, 74 ms of work, falls 490 ms into a screen change, where a frame has 0.2 ms at the median. So one run's verdict on this host
+turns on what else the machine does, B-278's 19 as well.
 
 **Left**: the Pixel's reading of the four; the rows of a fling; an item for the menu, if the phone says the same.
