@@ -1,7 +1,7 @@
 ---
 id: B-284
 title: "New bodies that come in do not hold up the frame"
-status: open
+status: done
 priority: P0
 size: L
 stage: stage-7-smooth
@@ -57,4 +57,41 @@ The host holds 16 kinds of 20 there, from 19, and not by this change: a slide, a
 thread did nothing and the collector little, 124 ms at the longest; the one, 74 ms of work, falls 490 ms into a screen change, where a frame has 0.2 ms at the median. So one run's verdict on this host
 turns on what else the machine does, B-278's 19 as well.
 
-**Left**: the Pixel's reading of the four; the rows of a fling; an item for the menu, if the phone says the same.
+**Left** then: the Pixel's reading of the four, and the rows of a fling.
+
+## Iteration 2, 2026-12-28: the phone, and a fling
+
+**The Pixel's reading of the first part**, at `a81af59b`, with B-278's: 16 kinds of 20 held, from 9. A screen, a card, a snackbar and a dialog are. A fling is not (longest 141 ms, 2.81 % missed),
+nor a keyframe loss (65 ms), nor a menu by one opening of 63 (78 ms). The carousel is void: one touch of 66 changed nothing.
+
+**The meter on the phone** gave a fling's worst frame 46 to 50 ms of bodies in 51 to 56 of work, and a menu's 3 in 41. In the fling it was three things:
+
+- **A new body built its first four ticks in the frame.** A frame ahead was let onto another thread only once the body's cache had all four boil phases, and only the frame filled them. The cache is
+  now replaced whole and never changed, so any thread may fill it, and the next tick is built ahead from the first. The body's first picture is the one its build made, too, not one like it made again.
+- **A row was built as it showed**, though the list had measured it 10 to 98 ms before. Nine tenths of a body need its size alone; only its mosaic and flow lines ask where the words are, which
+  is known once it is placed. So that part starts at the first measure (`Priming`), whoever measures it.
+- **The frame waited for a thread on a slow core**: the same card took 8 to 11 ms or 24 to 38. The rows of the grid are now shared, and a frame that would only wait takes what is left of them.
+
+And a body's grid costs half of what it did, on every host and to the bit: 4.5 ms to 2.15 for a card on the M1. The lower half computed the warp's noise a second time, the boil's noise hashed its
+corners for every node, and the edge's was computed deep inside the body, where nothing reads it. `FieldStaticTest` holds the values, `GeneratorExactnessTest` the pictures.
+
+**On the Pixel after it**, three runs of eleven visits: 19 kinds of 20.
+
+| Gesture | Before: longest, missed | After |
+|---|---|---|
+| ScrollAndFling | 141 ms, 2.81 % | 27 ms, 0.02 % |
+| KeyframeLossUnderAScroll | 65 ms, 1.01 % | 41 ms, 0.47 % |
+| Menu | 78 ms, 0.90 % | 36 ms, 0.84 % |
+| Carousel | 76 ms, 1.55 % | 50 ms, 0.70 %; its 95th percentile is 3 T, so not held |
+
+What is left of the carousel is not its bodies: [B-286](B-286-the-carousel-goes-to-its-next-card.md).
+
+**A test of the first part's own making passed or failed by the thread's speed**: `ContinuityPlaceTest` films a snackbar twice, and 12 films of 40 differed from the rest by two levels of 255 in one
+frame. A body behind mosaics was drawn sooner or later as its build came, and a first frame has no still layers yet. Under `LocalMutantTickWaits`, which is for such tests, it is waited for again: 40 films of
+40 are the same.
+
+Not measured: the JVM in a window, Safari and iOS after this part.
+
+- [x] on the Pixel 6a, natively, three runs: `ScreenChange`, `Menu`, `CardTunesInAndOut`, `Snackbar`, `Dialog` and `ScrollAndFling` held
+- [x] the continuity gate is green with no new `Cut`
+- [x] no golden moved

@@ -64,7 +64,7 @@ class PanelSetOutTest {
         fun start() =
             body.startFirst(listOf("slow"), CoroutineScope(Dispatchers.Default)) {
                 gate.await()
-                Triple(MutantGenerator("mutant-01").instance(slot, "slow"), FieldCache(), null)
+                Triple(MutantGenerator("mutant-01").instance(slot, "slow"), FieldCache(), null) to null
             }
     }
 

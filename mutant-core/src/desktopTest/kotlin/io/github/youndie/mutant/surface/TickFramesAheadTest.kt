@@ -39,6 +39,7 @@ class TickFramesAheadTest {
         offFrame: Boolean,
         count: Count,
         clock: MutantClock = MutantClock(),
+        waits: Boolean = false,
     ) {
         // Before the content: the kit's clock asks for frames for ever, so the content never goes idle.
         mainClock.autoAdvance = false
@@ -46,6 +47,7 @@ class TickFramesAheadTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(1f),
                 LocalMutantBuildOffFrame provides offFrame,
+                LocalMutantTickWaits provides waits,
                 // The frame alone: drawing a resting body from an image (B-82) is held by BodyAsImageTest.
                 LocalMutantBodyAsImage provides false,
                 LocalMutantFrameProbe provides { ahead, _, _ -> if (ahead) count.ahead++ else count.inFrame++ },
@@ -81,12 +83,22 @@ class TickFramesAheadTest {
     }
 
     @Test
-    fun `once the field cache settles, every resting tick is taken from the frame built ahead`() =
+    fun `a new body builds its first picture in the frame and not one tick after it`() =
+        runComposeUiTest {
+            // B-284: its first four ticks were built in the frame, each filling one boil phase of the cache.
+            val count = Count()
+            card(offFrame = true, count, waits = true)
+            repeat(64) { mainClock.advanceTimeByFrame() }
+            assertEquals(1, count.inFrame, "frames not built ahead, the first among them")
+            assertTrue(count.ahead >= 7, "ticks taken from the frame built ahead: ${count.ahead}")
+        }
+
+    @Test
+    fun `under a window's pace every resting tick is taken from the frame built ahead`() =
         runComposeUiTest {
             val count = Count()
             card(offFrame = true, count)
             ticks()
-            // The first ticks fill the cache's four boil phases in the frame; from then on every tick is taken.
             assertTrue(
                 count.ahead >= 10,
                 "ticks taken from the frame built ahead: ${count.ahead}, in the frame ${count.inFrame}",

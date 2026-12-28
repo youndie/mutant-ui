@@ -120,3 +120,6 @@ column stands, 19 of 20. The JVM's and the Pixel's logs are in `logs/b-277/`, Sa
 
 **After [B-278](B-278-the-venom-in-a-drawer.md)**, the same day, the JVM on the M1 holds 19 kinds of 20 over three runs; a keyframe loss under a scroll is left, its 95th percentile at 3 T
 ([B-281](B-281-less-garbage-on-the-jvm.md)). The logs are in `logs/b-278/`.
+
+**The Pixel 6a natively, the same day**: 16 kinds of 20 at `a81af59b`, after B-278, B-279 and B-284's first part, and **19 of 20** after its second. The carousel is left, not held by its 95th percentile
+([B-286](B-286-the-carousel-goes-to-its-next-card.md)). Three processes of 11 visits each, the floor holding in all; the logs are in `logs/b-284/`.

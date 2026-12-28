@@ -1,0 +1,7 @@
+08:34:30 pixel-native-1 before  temperature: 311 Thermal Status: 0 mWakefulness=Awake mWakefulness=1 
+08:48:10 pixel-native-1 after  temperature: 317 Thermal Status: 0 mWakefulness=Awake mWakefulness=1 
+08:48:10 pixel-native-2 before  temperature: 317 Thermal Status: 0 mWakefulness=Awake mWakefulness=1 
+09:01:49 pixel-native-2 after  temperature: 320 Thermal Status: 0 mWakefulness=Awake mWakefulness=1 
+09:01:50 pixel-native-3 before  temperature: 320 Thermal Status: 0 mWakefulness=Awake mWakefulness=1 
+09:15:29 pixel-native-3 after  temperature: 328 Thermal Status: 0 mWakefulness=Awake mWakefulness=1 
+09:15:30 end  temperature: 328 Thermal Status: 0 mWakefulness=Awake mWakefulness=1 

@@ -70,19 +70,18 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (18)
+## Open (17)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
 | [B-219](docs/backlog/B-219-the-baseline-on-every-platform.md) `[ ]` | The motion baseline on every platform | P0 | M | B-216, B-217, B-218 |
-| [B-278](docs/backlog/B-278-the-venom-in-a-drawer.md) `[ ]` | The venom runs down a drawer without a long frame | P0 | S | - |
 | [B-280](docs/backlog/B-280-the-blank-page-wakes-the-collector.md) `[ ]` | The bench's blank page does not wake the browser's collector | P0 | S | - |
-| [B-284](docs/backlog/B-284-new-bodies-do-not-hold-up-the-frame.md) `[ ]` | New bodies that come in do not hold up the frame | P0 | L | - |
 | [B-223](docs/backlog/B-223-a-hot-and-a-pouring-body-by-the-shader.md) `[ ]` | A pressed, pouring, sliding or hovered body stays on the shader | P1 | L | B-219 |
 | [B-226](docs/backlog/B-226-a-screens-first-visit.md) `[ ]` | A screen composed for the first time holds the bar | P1 | M | B-219 |
 | [B-234](docs/backlog/B-234-the-joined-body-by-the-shader.md) `[ ]` | A joined body drawn by the shader | P1 | M | B-233 |
 | [B-240](docs/backlog/B-240-the-morph-on-every-platform.md) `[ ]` | The morph holds the bar on every platform | P1 | M | B-216, B-234, B-236, B-237, B-239 |
 | [B-254](docs/backlog/B-254-the-warm-up-on-windows.md) `[ ]` | The warm-up of GPU programs, measured on Windows | P1 | S | B-227 |
+| [B-286](docs/backlog/B-286-the-carousel-goes-to-its-next-card.md) `[ ]` | The carousel goes to its next card within two frames | P1 | S | - |
 | [B-109](docs/backlog/B-109-bodies-as-vectors-in-the-browser.md) `[ ]` | Resting bodies as vectors in the browser | P2 | S | - |
 | [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P2 | M | - |
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
@@ -93,7 +92,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-275](docs/backlog/B-275-menu-out-of-its-anchor.md) `[ ]` | A menu comes out of the button that opened it | P3 | L | B-240 |
 | [B-285](docs/backlog/B-285-a-cards-first-press-links-a-program.md) `[ ]` | A card's first press links a GPU program | P3 | S | - |
 
-## Closed (267)
+## Closed (269)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -367,7 +366,9 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-270](docs/backlog/B-270-a-test-past-its-minute.md) `[x]` - A test runs past its minute on the runner and holds up publishing
 - [B-276](docs/backlog/B-276-the-bench-lets-go-of-a-played-page.md) `[x]` - The motion bench lets go of a page it has played
 - [B-277](docs/backlog/B-277-a-sheet-and-a-drawer-open-within-a-frame.md) `[x]` - A sheet and a drawer open without a long frame
+- [B-278](docs/backlog/B-278-the-venom-in-a-drawer.md) `[x]` - The venom runs down a drawer without a long frame
 - [B-279](docs/backlog/B-279-the-first-menu-in-a-browser.md) `[x]` - The first menu of a page opens within the bar
+- [B-284](docs/backlog/B-284-new-bodies-do-not-hold-up-the-frame.md) `[x]` - New bodies that come in do not hold up the frame
 
 **Bodies in a group join, part, bud and become one another on every host within the same bar**
 
