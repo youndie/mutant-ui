@@ -28,7 +28,12 @@ public class MutantTextStyles internal constructor(
 ) {
     /** Handjet, for screen and dialog titles: the design sets them at 22, 24, 26 or 28. */
     public fun display(size: TextUnit = 26.sp): TextStyle =
-        TextStyle(fontFamily = fonts?.display, fontSize = size, color = colors.text).cssLine(MutantFaceMetrics.Handjet)
+        TextStyle(
+            fontFamily = fonts?.display,
+            fontSize = size,
+            color = colors.text,
+            platformStyle = platformTextRaster(),
+        ).cssLine(MutantFaceMetrics.Handjet)
 
     /** Handjet tracked 1, for on-screen lines, counters and badges: 14, 16, 18 or 20, in the theme's OSD amber. */
     public fun osd(size: TextUnit = 20.sp): TextStyle =
@@ -37,6 +42,7 @@ public class MutantTextStyles internal constructor(
             fontSize = size,
             letterSpacing = OSD_TRACKING.sp,
             color = colors.textOsd,
+            platformStyle = platformTextRaster(),
         ).cssLine(MutantFaceMetrics.Handjet)
 
     /** Rubik, for body text and labels: 11, 13, 14, 15 or 16, regular or [FontWeight.Medium]. */
@@ -44,8 +50,13 @@ public class MutantTextStyles internal constructor(
         size: TextUnit = 15.sp,
         weight: FontWeight = FontWeight.Normal,
     ): TextStyle =
-        TextStyle(fontFamily = fonts?.text, fontSize = size, fontWeight = weight, color = colors.text)
-            .cssLine(MutantFaceMetrics.Rubik)
+        TextStyle(
+            fontFamily = fonts?.text,
+            fontSize = size,
+            fontWeight = weight,
+            color = colors.text,
+            platformStyle = platformTextRaster(),
+        ).cssLine(MutantFaceMetrics.Rubik)
 }
 
 /** The OSD role's tracking, CSS px (`mutant.type.osd.letter-spacing`). */

@@ -48,7 +48,7 @@ android {
 
     // B-239: the morph's stage, for a look under a finger.
     sourceSets.getByName("main").kotlin.directories +=
-        "../sample/src/commonMain/kotlin/io/github/youndie/mutant/sample/morph"
+        listOf("morph", "scroll").map { "../sample/src/commonMain/kotlin/io/github/youndie/mutant/sample/$it" }
 
     // Release with R8, because a debuggable Compose app runs paths no user does and any frame time would be meaningless.
     // Signed with the debug key: it is installed by hand onto one phone, never shipped.

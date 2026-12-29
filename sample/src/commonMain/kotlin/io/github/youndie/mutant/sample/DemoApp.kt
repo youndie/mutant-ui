@@ -9,9 +9,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -47,6 +45,7 @@ import io.github.youndie.mutant.components.MutantSnackbarDock
 import io.github.youndie.mutant.components.MutantTooltipBox
 import io.github.youndie.mutant.components.MutantTopAppBar
 import io.github.youndie.mutant.icons.MutantIcons
+import io.github.youndie.mutant.sample.scroll.steadyVerticalScroll
 import io.github.youndie.mutant.surface.MutantScreen
 import io.github.youndie.mutant.theme.MutantTheme
 import kotlinx.coroutines.delay
@@ -336,7 +335,7 @@ internal fun Osd(
 /** A tab's content under its bar: scrolls, and leaves room at the end for the navigation bar over it. */
 @Composable
 internal fun TabScroll(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().steadyVerticalScroll()) {
         content()
         Spacer(Modifier.height(112.dp))
     }

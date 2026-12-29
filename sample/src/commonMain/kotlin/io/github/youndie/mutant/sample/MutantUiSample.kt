@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -30,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import io.github.youndie.mutant.components.MutantChip
 import io.github.youndie.mutant.components.MutantSwitch
 import io.github.youndie.mutant.components.MutantTooltipBox
+import io.github.youndie.mutant.sample.scroll.steadyVerticalScroll
 import io.github.youndie.mutant.surface.mutantTape
 import io.github.youndie.mutant.theme.MutantTheme
 import io.github.youndie.mutant.tokens.MutantPalettes
@@ -95,7 +95,7 @@ fun MutantUiSample(
                 LocalLayoutDirection provides
                     if (settings.rightToLeft) LayoutDirection.Rtl else LocalLayoutDirection.current,
             ) {
-                Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(24.dp)) {
+                Column(Modifier.fillMaxSize().steadyVerticalScroll(scroll).padding(24.dp)) {
                     Header(settings, strings)
                     when (settings.page) {
                         SamplePage.Components -> ComponentsPage(strings, settings.group) { settings.group = it }

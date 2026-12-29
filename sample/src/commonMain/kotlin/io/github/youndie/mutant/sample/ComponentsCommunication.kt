@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +42,7 @@ import io.github.youndie.mutant.components.MutantTooltipBox
 import io.github.youndie.mutant.icons.MutantIcons
 import io.github.youndie.mutant.illustration.MutantIllustration
 import io.github.youndie.mutant.illustration.MutantIllustrationKind
+import io.github.youndie.mutant.sample.scroll.steadyVerticalScroll
 
 // The sections of Communication, in the catalogue's order (`SpecCatalogue.kt`); `ComponentsPage` lays them out.
 
@@ -212,7 +211,7 @@ internal fun Pulls(s: SampleStrings) {
                     refreshingLabel = s.refreshingWord,
                     doneLabel = s.refreshedWord,
                 ) {
-                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Column(Modifier.steadyVerticalScroll()) {
                         repeat(8) { MutantListItem("${s.untitled} ${it + 1}", key = "pull-row-$it") }
                     }
                 }

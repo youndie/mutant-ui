@@ -10,3 +10,32 @@ for (const side of ['width', 'height']) {
     },
   });
 }
+
+// While two fingers scale the page Safari tells of every step of it, and on each Compose makes its canvas anew and lays the whole page out
+// again, dozens of times a second. Compose hears of the scale once it stands: until then the browser scales the picture there is.
+{
+  const view = window.visualViewport;
+  const STANDS_MS = 150, LONGEST_MS = 1000;
+  let told = view.scale, fingers = 0, timer = 0, since = 0, telling = false;
+  const tell = () => {
+    if (fingers > 1 && performance.now() - since < LONGEST_MS) {
+      timer = setTimeout(tell, STANDS_MS);
+      return;
+    }
+    timer = 0;
+    told = view.scale;
+    telling = true;
+    view.dispatchEvent(new Event('resize'));
+    telling = false;
+  };
+  view.addEventListener('resize', (event) => {
+    if (telling || (view.scale === told && !timer)) return;
+    event.stopImmediatePropagation();
+    since = performance.now();
+    clearTimeout(timer);
+    timer = setTimeout(tell, STANDS_MS);
+  });
+  for (const type of ['touchstart', 'touchend', 'touchcancel']) {
+    window.addEventListener(type, (event) => { fingers = event.touches.length; }, { capture: true, passive: true });
+  }
+}

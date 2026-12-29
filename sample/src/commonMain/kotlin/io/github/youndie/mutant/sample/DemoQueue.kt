@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +26,7 @@ import io.github.youndie.mutant.components.MutantLinearProgress
 import io.github.youndie.mutant.components.MutantListItem
 import io.github.youndie.mutant.components.MutantPullToRefresh
 import io.github.youndie.mutant.icons.MutantIcons
+import io.github.youndie.mutant.sample.scroll.steadyVerticalScroll
 import io.github.youndie.mutant.theme.MutantTheme
 import kotlinx.coroutines.delay
 
@@ -87,7 +86,7 @@ internal fun Queue(
                     doneLabel = s.refreshedWord,
                     key = "demo-ptr",
                 ) {
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    Column(Modifier.fillMaxSize().steadyVerticalScroll()) {
                         // B-174: a row and its divider are keyed by the record, so a tape put in at the top moves the rows
                         // below it with their tiles, dividers and remembered state instead of handing each the one above.
                         for (t in queue) {
