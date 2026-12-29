@@ -6,11 +6,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.clock.MutantClock
@@ -53,6 +57,7 @@ internal class MorphStage(
     var builtHere = 0
         private set
     private var now = 0L
+    private var pixels by mutableFloatStateOf(1f)
     private var root: Job? = null
     private val faults = SceneFaults()
     private val scene =
@@ -60,6 +65,7 @@ internal class MorphStage(
             ImageComposeScene(WIDE, TALL, Density(1f), coroutineContext = faults.context) {
                 root = rememberCoroutineScope().coroutineContext.job.top()
                 CompositionLocalProvider(
+                    LocalDensity provides Density(pixels),
                     LocalMutantFirstFrameWaits provides if (look.browser) false else null,
                     LocalMutantBodyOnGpu provides look.browser,
                     LocalMutantPoolBodies provides (look.browser || look.pool),
@@ -96,6 +102,9 @@ internal class MorphStage(
             faults.raise()
             Shown(px)
         }
+
+    /** The page is scaled: [density] pixels a dp from the next frame on, everything laid out again (B-293). */
+    fun rescale(density: Float) = onUiThread { pixels = density }
 
     /** The next frame once all that was asked for off the frame is built, however busy the machine. */
     fun settled(): Shown {

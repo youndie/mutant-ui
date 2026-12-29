@@ -77,6 +77,13 @@ Put the Tape once on a screen's root, not on each component.
 One clock drives a screen. Where an app shows several screens at once, wrap each in `MutantScreenClock`, so a dialog
 opened in one holds only that one.
 
+### In the browser
+
+Compose gives its canvas a size again whenever the visible part of the page changes, the size it has too, and that wipes it: on an iPhone the page
+blinks as the keyboard comes up. The sample's page loads
+[`steady-canvas.js`](sample/src/wasmJsMain/resources/steady-canvas.js) before Compose, which keeps a size the canvas has already from
+being given to it again; take it into yours ([B-293](docs/backlog/B-293-a-page-that-changes-its-size-in-the-browser.md)).
+
 ### On the desktop
 
 Skiko, which draws Compose on the desktop, asks the JVM for a full collection every thirty seconds, and the window stands still for 30

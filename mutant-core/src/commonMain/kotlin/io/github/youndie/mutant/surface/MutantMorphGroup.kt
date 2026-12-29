@@ -136,6 +136,7 @@ internal class MorphGroup(
     private var root: Offset? = null
     private var rootAt = Double.NaN
     private var rootWent = Offset.Zero
+    private var rootDensity = Float.NaN
 
     fun placed(at: LayoutCoordinates) {
         coords = at
@@ -145,7 +146,10 @@ internal class MorphGroup(
     /** How far the group itself went in the window in the frame of [now], px. */
     fun movedIn(now: Double): Offset {
         val here = coords?.takeIf { it.isAttached }?.positionInRoot() ?: return Offset.Zero
-        val went = here - (root ?: here)
+        val density = members.firstOrNull()?.density ?: rootDensity
+        val went =
+            here - (root?.let { if (rootDensity.isNaN()) it else rescaled(it, rootDensity, here, density) } ?: here)
+        rootDensity = density
         rootWent = if (rootAt == now) rootWent + went else went
         rootAt = now
         root = here
@@ -224,6 +228,7 @@ internal class MorphGroup(
         members -= member
         travellers -= member
         for (o in member.near.keys.toList()) part(member, o)
+        for (o in members) o.forget(member)
     }
 
     // B-268: those the layout moved while one that comes is still to say out of what, and the rows of those gone in the frame of
@@ -643,10 +648,10 @@ internal class MorphGroup(
     ): List<Beside> =
         standing(member).map { s ->
             if (s.of === member) {
-                Beside(g, s.part(frame, member.density))
+                Beside(g, s.part(frame, member))
             } else {
                 val (of, drawn) = checkNotNull(s.of.shown())
-                Beside(of, s.part(drawn, member.density))
+                Beside(of, s.part(drawn, member))
             }
         }
 
@@ -660,7 +665,7 @@ internal class MorphGroup(
     ): List<BesideNext>? =
         standing(member).map { s ->
             val g = s.of.built()?.first ?: return null
-            BesideNext(g, s.of.next(at) ?: return null) { s.part(it, member.density) }
+            BesideNext(g, s.of.next(at) ?: return null) { s.part(it, member) }
         }
 
     /** How far past its slot, dp, a body can be felt by another: what [FieldJoin] looks over. */
@@ -734,8 +739,11 @@ private class Standing(
 ) {
     fun part(
         frame: BodyFrame,
-        density: Float,
-    ) = JoinPart(frame, at.dx / density, at.dy / density, arms, pulls, over, of.inkNow(), of.castsNow(), of.red, outOf)
+        by: MorphMember,
+    ): JoinPart {
+        val (dx, dy) = by.steadyTo(of, at)
+        return JoinPart(frame, dx, dy, arms, pulls, over, of.inkNow(), of.castsNow(), of.red, outOf)
+    }
 }
 
 /** A body at a draw, itself or one beside it: its instance, its frame and place. */
@@ -1017,11 +1025,25 @@ internal class MorphMember(
         return rect(a, 0.0, 0.0, r, over).overlaps(rect(b, at.dx / density, at.dy / density, 0.0, o.over))
     }
 
+    // B-293: its size and how the others stand to it, in dp, whatever the page is scaled to.
+    private val steadySize = SteadyDp()
+    private val steadyPlaces = HashMap<MorphMember, SteadyDp>()
+
+    /** [at], where [o] stands from it, in dp. */
+    fun steadyTo(
+        o: MorphMember,
+        at: BesideAt,
+    ): DoubleArray = steadyPlaces.getOrPut(o) { SteadyDp() }.of(density, at.dx.toFloat(), at.dy.toFloat())
+
+    /** It is beside [o] no more. */
+    fun forget(o: MorphMember) {
+        steadyPlaces.remove(o)
+    }
+
     /** The box it is drawn in, dp from its slot's corner: the slot, but on its way (B-237, B-256). */
     private fun box(laidOut: Boolean = false): DoubleArray? {
         val size = coords?.size ?: return null
-        val w = size.width / density.toDouble()
-        val h = size.height / density.toDouble()
+        val (w, h) = steadySize.of(density, size.width.toFloat(), size.height.toFloat())
         if (laidOut) return doubleArrayOf(0.0, 0.0, w, h)
         val now = clock.nowMs
         if (travels()) {
@@ -1040,7 +1062,7 @@ internal class MorphMember(
     ): NeckPlace {
         val a = checkNotNull(box(laidOut))
         val b = checkNotNull(o.box(laidOut))
-        val d = density.toDouble()
+        val (dx, dy) = steadyTo(o, at)
         return NeckPlace.of(
             a[2],
             a[3],
@@ -1048,8 +1070,8 @@ internal class MorphMember(
             b[2],
             b[3],
             o.radiusNow(b[2], b[3]),
-            at.dx / d + b[0] - a[0],
-            at.dy / d + b[1] - a[1],
+            dx + b[0] - a[0],
+            dy + b[1] - a[1],
         )
     }
 
