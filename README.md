@@ -80,9 +80,13 @@ opened in one holds only that one.
 ### In the browser
 
 Compose gives its canvas a size again whenever the visible part of the page changes, the size it has too, and that wipes it: on an iPhone the page
-blinks as the keyboard comes up. The sample's page loads
+blinks as the keyboard comes up, and while two fingers scale it the whole page is laid out again at every step. The sample's page loads
 [`steady-canvas.js`](sample/src/wasmJsMain/resources/steady-canvas.js) before Compose, which keeps a size the canvas has already from
-being given to it again; take it into yours ([B-293](docs/backlog/B-293-a-page-that-changes-its-size-in-the-browser.md)).
+being given to it again, and tells Compose of a new scale once it stands; take it into yours
+([B-293](docs/backlog/B-293-a-page-that-changes-its-size-in-the-browser.md)).
+
+A scroll of Compose's is kept in pixels, so a page that is scaled jumps to another place. The sample's
+[`steadyVerticalScroll`](sample/src/commonMain/kotlin/io/github/youndie/mutant/sample/SteadyScroll.kt) keeps it where it was.
 
 ### On the desktop
 

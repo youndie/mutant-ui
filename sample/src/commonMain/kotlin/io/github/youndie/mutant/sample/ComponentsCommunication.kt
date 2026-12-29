@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -212,7 +210,7 @@ internal fun Pulls(s: SampleStrings) {
                     refreshingLabel = s.refreshingWord,
                     doneLabel = s.refreshedWord,
                 ) {
-                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Column(Modifier.steadyVerticalScroll()) {
                         repeat(8) { MutantListItem("${s.untitled} ${it + 1}", key = "pull-row-$it") }
                     }
                 }

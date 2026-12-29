@@ -67,4 +67,38 @@ size again, the one it has: twenty such events, twenty wipes, counted in Chrome 
 - [ ] in Safari in the simulator, the same, and the keyboard
 - [x] in Chrome on the Pixel: the keyboard over the demo's search; from a field of its settings not tried
 - [x] a test on the desktop that changes the density under standing bodies and counts the bodies built; the window's size alone was tried in Chrome by hand, and no body changes
-- [ ] the owner looks at it on their iPhone
+- [x] the owner looks at it on their iPhone: the keyboard is well, the scale is not (iteration 2)
+
+## Iteration 2, 2026-12-29: the owner's iPhone
+
+Two recordings from an iPhone 17, Chrome over WebKit. **The keyboard: no blink.** The scale still showed two things, both seen in Chrome on the Mac as well once the Components page was tried in place of the demo's phone:
+
+- **The drips of some bodies were drawn in and grew again**, for about half a second after each pinch. Iteration 1 let a body be a pixel off the size it had. A label was off by up to 3 dp of 174: in the browser Compose hints its glyphs, and a hinted glyph is a whole number
+  of pixels wide, so its words have another width at every density. For iOS and macOS Compose asks for hinting with the note that it is ignored there; in the browser the text is FreeType's, and it is not. The desktop does ignore it, which is why `PageScaledTest` saw nothing.
+  The kit's text in the browser now asks for no hinting ([`platformTextRaster`](../../mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/type/MutantLine.kt)), as the references are drawn. B-52's rule, that the kit leaves the
+  platform's text settings alone, stands everywhere else.
+- **The page jumped** when the new density came: a scroll is kept in pixels, so 200 dp down at 3 pixels a dp are 111 at 5.4. The sample's scrolls keep their place in dp (`steadyVerticalScroll`), in the frame of the change.
+
+And Safari tells of every step of a pinch, where Chrome on Android tells once at its end: each made the canvas anew and laid the page out again. `steady-canvas.js` now holds these back until the scale has stood for 150 ms, and the browser scales the picture there is meanwhile.
+
+| The Components page, a pinch out to 1.8 and back, M1, headless | before | now |
+|---|---|---|
+| bodies built for a scale | 63 | 0 |
+| frames of over 16.7 ms | 64 of 185 | 4 of 229 |
+
+`scripts/page-scaled.mjs` holds it, by the size and the place of every element Compose tells a screen reader of, in CSS pixels at six scales:
+
+| | wider or narrower, at most | moved, at most | the canvas made in a pinch of 20 steps |
+|---|---|---|---|
+| before | 3.08 | 103 | 20 times |
+| with the hinted text alone | 3.08 | 3.06 | once |
+| now | 0.67 | 1.11 | once |
+
+- Rejected: a wider allowance for a label's width: a body kept at 174 dp in a layout of 171 lies nearer its neighbour than the page puts it, and no number tells a hinted label from a changed one.
+- Rejected: drawing the kept body narrower: its still layers are an image on whole pixels.
+- Not done: the kit's own scrolls (a long menu, a dialog's text, tabs past the edge) still jump at another scale.
+- The words in the browser lie a part of a pixel elsewhere than they did, everywhere on the page: nearer the design.
+
+- [x] in Chrome on the Mac as an iPhone, the Components page and the demo: a change of scale there and back, no body another
+- [x] the keyboard on the owner's iPhone
+- [ ] the scale on the owner's iPhone, after this

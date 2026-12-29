@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -95,7 +94,7 @@ fun MutantUiSample(
                 LocalLayoutDirection provides
                     if (settings.rightToLeft) LayoutDirection.Rtl else LocalLayoutDirection.current,
             ) {
-                Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(24.dp)) {
+                Column(Modifier.fillMaxSize().steadyVerticalScroll(scroll).padding(24.dp)) {
                     Header(settings, strings)
                     when (settings.page) {
                         SamplePage.Components -> ComponentsPage(strings, settings.group) { settings.group = it }

@@ -56,11 +56,15 @@ internal fun TextStyle.cssLine(
 private const val HONOURED = 1.0001f
 
 /**
- * How a parity fixture rasterises the kit's text, to draw as Chrome does (glyphs at fractional x, no hinting);
- * null in the kit, which never overrides the platform's settings for its consumers (B-52).
+ * How the kit's text is rasterised: the platform's own way (null), as the kit does not override it for its consumers (B-52), but in the
+ * browser ([platformTextRaster], B-293). A parity fixture gives the way Chrome draws the references: glyphs at fractional x, no hinting.
  */
 internal val LocalMutantTextRaster =
     androidx.compose.runtime
-        .staticCompositionLocalOf<androidx.compose.ui.text.PlatformTextStyle?> {
-            null
-        }
+        .staticCompositionLocalOf<androidx.compose.ui.text.PlatformTextStyle?> { platformTextRaster() }
+
+/**
+ * What the kit's text asks of the platform, null for nothing. In the browser Compose hints its glyphs, and a hinted glyph is a whole number of
+ * pixels wide: a label of 174 dp is 171 at another density, so a page that is pinched had other widths, and other bodies, for every scale.
+ */
+internal expect fun platformTextRaster(): androidx.compose.ui.text.PlatformTextStyle?

@@ -286,7 +286,7 @@ Settled by [B-52](../backlog/B-52-display-text-against-chrome.md); probes `Text_
 
 **Consequence 14.** Kit text is laid out with `cssLine` and held by where its ink lies, not by how
 many pixels differ: the top row exactly, the rest within a pixel. A parity fixture rasterises text as
-Chrome does through `LocalMutantTextRaster`; the kit never overrides the platform's settings.
+Chrome does through `LocalMutantTextRaster`; the kit never overrides the platform's settings, but in the browser, where it asks for no hinting (2026-12-29, B-293).
 
 ### 1.15 The Button, the first component
 
