@@ -27,3 +27,6 @@ set right by all three. The bar is 2 % of intervals missed. **A drawer and a she
 - AC: in the Pixel 6a's Chrome, three runs, `SheetDragged`, `Drawer` and `DrawerDragged` held, and `Sheet` as it was; no golden moved.
 - Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/components/MutantBottomSheet.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/components/MutantNavigationDrawer.kt`
+
+**By all the runs**, 2026-12-29: a drawer dragged 2.9 %, a sheet dragged 1.8 and a drawer in 2.5 over the evening's three, in two of which the page's thread was a third to twice as slow as in the other. Then a drawer dragged missed 1.45 %, a sheet dragged 0.08 and a drawer in and out 0.52, so the kind is **held** in the matrix ([B-280](B-280-the-blank-page-wakes-the-collector.md)). What is
+left here is the slower level the phone is at for whole runs ([B-211](B-211-two-levels-of-frame-work-in-the-phones-chrome.md)): the item is done when the kind is held there too.

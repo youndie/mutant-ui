@@ -1,0 +1,66 @@
+# 2026-12-29-pixel-6a-chrome-1-frames.csv
+#   commit 5354dd46, wasm 8c66e87d60ed 53150ae84bf1, browser android
+#   host browser
+#   page 411x784 at 2.625x, Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36
+#   gpu ANGLE (ARM, Mali-G78, OpenGL ES 3.2)
+#   hidden 0 ms of the run
+#   a secure page
+#   clock steps by 5 us, builds ahead through scheduler.postTask
+#   interval from one requestAnimationFrame callback to the next, by performance.now(); a frame the compositor shows late is not seen
+#   collector the browser does not say
+#   visits 11, 1132 s
+#   T 16.62 ms, 60.2 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 11 of 11
+# 2026-12-29-pixel-6a-chrome-2-frames.csv
+#   commit 5354dd46, wasm 8c66e87d60ed 53150ae84bf1, browser android
+#   host browser
+#   page 411x784 at 2.625x, Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36
+#   gpu ANGLE (ARM, Mali-G78, OpenGL ES 3.2)
+#   hidden 0 ms of the run
+#   a secure page
+#   clock steps by 5 us, builds ahead through scheduler.postTask
+#   interval from one requestAnimationFrame callback to the next, by performance.now(); a frame the compositor shows late is not seen
+#   collector the browser does not say
+#   visits 11, 1131 s
+#   T 16.62 ms, 60.2 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 11 of 11
+# 2026-12-29-pixel-6a-chrome-3-frames.csv
+#   commit 5354dd46, wasm 8c66e87d60ed 53150ae84bf1, browser android
+#   host browser
+#   page 411x784 at 2.625x, Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36
+#   gpu ANGLE (ARM, Mali-G78, OpenGL ES 3.2)
+#   hidden 0 ms of the run
+#   a secure page
+#   clock steps by 5 us, builds ahead through scheduler.postTask
+#   interval from one requestAnimationFrame callback to the next, by performance.now(); a frame the compositor shows late is not seen
+#   collector the browser does not say
+#   visits 11, 1131 s
+#   T 16.62 ms, 60.2 Hz
+#   control, 1.5 T of busy-waiting in a frame: missed in 11 of 11
+
+gesture                   counted  longest p50            p95            max  missed          first  work p50    p95  stopped  verdict
+Blank                         129   18.1 (1 T)     22.0 (1 T)     34.1 (2 T)  0.02 %     33.2 (2 T)       1.9    4.1        -  the floor: holds
+PressAndRelease                96   28.3 (2 T)     38.8 (2 T)     43.8 (3 T)  1.19 %     34.1 (2 T)       9.0   17.7        -  held
+Pour                           63   20.1 (1 T)     21.9 (1 T)     23.0 (1 T)  0.00 %     21.6 (1 T)       4.9   10.3        -  held
+Melt                           96   20.0 (1 T)     22.5 (1 T)     29.2 (2 T)  0.02 %     19.6 (1 T)       5.0   10.6        -  held
+Slide                          96   20.1 (1 T)     22.3 (1 T)     23.4 (1 T)  0.00 %     21.1 (1 T)       5.4   12.1        -  held
+Venom                          96   19.9 (1 T)     32.8 (2 T)     36.9 (2 T)  0.23 %     32.3 (2 T)       6.7   11.1        -  held
+Tabs                           63   18.9 (1 T)     20.7 (1 T)     21.7 (1 T)  0.00 %     21.2 (1 T)       3.6    8.1        -  held
+Carousel                       63   20.6 (1 T)     29.3 (2 T)     32.9 (2 T)  0.22 %     34.2 (2 T)       6.9   15.5        -  held
+CardTunesInAndOut              63   19.6 (1 T)     21.3 (1 T)     22.3 (1 T)  0.00 %     20.7 (1 T)       5.7   14.4        -  held
+PullToRefresh                  63   20.3 (1 T)     23.5 (1 T)     37.7 (2 T)  0.07 %     21.2 (1 T)       5.2   10.8        -  held
+ScrollAndFling                 63   21.1 (1 T)     23.8 (1 T)     34.6 (2 T)  0.05 %     21.2 (1 T)       3.8    8.4        -  held
+Menu                           63   20.8 (1 T)     30.1 (2 T)     34.6 (2 T)  0.20 %     33.0 (2 T)       5.3   12.5        -  held
+Tooltip                        63   21.4 (1 T)     23.8 (1 T)     28.1 (2 T)  0.01 %     21.8 (1 T)       5.0   10.7        -  held
+Snackbar                       63   20.9 (1 T)     23.8 (1 T)     35.6 (2 T)  0.10 %     21.9 (1 T)       4.9   11.4        -  held
+ScreenChange                   63   28.8 (2 T)     38.7 (2 T)     40.0 (2 T)  1.88 %     34.9 (2 T)       5.8   13.5        -  held
+Sheet                          63   20.9 (1 T)     23.7 (1 T)     46.0 (3 T)  0.10 %     24.5 (1 T)       3.6   13.9        -  held
+SheetDragged                   63   21.1 (1 T)     27.0 (2 T)     30.8 (2 T)  0.08 %     20.2 (1 T)       6.5   14.6        -  held
+Drawer                         63   23.2 (1 T)     28.9 (2 T)     33.1 (2 T)  0.52 %     30.1 (2 T)       3.2   14.7        -  held
+DrawerDragged                  63   32.3 (2 T)     40.6 (2 T)     43.6 (3 T)  1.45 %     29.1 (2 T)       7.4   17.1        -  held
+Dialog                         63   21.1 (1 T)     23.7 (1 T)     50.2 (3 T)  0.05 %     26.8 (2 T)       3.4    8.8        -  held
+KeyframeLossUnderAScroll       63   22.5 (1 T)     36.1 (2 T)     53.3 (3 T)  0.07 %     22.4 (1 T)       3.8    9.8        -  held
+Late                           33   27.7 (2 T)     31.0 (2 T)     33.2 (2 T)  1.56 %     28.9 (2 T)       1.7    3.7        -  the control: missed, as it must be
+
+longest: a gesture's longest interval, ms, as whole T; first: the longest of the first runs; work: the main
+thread's, ms a frame; stopped: by the collector, ms a gesture (this host does not say)

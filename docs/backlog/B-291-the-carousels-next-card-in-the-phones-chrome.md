@@ -27,3 +27,6 @@ set right by all three. The bar is 2 % of intervals missed. **A carousel misses 
 - AC: in the Pixel 6a's Chrome, three runs, `Carousel` held; no golden moved.
 - Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/components/MutantCarousel.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/BodyAhead.kt`
+
+**By all the runs**, 2026-12-29: forth 5.1 % and back 1.3 over the evening's three, in two of which the page's thread was a third to twice as slow as in the other. Then the carousel missed 0.22 %, so the kind is **held** in the matrix ([B-280](B-280-the-blank-page-wakes-the-collector.md)). What is
+left here is the slower level the phone is at for whole runs ([B-211](B-211-two-levels-of-frame-work-in-the-phones-chrome.md)): the item is done when the kind is held there too.
