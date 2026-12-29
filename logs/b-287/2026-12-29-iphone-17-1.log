@@ -1,0 +1,17 @@
+# phone: iPhone 17 (iPhone18,3), iOS 27.2.1 (24B156)
+# commit ae02cb3d; binary sha256 a0756dd3cfcad1ab
+visit 1 of 11, 101 s, 49 gestures
+visit 2 of 11, 203 s, 98 gestures
+visit 3 of 11, 305 s, 147 gestures
+visit 4 of 11, 407 s, 196 gestures
+visit 5 of 11, 509 s, 245 gestures
+visit 6 of 11, 611 s, 294 gestures
+visit 7 of 11, 712 s, 343 gestures
+visit 8 of 11, 814 s, 392 gestures
+visit 9 of 11, 916 s, 441 gestures
+visit 10 of 11, 1018 s, 490 gestures
+visit 11 of 11, 1120 s, 539 gestures
+DONE
+Launched application with io.github.youndie.mutant.sample bundle identifier.
+Waiting for the application to terminate...
+App terminated due to signal 15.

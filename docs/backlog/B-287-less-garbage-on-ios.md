@@ -63,5 +63,24 @@ they were made anew, five of them as long as the grid or longer, and let go at o
 thread are as many as with that floor, 15, and 7 % of them lie beside a collection, as many as chance puts there.
 
 - [x] on the simulator, by default: 40 collections a visit
-- [ ] on the iPhone 17: not read yet, the phone is the owner's to lend
+- [ ] on the iPhone 17: below
 - [x] no golden moved
+
+## On the iPhone, 2026-12-29: 19 kinds of 20
+
+One run of eleven visits at `ae02cb3d`, iPhone 17, iOS 27.2.1, 120 Hz, on a charger, the floor holding (`logs/b-287/2026-12-29-iphone-17-1*`), beside the first of the three before this item:
+
+| a visit | `78526ee5`, 28 December | now |
+|---|---|---|
+| collections | 512 | **49** |
+| their pauses | 214 ms | 45 ms |
+| intervals over 1.5 T | 129 | **5** |
+| of them with an idle thread, the collector's | 96 | **0** |
+| kinds held | 4 of 20 | **19 of 20** |
+
+- **The kinds that were not held miss 0 to 0.2 % now**, and most have no interval of two frames at all.
+- **The one that is left is the menu**, 0.92 % missed but a frame of 25 ms at each opening. It is not the collector's: [B-294](B-294-a-menu-opens-without-the-keyboard.md).
+- One run, and the matrix asks for three: the item stays open for the other two.
+
+- [ ] on the iPhone 17, three runs: one is read, 49 collections a visit from 512
+
