@@ -198,4 +198,4 @@ No cell of the matrix: three processes each are asked for.
 - **In both the loss under a scroll is not held**, 3.8 and 4.6 %: a frame of 26 to 30 ms at each step of the loss, 14 to 18 of them the page's work ([B-295](B-295-the-loss-under-a-scroll-on-an-iphone.md)).
 - **In both the first menu of a page has a frame of 79 and 106 ms**, and no later one has; in Safari the first press too, 78 ms ([B-296](B-296-the-first-menu-in-an-iphones-browser.md)).
 - `Sheet` in Chrome: one interval of 96 ms in 21 gestures.
-- Left: two more processes of each; Windows. The app natively is in [B-287](B-287-less-garbage-on-ios.md).
+- Left: two more processes of each; Windows. **The app natively holds 19 of 20**, three processes the same day, all but the menu: [B-287](B-287-less-garbage-on-ios.md), [B-294](B-294-a-menu-opens-without-the-keyboard.md).

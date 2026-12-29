@@ -70,12 +70,11 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (15)
+## Open (14)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
 | [B-219](docs/backlog/B-219-the-baseline-on-every-platform.md) `[ ]` | The motion baseline on every platform | P0 | M | B-216, B-217, B-218 |
-| [B-287](docs/backlog/B-287-less-garbage-on-ios.md) `[ ]` | The collector does not take frames on an iPhone | P0 | L | - |
 | [B-223](docs/backlog/B-223-a-hot-and-a-pouring-body-by-the-shader.md) `[ ]` | A pressed, pouring, sliding or hovered body stays on the shader | P1 | L | B-219 |
 | [B-226](docs/backlog/B-226-a-screens-first-visit.md) `[~]` | A screen composed for the first time holds the bar | P1 | M | B-219 |
 | [B-234](docs/backlog/B-234-the-joined-body-by-the-shader.md) `[ ]` | A joined body drawn by the shader | P1 | M | B-233 |
@@ -90,7 +89,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-296](docs/backlog/B-296-the-first-menu-in-an-iphones-browser.md) `[ ]` | The first menu of a page in an iPhone's browser | P2 | S | - |
 | [B-275](docs/backlog/B-275-menu-out-of-its-anchor.md) `[ ]` | A menu comes out of the button that opened it | P3 | L | B-240 |
 
-## Closed (281)
+## Closed (282)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -373,6 +372,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-284](docs/backlog/B-284-new-bodies-do-not-hold-up-the-frame.md) `[x]` - New bodies that come in do not hold up the frame
 - [B-285](docs/backlog/B-285-a-cards-first-press-links-a-program.md) `[x]` - A card's first press links a GPU program
 - [B-286](docs/backlog/B-286-the-carousel-goes-to-its-next-card.md) `[x]` - The carousel goes to its next card within two frames
+- [B-287](docs/backlog/B-287-less-garbage-on-ios.md) `[x]` - The collector does not take frames on an iPhone
 - [B-288](docs/backlog/B-288-what-comes-during-a-keyframe-loss.md) `[x]` - What comes or moves during a keyframe loss keeps its body
 - [B-289](docs/backlog/B-289-the-late-instance-test-on-a-busy-machine.md) `[x]` - LateInstanceTest passes on a machine with no core to spare
 - [B-290](docs/backlog/B-290-a-pressed-card-in-the-phones-chrome.md) `[-]` - A pressed card in the phone's Chrome
