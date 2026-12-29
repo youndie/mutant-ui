@@ -70,7 +70,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (13)
+## Open (12)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -81,14 +81,13 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-234](docs/backlog/B-234-the-joined-body-by-the-shader.md) `[ ]` | A joined body drawn by the shader | P1 | M | B-233 |
 | [B-240](docs/backlog/B-240-the-morph-on-every-platform.md) `[ ]` | The morph holds the bar on every platform | P1 | M | B-216, B-234, B-236, B-237, B-239 |
 | [B-254](docs/backlog/B-254-the-warm-up-on-windows.md) `[ ]` | The warm-up of GPU programs, measured on Windows | P1 | S | B-227 |
-| [B-293](docs/backlog/B-293-a-page-that-changes-its-size-in-the-browser.md) `[~]` | A page that changes its scale or its size does not disturb its bodies | P1 | M | - |
 | [B-109](docs/backlog/B-109-bodies-as-vectors-in-the-browser.md) `[ ]` | Resting bodies as vectors in the browser | P2 | S | - |
 | [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P2 | M | - |
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
 | [B-283](docs/backlog/B-283-the-demo-of-joining-bodies.md) `[~]` | The demo shows bodies that join, wherever it is shown | P2 | L | - |
 | [B-275](docs/backlog/B-275-menu-out-of-its-anchor.md) `[ ]` | A menu comes out of the button that opened it | P3 | L | B-240 |
 
-## Closed (280)
+## Closed (281)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -376,6 +375,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-290](docs/backlog/B-290-a-pressed-card-in-the-phones-chrome.md) `[-]` - A pressed card in the phone's Chrome
 - [B-291](docs/backlog/B-291-the-carousels-next-card-in-the-phones-chrome.md) `[-]` - The carousel's next card in the phone's Chrome
 - [B-292](docs/backlog/B-292-a-panel-under-a-finger-in-the-phones-chrome.md) `[-]` - A panel under a finger in the phone's Chrome
+- [B-293](docs/backlog/B-293-a-page-that-changes-its-size-in-the-browser.md) `[x]` - A page that changes its scale or its size does not disturb its bodies
 
 **Bodies in a group join, part, bud and become one another on every host within the same bar**
 
