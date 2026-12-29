@@ -2,7 +2,7 @@
 id: B-290
 title: "A pressed card in the phone's Chrome"
 status: open
-priority: P1
+priority: P2
 size: M
 stage: stage-7-smooth
 blocked_by: []
@@ -30,3 +30,6 @@ set right by all three. The bar is 2 % of intervals missed. **A press and its re
 - AC: in the Pixel 6a's Chrome, three runs, `PressAndRelease` held, the first press within 3 T; no golden moved.
 - Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/MutantSurface.kt`,
   `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/BodyShader.kt`
+
+**By all the runs**, 2026-12-29: a card 12.8 % and a button 1.5 over the evening's three, in two of which the page's thread was a third to twice as slow as in the other. Then a press and its release missed 1.19 % over the three runs that count, so the kind is **held** in the matrix ([B-280](B-280-the-blank-page-wakes-the-collector.md)). What is
+left here is the slower level the phone is at for whole runs ([B-211](B-211-two-levels-of-frame-work-in-the-phones-chrome.md)): the item is done when the kind is held there too.
