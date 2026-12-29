@@ -1,0 +1,4 @@
+# B-297: the site's first page for 28 s in Safari 27.0.1 on the M1, by first-visit-in-safari.mjs.txt; cold: every program given a line no machine has compiled
+cold  programs 61 waited 7668 ms in 87 calls; first 324 last 8959 longest 262 median link wait 179
+warm  programs 60 waited 10 ms in 2 calls; first 327 last 1345 longest 6 median link wait 0
+cold  programs 61 waited 8622 ms in 88 calls; first 357 last 10046 longest 299 median link wait 200

@@ -19,3 +19,9 @@ Read in the first run of the motion bench in the iPhone 17's browsers ([B-219](B
 - AC: in the iPhone's Safari and Chrome the first menu and the first press have no interval over 3 T, in three runs each.
 - Anchors: `mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/ClipWarmUp.kt`,
   `scripts/gpu-programs.mjs`
+
+## Looked for on the Mac, 2026-12-29
+
+- **It is no GPU program**: with `linkProgram` hooked in Safari on the M1, one visit of the motion bench links 60 to 65 programs, none inside a gesture.
+- **On the Mac it does not come back by itself.** With every call of WebGL's and of the page's hooked, the first menu had a frame of 72 and 73 ms at the very same place, 281 ms after the tap, in two visits; in a third under Instruments and in two plain ones it had none. No hooked call was in it: it was the page's own code.
+- So it is to be looked at on the phone, with Safari's inspector from the Mac, and needs one lent.
