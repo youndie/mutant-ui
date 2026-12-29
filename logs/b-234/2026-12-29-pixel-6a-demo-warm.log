@@ -1,0 +1,101 @@
+# B-234, B-211: the demo in the Pixel 6a's Chrome, twelve of a gesture a run, by demo-cool.sh.txt beside; each run begun straight after the one before. P by paths, the page as it was before B-234's shader; B by the shader, before iteration 3; N by the shader, the page of pull request 260.
+# missed: intervals over 25 ms of those within 1060 ms of the tap; longest: the median over the twelve
+# run, frames a second; missed %/longest ms of: dial out, dial in, search out, search back; the clocks and the heat
+hot1N fps 55.8 10.1/ 35  4.5/ 31  9.8/ 38 16.8/ 41 | GPU MHz 510, big cap 1106..2401, heat 2->2 skin 41.4->44.0
+hot2N fps 33.0 62.6/ 67 65.2/ 63 72.4/ 83 72.4/ 71 | GPU MHz 202, big cap 1106..1277, heat 2->2 skin 44.0->43.5
+hot3P fps 27.5 86.9/ 80 89.6/ 69 81.1/ 84 81.0/ 67 | GPU MHz 202, big cap 984..1106, heat 2->2 skin 43.5->43.7
+hot4N fps 32.7 66.7/ 65 71.6/ 62 65.6/ 76 71.1/ 77 | GPU MHz 202, big cap 984..1106, heat 2->2 skin 43.7->44.0
+hot5P fps 27.0 85.2/ 74 85.1/ 69 80.6/108 81.7/ 72 | GPU MHz 202, big cap 984..1106, heat 2->2 skin 44.0->44.0
+hot6B fps 32.7 67.6/ 67 65.9/ 66 69.9/ 78 77.3/ 61 | GPU MHz 202, big cap 984..1106, heat 2->2 skin 44.0->44.2
+hot7P fps 25.7 88.4/ 95 87.8/ 78 84.4/ 91 78.7/ 78 | GPU MHz 202, big cap 984..1106, heat 2->2 skin 44.2->44.2
+hot8N fps 31.4 70.9/ 70 80.5/ 67 66.7/ 93 76.9/ 63 | GPU MHz 202, big cap 984..1106, heat 2->2 skin 44.3->44.3
+
+== 1 N 09:43:52 heat 2 41.4
+[411,784,2.625,"visible"]
+T 16.8
+dial out       n 12 longest p50  35.3 max  53.3 first  32.1  missed 10.0 %  work p95 43.5
+dial in        n 12 longest p50  31.4 max  64.1 first  64.1  missed  4.4 %  work p95 73.5
+search out     n 12 longest p50  37.7 max  80.1 first  48.0  missed  9.6 %  work p95 31.6
+search back    n 12 longest p50  40.8 max  58.5 first  42.0  missed 16.7 %  work p95 52.1
+round7/demo-cool.sh: line 4: 51277 Terminated: 15          ( while :; do
+    echo "$(date +%s) $(adb shell 'cat /sys/devices/platform/1c500000.mali/cur_freq /sys/devices/system/cpu/cpufreq/policy6/scaling_cur_freq /sys/devices/system/cpu/cpufreq/policy6/scaling_max_freq | tr "\n" " "') $(heat)"; sleep 1;
+done > $o/clocks.txt )
+after 2 44.0
+== 2 N 09:45:14 heat 2 44.0
+[411,784,2.625,"visible"]
+T 30.1
+dial out       n 12 longest p50  67.1 max 113.7 first  47.4  missed 13.5 %  work p95 92.7
+dial in        n 12 longest p50  63.3 max 158.3 first  53.6  missed 10.6 %  work p95 72.0
+search out     n 12 longest p50  82.6 max 105.7 first  69.7  missed 15.8 %  work p95 51.6
+search back    n 12 longest p50  71.3 max 115.4 first  91.9  missed 13.5 %  work p95 78.3
+round7/demo-cool.sh: line 4: 51752 Terminated: 15          ( while :; do
+    echo "$(date +%s) $(adb shell 'cat /sys/devices/platform/1c500000.mali/cur_freq /sys/devices/system/cpu/cpufreq/policy6/scaling_cur_freq /sys/devices/system/cpu/cpufreq/policy6/scaling_max_freq | tr "\n" " "') $(heat)"; sleep 1;
+done > $o/clocks.txt )
+after 2 43.5
+== 3 P 09:46:41 heat 2 43.5
+[411,784,2.625,"visible"]
+T 34.6
+dial out       n 12 longest p50  79.9 max 116.9 first  70.0  missed 18.3 %  work p95 73.5
+dial in        n 12 longest p50  69.0 max 104.4 first  72.3  missed 12.7 %  work p95 61.5
+search out     n 12 longest p50  84.2 max 122.1 first 122.1  missed 16.2 %  work p95 55.0
+search back    n 12 longest p50  66.7 max  88.3 first  72.0  missed  9.2 %  work p95 71.3
+round7/demo-cool.sh: line 4: 52417 Terminated: 15          ( while :; do
+    echo "$(date +%s) $(adb shell 'cat /sys/devices/platform/1c500000.mali/cur_freq /sys/devices/system/cpu/cpufreq/policy6/scaling_cur_freq /sys/devices/system/cpu/cpufreq/policy6/scaling_max_freq | tr "\n" " "') $(heat)"; sleep 1;
+done > $o/clocks.txt )
+after 2 43.7
+== 4 N 09:48:10 heat 2 43.7
+[411,784,2.625,"visible"]
+T 30.7
+dial out       n 12 longest p50  64.6 max 113.0 first  54.6  missed 12.0 %  work p95 92.6
+dial in        n 12 longest p50  62.2 max  91.7 first  51.7  missed 10.9 %  work p95 75.2
+search out     n 12 longest p50  76.2 max 110.5 first  61.8  missed 10.6 %  work p95 45.2
+search back    n 12 longest p50  76.6 max 117.4 first  78.9  missed 10.3 %  work p95 92.6
+round7/demo-cool.sh: line 4: 52928 Terminated: 15          ( while :; do
+    echo "$(date +%s) $(adb shell 'cat /sys/devices/platform/1c500000.mali/cur_freq /sys/devices/system/cpu/cpufreq/policy6/scaling_cur_freq /sys/devices/system/cpu/cpufreq/policy6/scaling_max_freq | tr "\n" " "') $(heat)"; sleep 1;
+done > $o/clocks.txt )
+after 2 44.0
+== 5 P 09:49:37 heat 2 44.0
+[411,784,2.625,"visible"]
+T 35.4
+dial out       n 12 longest p50  73.9 max 136.2 first  73.3  missed 17.2 %  work p95 64.7
+dial in        n 12 longest p50  68.8 max  89.6 first  60.1  missed 10.8 %  work p95 60.0
+search out     n 12 longest p50 108.1 max 129.4 first  97.8  missed 20.1 %  work p95 51.3
+search back    n 12 longest p50  72.1 max  93.3 first  61.8  missed  8.3 %  work p95 83.1
+round7/demo-cool.sh: line 4: 53396 Terminated: 15          ( while :; do
+    echo "$(date +%s) $(adb shell 'cat /sys/devices/platform/1c500000.mali/cur_freq /sys/devices/system/cpu/cpufreq/policy6/scaling_cur_freq /sys/devices/system/cpu/cpufreq/policy6/scaling_max_freq | tr "\n" " "') $(heat)"; sleep 1;
+done > $o/clocks.txt )
+after 2 44.0
+== 6 B 09:51:08 heat 2 44.0
+[411,784,2.625,"visible"]
+T 31.0
+dial out       n 12 longest p50  67.0 max 116.4 first  46.0  missed 11.9 %  work p95 90.6
+dial in        n 12 longest p50  66.3 max 120.8 first  38.2  missed 14.9 %  work p95 75.7
+search out     n 12 longest p50  77.8 max 112.2 first  87.6  missed 14.7 %  work p95 55.5
+search back    n 12 longest p50  61.0 max  78.8 first  65.0  missed 10.0 %  work p95 81.4
+round7/demo-cool.sh: line 4: 53885 Terminated: 15          ( while :; do
+    echo "$(date +%s) $(adb shell 'cat /sys/devices/platform/1c500000.mali/cur_freq /sys/devices/system/cpu/cpufreq/policy6/scaling_cur_freq /sys/devices/system/cpu/cpufreq/policy6/scaling_max_freq | tr "\n" " "') $(heat)"; sleep 1;
+done > $o/clocks.txt )
+after 2 44.2
+== 7 P 09:52:34 heat 2 44.2
+[411,784,2.625,"visible"]
+T 36.9
+dial out       n 12 longest p50  94.6 max 154.7 first  96.6  missed 20.6 %  work p95 32.1
+dial in        n 12 longest p50  78.2 max 102.1 first  84.4  missed 17.0 %  work p95 23.8
+search out     n 12 longest p50  90.6 max 116.2 first  88.4  missed 17.2 %  work p95 58.5
+search back    n 12 longest p50  78.2 max  83.5 first  78.5  missed  9.2 %  work p95 82.0
+round7/demo-cool.sh: line 4: 54384 Terminated: 15          ( while :; do
+    echo "$(date +%s) $(adb shell 'cat /sys/devices/platform/1c500000.mali/cur_freq /sys/devices/system/cpu/cpufreq/policy6/scaling_cur_freq /sys/devices/system/cpu/cpufreq/policy6/scaling_max_freq | tr "\n" " "') $(heat)"; sleep 1;
+done > $o/clocks.txt )
+after 2 44.2
+== 8 N 09:54:03 heat 2 44.3
+[411,784,2.625,"visible"]
+T 31.3
+dial out       n 12 longest p50  69.9 max 100.0 first  59.0  missed 15.4 %  work p95 96.3
+dial in        n 12 longest p50  66.9 max 171.1 first  55.3  missed 14.8 %  work p95 75.9
+search out     n 12 longest p50  92.6 max 119.6 first 112.2  missed 13.5 %  work p95 46.4
+search back    n 12 longest p50  63.3 max  86.6 first  78.7  missed  9.7 %  work p95 89.7
+round7/demo-cool.sh: line 4: 54897 Terminated: 15          ( while :; do
+    echo "$(date +%s) $(adb shell 'cat /sys/devices/platform/1c500000.mali/cur_freq /sys/devices/system/cpu/cpufreq/policy6/scaling_cur_freq /sys/devices/system/cpu/cpufreq/policy6/scaling_max_freq | tr "\n" " "') $(heat)"; sleep 1;
+done > $o/clocks.txt )
+after 2 44.3
+09:55:30
