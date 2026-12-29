@@ -244,6 +244,9 @@ internal class MoshScene(
     // second as the picture is drawn.
     private var step = -1
     private var pulled = -1
+
+    // B-295: the step whose blocks are pulled already, between frames, in a picture that does not show them yet.
+    private var pulledAhead = -1
     private var frozen = false
     private var tries = 0
     private val tinted = HashSet<MoshRun>()
@@ -410,6 +413,7 @@ internal class MoshScene(
         t0 = now
         step = -1
         pulled = -1
+        pulledAhead = -1
         tinted.clear()
         bandTop = plan.y0 * d
         bandBottom = (plan.y0 + plan.rows * ROW) * d
@@ -703,32 +707,68 @@ internal class MoshScene(
         val ref = clean ?: return
         if (step == pulled) return
         pulled = step
+        if (step * STEP_MS >= plan.durationMs) return
         val d = scope.density
-        val el = step * STEP_MS
-        if (el < plan.durationMs) {
-            val u = el / plan.durationMs
-            val paint =
-                androidx.compose.ui.graphics
-                    .Paint()
-            for (r in plan.runs) {
-                if (r.gone || u < r.start) continue
-                pic.drawPart(
-                    pic,
-                    IntOffset((r.x * d).roundToInt(), (r.y * d).roundToInt()),
-                    IntSize((r.w * d).roundToInt(), (r.h * d).roundToInt()),
-                    IntOffset(((r.x + r.vx) * d).roundToInt(), ((r.y + r.vy) * d).roundToInt()),
-                    paint,
-                )
-                if (r.tint >= 0 && tinted.add(r)) {
-                    val tp =
-                        androidx.compose.ui.graphics.Paint().apply {
-                            color = TINTS[r.tint].copy(alpha = TINT_ALPHA)
-                            blendMode = BlendMode.Screen
-                        }
-                    pic.drawRect(r.x * d, r.y * d, (r.x + r.w) * d, (r.y + r.h) * d, tp)
-                }
+        val band = pic as? BandPixels
+        band?.turn()
+        if (pulledAhead != step) drag(pic, plan, step, d)
+        // Where the words stand is this frame's to say: a scroll moves them.
+        restoreCleanZones(pic, ref, d, plan)
+        if (band != null && frozenAt == null) dragAhead(band, plan, step + 1, d)
+    }
+
+    /**
+     * B-295: step [n]'s blocks pulled, and the band handed to Skia, between the frame before it and its own. A step falls on the
+     * tick all the bodies take their next frame at, and in WebKit the two did not fit in a frame. One that is late is pulled in
+     * its frame, as the first is.
+     */
+    private fun dragAhead(
+        pic: BandPixels,
+        plan: MoshPlan,
+        n: Int,
+        d: Float,
+    ) {
+        if (n * STEP_MS >= plan.durationMs) return
+        val sc = scope ?: return
+
+        fun due() = this.plan === plan && picture === pic && step == n - 1
+        sc.launch(aheadDispatcher) {
+            if (!due() || !pic.goAhead()) return@launch
+            drag(pic, plan, n, d)
+            pulledAhead = n
+            // A task of its own: a frame may come between the two.
+            sc.launch(aheadDispatcher) { if (due()) pic.handOver() }
+        }
+    }
+
+    /** The blocks of step [n] pulled in [pic], and those tinted that are to be once. */
+    private fun drag(
+        pic: LossPicture,
+        plan: MoshPlan,
+        n: Int,
+        d: Float,
+    ) {
+        val u = n * STEP_MS / plan.durationMs
+        val paint =
+            androidx.compose.ui.graphics
+                .Paint()
+        for (r in plan.runs) {
+            if (r.gone || u < r.start) continue
+            pic.drawPart(
+                pic,
+                IntOffset((r.x * d).roundToInt(), (r.y * d).roundToInt()),
+                IntSize((r.w * d).roundToInt(), (r.h * d).roundToInt()),
+                IntOffset(((r.x + r.vx) * d).roundToInt(), ((r.y + r.vy) * d).roundToInt()),
+                paint,
+            )
+            if (r.tint >= 0 && tinted.add(r)) {
+                val tp =
+                    androidx.compose.ui.graphics.Paint().apply {
+                        color = TINTS[r.tint].copy(alpha = TINT_ALPHA)
+                        blendMode = BlendMode.Screen
+                    }
+                pic.drawRect(r.x * d, r.y * d, (r.x + r.w) * d, (r.y + r.h) * d, tp)
             }
-            restoreCleanZones(pic, ref, d, plan)
         }
     }
 

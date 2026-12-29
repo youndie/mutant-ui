@@ -43,3 +43,9 @@ internal actual fun imageOfPixels(
     b.setImmutable()
     return b.asComposeImageBitmap()
 }
+
+internal actual fun bandImageOf(
+    px: IntArray,
+    width: Int,
+    height: Int,
+): BandImage = BandImageInArray(px, width, height)
