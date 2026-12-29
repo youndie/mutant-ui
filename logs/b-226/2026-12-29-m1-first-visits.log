@@ -1,0 +1,67 @@
+# the first and the second visit of each tab, headless Chrome on the M1, the longest five intervals of 900 ms, ms
+== main 1
+queue      longest intervals 62 27 18 17 17
+find       longest intervals 86 25 17 17 17
+settings   longest intervals 66 31 19 19 18
+air        longest intervals 51 22 19 18 18
+queue2     longest intervals 18 17 17 17 17
+find2      longest intervals 19 19 19 19 19
+settings2  longest intervals 19 19 19 19 19
+== warmed 1
+queue      longest intervals 60 27 19 19 19
+find       longest intervals 85 25 19 19 19
+settings   longest intervals 64 31 19 19 19
+air        longest intervals 31 21 20 19 19
+queue2     longest intervals 33 19 18 18 18
+find2      longest intervals 33 19 19 19 18
+settings2  longest intervals 51 20 19 19 19
+== main 2
+queue      longest intervals 59 28 23 17 17
+find       longest intervals 84 26 18 17 17
+settings   longest intervals 65 31 18 18 18
+air        longest intervals 51 22 21 19 18
+queue2     longest intervals 18 17 17 17 17
+find2      longest intervals 17 17 17 17 17
+settings2  longest intervals 17 17 17 17 17
+== warmed 2
+queue      longest intervals 60 27 20 17 17
+find       longest intervals 76 26 17 17 17
+settings   longest intervals 62 31 18 18 18
+air        longest intervals 51 23 20 18 18
+queue2     longest intervals 33 17 17 17 17
+find2      longest intervals 31 18 18 18 18
+settings2  longest intervals 34 19 18 18 18
+== main 3
+queue      longest intervals 62 29 20 19 19
+find       longest intervals 83 28 21 19 19
+settings   longest intervals 61 32 19 19 19
+air        longest intervals 50 22 19 19 19
+queue2     longest intervals 18 18 18 18 18
+find2      longest intervals 19 19 19 19 19
+settings2  longest intervals 37 19 19 19 19
+== warmed 3
+queue      longest intervals 61 27 21 17 17
+find       longest intervals 84 25 17 17 17
+settings   longest intervals 64 32 18 18 17
+air        longest intervals 51 23 20 19 19
+queue2     longest intervals 18 18 17 17 17
+find2      longest intervals 18 17 17 17 17
+settings2  longest intervals 34 17 17 17 17
+== programs linked in the demo's gestures, warmed
+queue links [[9194,1596,""]]
+find links []
+settings links []
+air links []
+queue2 links []
+find2 links []
+settings2 links []
+dial out links [[9274,2678,""]]
+dial in links []
+search out links [[10721,1511,""]]
+search back links []
+chip links []
+queue tab links [[12752,1596,""],[12754,1788,""]]
+queue add links [[14394,1732,""]]
+undo links []
+recording links [[17883,1086,""]]
+listen links []

@@ -149,6 +149,9 @@ private class Warmed(
             )
         }
 
+    /** A circle, as a radio's body and a switch's thumb are cut (B-226). */
+    val circle = Path().apply { addOval(box) }
+
     /** What a loss or a mosaic cuts, on the pixel grid: a fill, an image as it is and stretched. */
     fun DrawScope.onGrid() {
         drawRect(Color.White)
@@ -283,6 +286,13 @@ private val warmSteps: List<Warmed.(DrawScope) -> Unit> =
                 translate(1f, 1f) { drawCircle(Color.White, WARM_SIDE / 2, Offset(WARM_SIDE / 2, WARM_SIDE / 2)) }
             }
             ds.clipPath(pill, ClipOp.Difference) { tinted() }
+        }
+        // B-226: under a circle. The first screen with a radio or a switch linked both in its first frame.
+        add { ds ->
+            ds.clipPath(circle) {
+                drawRect(Color.White)
+                drawPath(small, Color.White)
+            }
         }
         // Outlines: a box's, a convex contour's, and one thinner than a pixel.
         add { ds ->

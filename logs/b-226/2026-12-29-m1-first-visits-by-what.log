@@ -1,0 +1,12 @@
+    61 ms,   61 ms between       {'other': 60.5}
+   216 ms,   24 ms in the frame  {'words': 8.6, 'applied': 4.8, 'drawn': 3.5, 'gpu flush': 3.1, 'laid out': 1.8, 'bodies drawn': 0.8, 'composed': 0.6}
+   523 ms,   15 ms in the frame  {'gpu flush': 13.0, 'drawn': 1.2, 'bodies drawn': 0.3, 'other': 0.3, 'composed': 0.3}
+  1828 ms,   19 ms in the frame  {'other': 13.2, 'words': 2.9, 'composed': 2.4}
+  1852 ms,   17 ms in the frame  {'words': 7.1, 'applied': 5.3, 'laid out': 3.2, 'other': 0.6, 'composed': 0.6}
+  2129 ms,   22 ms in the frame  {'gpu flush': 11.3, 'drawn': 11.2}
+  3497 ms,   15 ms between       {'built between': 11.6, 'other': 3.3}
+  3530 ms,   15 ms between       {'built between': 13.9, 'other': 1.0}
+  5078 ms,   17 ms between       {'built between': 13.7, 'other': 3.1}
+  5484 ms,   15 ms between       {'built between': 14.6, 'other': 0.3}
+  5645 ms,   16 ms between       {'built between': 14.6, 'other': 0.9}
+  9859 ms,   20 ms between       {'built between': 17.2, 'other': 2.7}
