@@ -83,7 +83,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-240](docs/backlog/B-240-the-morph-on-every-platform.md) `[ ]` | The morph holds the bar on every platform | P1 | M | B-216, B-234, B-236, B-237, B-239 |
 | [B-254](docs/backlog/B-254-the-warm-up-on-windows.md) `[ ]` | The warm-up of GPU programs, measured on Windows | P1 | S | B-227 |
 | [B-290](docs/backlog/B-290-a-pressed-card-in-the-phones-chrome.md) `[ ]` | A pressed card in the phone's Chrome | P1 | M | - |
-| [B-293](docs/backlog/B-293-a-page-that-changes-its-size-in-the-browser.md) `[ ]` | A page that changes its scale or its size does not disturb its bodies | P1 | M | - |
+| [B-293](docs/backlog/B-293-a-page-that-changes-its-size-in-the-browser.md) `[~]` | A page that changes its scale or its size does not disturb its bodies | P1 | M | - |
 | [B-109](docs/backlog/B-109-bodies-as-vectors-in-the-browser.md) `[ ]` | Resting bodies as vectors in the browser | P2 | S | - |
 | [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P2 | M | - |
 | [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |

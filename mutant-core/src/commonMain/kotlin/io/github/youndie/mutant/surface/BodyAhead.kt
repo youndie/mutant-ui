@@ -267,6 +267,8 @@ internal class Ahead(
     /** B-233: the bodies beside it that it was joined with, none for one alone, and what it draws with them. */
     val beside: List<JoinPart> = emptyList(),
     val joined: BodyPaths? = null,
+    /** B-293: the pixels a dp it was made for. */
+    val density: Float = 1f,
 )
 
 /**
@@ -403,6 +405,21 @@ internal class BodyKeep : androidx.compose.runtime.RememberObserver {
     var stillLayers = StillLayers()
         private set
 
+    /** The pixels a dp its instance was drawn at first: what it was made for was measured there (B-293). */
+    var madeAt = Float.NaN
+        private set
+    private var madeOf: Instance? = null
+
+    /** [g] is drawn, at [density] pixels a dp. */
+    fun drawnAt(
+        g: Instance,
+        density: Float,
+    ) {
+        if (madeOf === g) return
+        madeOf = g
+        madeAt = density
+    }
+
     /** Whether this surface's body goes to the pool when it leaves (set by the surface at each composition). */
     var pooled = false
 
@@ -487,6 +504,8 @@ internal class BodyKeep : androidx.compose.runtime.RememberObserver {
         held = k.held
         ahead = k.ahead
         stillLayers = k.stillLayers
+        madeAt = k.madeAt
+        madeOf = k.madeOf
         return true
     }
 

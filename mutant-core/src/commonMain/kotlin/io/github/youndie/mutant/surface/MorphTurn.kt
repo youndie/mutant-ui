@@ -397,6 +397,9 @@ internal class MorphTurn(
     private var root = Offset.Zero
     private var size: IntSize? = null
 
+    // B-293: the pixels a dp these three were measured at.
+    private var measuredAt = Float.NaN
+
     private var from: MorphFrom? = null
 
     /** Whether what it comes from was another body, whose words are gone. */
@@ -767,6 +770,15 @@ internal class MorphTurn(
     ): Boolean {
         coords = at
         val here = member?.group?.placeOf(at)
+        if (density != measuredAt) {
+            // B-293: a page that is scaled has every body measured again, and none of them has another size or place for it.
+            if (!measuredAt.isNaN()) {
+                size = size?.let { rescaled(it, measuredAt, at.size, density) }
+                if (here != null) place = place?.let { rescaled(it, measuredAt, here, density) }
+                root = rescaled(root, measuredAt, at.positionInRoot(), density)
+            }
+            measuredAt = density
+        }
         val had = size
         size = at.size
         if (had == null && key != null && here != null) {

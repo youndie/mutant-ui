@@ -374,18 +374,34 @@ internal fun MutantSurface(
         heightPx: Float,
     ): Triple<Slot, List<Any?>, DoubleArray?>? {
         val zone = registry.union(d)
-        val w = engineSize?.width?.toDouble() ?: (widthPx / d.toDouble())
-        val h = engineSize?.height?.toDouble() ?: (heightPx / d.toDouble())
+        var w = engineSize?.width?.toDouble() ?: (widthPx / d.toDouble())
+        var h = engineSize?.height?.toDouble() ?: (heightPx / d.toDouble())
         if (w < 1 || h < 1) return null
+        // B-293: the page is scaled, not the body: its size is the one its instance was made for, and so are its words, which another
+        // density sets a little wider or narrower.
+        val made =
+            keep.held.current
+                ?.first
+                ?.slot
+                ?.takeIf { engineSize == null && d != keep.madeAt }
+        val steady = made != null && sameButRounded(doubleArrayOf(made.w, made.h), keep.madeAt, doubleArrayOf(w, h), d)
+        if (made != null && steady) {
+            w = made.w
+            h = made.h
+        }
         val tz =
-            engineZone ?: zone?.let {
-                doubleArrayOf(
-                    it.left - MutantGrid.CLEAN_ZONE_HORIZONTAL,
-                    it.top - MutantGrid.CLEAN_ZONE_VERTICAL,
-                    it.width + 2 * MutantGrid.CLEAN_ZONE_HORIZONTAL,
-                    it.height + 2 * MutantGrid.CLEAN_ZONE_VERTICAL,
-                )
-            }
+            engineZone ?: zone
+                ?.let {
+                    doubleArrayOf(
+                        it.left - MutantGrid.CLEAN_ZONE_HORIZONTAL,
+                        it.top - MutantGrid.CLEAN_ZONE_VERTICAL,
+                        it.width + 2 * MutantGrid.CLEAN_ZONE_HORIZONTAL,
+                        it.height + 2 * MutantGrid.CLEAN_ZONE_VERTICAL,
+                    )
+                }?.let { now ->
+                    made?.textZone?.takeIf { steady && sameButRounded(it, keep.madeAt, now, d, more = WORDS_ROUNDED) }
+                        ?: now
+                }
         val slot =
             Slot(
                 ox = origin?.x?.toDouble() ?: 0.0,
@@ -1063,7 +1079,6 @@ internal fun MutantSurface(
                         colors,
                         shownState,
                         focused,
-                        d,
                         layoutDirection,
                         skipParts,
                         cassette,
@@ -1105,6 +1120,7 @@ internal fun MutantSurface(
                             },
                             parts,
                             joined,
+                            d,
                         )
                     }
                     val inputs = imageInputsOf(g, dead)
@@ -1138,7 +1154,7 @@ internal fun MutantSurface(
                                 )
                             }
                         }
-                    return Ahead(f, image, inputs, null, parts, joined)
+                    return Ahead(f, image, inputs, null, parts, joined, d)
                 }
 
                 fun buildAhead(
@@ -1427,6 +1443,7 @@ internal fun MutantSurface(
                 member?.bud?.ready(clock.nowMs)
                 startTurn()
                 // Compared through a plain reference: reading the state here would make this cache depend on its own write.
+                keep.drawnAt(g, d)
                 if (drawnPlain[0] !== g) {
                     drawnPlain[0] = g
                     drawn.value = g
@@ -1668,7 +1685,10 @@ internal fun MutantSurface(
                 } else if (onGpu) {
                     val shaded =
                         early?.shaded.takeIf {
-                            early?.frame === frame && early.joined === joined && early.inputs == lookOf(g, dead)
+                            // B-293: scaled, a page draws the brush it has larger or smaller, and has a sharp one with the next tick: made
+                            // here for every body at once they stopped it.
+                            early?.frame === frame && early.joined === joined && early.inputs == lookOf(g, dead) &&
+                                (early.density == d || runs)
                         } ?: shaderOf(g, frame, dead, t, k, joined)
                     if (shaded != null) {
                         view.drawn = null
@@ -1754,7 +1774,8 @@ internal fun MutantSurface(
                 val imageInputs = imageInputsOf(g, dead)
                 val image =
                     early?.image?.takeIf {
-                        imageInputs != null && early.inputs == imageInputs && early.joined === joined && pour == null &&
+                        imageInputs != null && early.inputs == imageInputs && early.density == d &&
+                            early.joined === joined && pour == null &&
                             slideP >= 1 && !losing && it.covers(shown)
                     }
                 view.drawn = image
@@ -1879,6 +1900,9 @@ internal data class BodyPicture(
 
 /** A frame of a screen of 60 Hz, ms. */
 private const val FRAME_MS = 1000.0 / 60
+
+/** How much wider or narrower the words of a body may be set at another density, dp, for its clean zone to be the one it had (B-293). */
+private const val WORDS_ROUNDED = 1.0
 
 /** A focused body's wear (`data-calm=".3"`: «повреждения 30 %»). */
 private const val FOCUS_CALM: Double = .3
