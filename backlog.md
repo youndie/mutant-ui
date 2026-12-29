@@ -70,7 +70,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (13)
+## Open (15)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -86,6 +86,8 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
 | [B-283](docs/backlog/B-283-the-demo-of-joining-bodies.md) `[~]` | The demo shows bodies that join, wherever it is shown | P2 | L | - |
 | [B-294](docs/backlog/B-294-a-menu-opens-without-the-keyboard.md) `[ ]` | A menu opens on an iPhone without waking the keyboard | P2 | S | - |
+| [B-295](docs/backlog/B-295-the-loss-under-a-scroll-on-an-iphone.md) `[ ]` | The keyframe loss under a scroll in an iPhone's browser | P2 | S | - |
+| [B-296](docs/backlog/B-296-the-first-menu-in-an-iphones-browser.md) `[ ]` | The first menu of a page in an iPhone's browser | P2 | S | - |
 | [B-275](docs/backlog/B-275-menu-out-of-its-anchor.md) `[ ]` | A menu comes out of the button that opened it | P3 | L | B-240 |
 
 ## Closed (281)

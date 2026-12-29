@@ -194,7 +194,7 @@ No cell of the matrix: three processes each are asked for.
 | Dialog | 0.15 % | 0.22 % |
 | KeyframeLossUnderAScroll | 4.56 %, **not held**: missed over 2 % | 3.80 %, **not held**: missed over 2 % |
 
-- **The page's own work is 4 to 6 ms a frame at the median and 8 to 12 at p95**, half of what the Pixel's Chrome does.
+- **The page's own work is 4 to 6 ms a frame at the median and 8 to 12 at p95**, of 17.
 - **In both the loss under a scroll is not held**, 3.8 and 4.6 %: a frame of 26 to 30 ms at each step of the loss, 14 to 18 of them the page's work ([B-295](B-295-the-loss-under-a-scroll-on-an-iphone.md)).
 - **In both the first menu of a page has a frame of 79 and 106 ms**, and no later one has; in Safari the first press too, 78 ms ([B-296](B-296-the-first-menu-in-an-iphones-browser.md)).
 - `Sheet` in Chrome: one interval of 96 ms in 21 gestures.
