@@ -1,0 +1,25 @@
+import json,sys
+from collections import Counter
+d=json.load(open(sys.argv[1])); N={n['id']:n for n in d['nodes']}; par={c:n['id'] for n in d['nodes'] for c in n.get('children',[])}
+t=0; runs=[];cur=None
+def kind(st):
+    for f in st:
+        if 'FlushAndSubmit' in f: return 'gpu flush'
+    j=' '.join(st)
+    if 'ParagraphLayouter' in j or 'MultiParagraph' in j or 'paragraph_' in j: return 'words'
+    if 'MutantSurface' in j and ('drawWithCache' in j or 'CacheDraw' in j): return 'bodies drawn'
+    if 'performRecompose' in j or 'SubcomposeLayoutState' in j or 'doCompose' in j: return 'composed'
+    if 'applyChanges' in j or 'ApplyChanges' in j or 'executeAndFlush' in j: return 'applied'
+    if 'measureAndLayout' in j: return 'laid out'
+    if 'doDraw' in j or 'RenderNode' in j: return 'drawn'
+    if any('buildAhead' in f or 'builtBetween' in f or 'buildOffFrame' in f or 'OneTaskEach' in f for f in st): return 'built between'
+    return 'other'
+for s,dt in zip(d['samples'],d['timeDeltas']):
+    t+=dt
+    if N[s]['callFrame']['functionName']=='(idle)': cur=None; continue
+    st=[];x=s
+    while x: st.append(N[x]['callFrame']['functionName']); x=par.get(x)
+    fr=any('requestAnimationFrame' in f for f in st)
+    if cur is None or cur[3]!=fr: cur=[t,0,Counter(),fr]; runs.append(cur)
+    cur[1]+=dt; cur[2][kind(st)]+=dt
+for r in sorted(sorted(runs,key=lambda r:-r[1])[:12]): print(f'{r[0]/1e3:6.0f} ms, {r[1]/1e3:4.0f} ms',"in the frame " if r[3] else "between      ",{k:round(v/1e3,1) for k,v in r[2].most_common(7)})
