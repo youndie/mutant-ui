@@ -51,7 +51,7 @@ they stopped it.
 | Pixel 6a, Chrome, before | 44 of 118 | 304 ms |
 | now | 16 of 184 | 109 ms |
 | M1, headless, before | 40 of 146 | 126 ms |
-| now | 14 of 209 | 50 ms |
+| now | 13 of 209 | 74 ms |
 
 What is left of the longest is Compose's own: the canvas made anew, and every word of the page set again.
 
