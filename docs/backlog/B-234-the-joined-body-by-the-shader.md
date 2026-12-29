@@ -112,8 +112,28 @@ draws what [B-235](B-235-two-looks-in-one-body.md)'s paths do: an outline that e
 - **Two of `MorphGroupTest`'s expectations moved with it.** The browser drew a joined pair by paths, so the test asked its picture to be the paths' to the bit; now it is held to what a body alone is there, under 10 px over 90 levels. And whether a
   strand still holds was a count of pieces, which a strand 1.5 px thick is at the edge of: in the browser every frame of a catch and of a tear is compared with the paths' instead, 3 px apart at most between the bodies.
 - **Looked at on the Pixel 6a**, 2026-12-28: the chips, the open dial, the message and its button, the dialog. Every outline, seam and shadow is there, as by paths (B-167).
-- **Not told yet: whether the phone gains by it.** One run each in Chrome, the new, the old, the new again (`logs/b-234/2026-12-28-pixel-6a-demo.log`): the first misses a third to a half of what the old does, the last, on a phone 7 °C warmer than at
-  the start, up to twice as much as the old. Heat or the shader's own cost is to be told apart by runs in turn, each begun as cool, **before this merges**.
+- **On the phone its first form lost to the paths.** In turn, each run begun at 30 to 34 °C: by paths the demo ran at 60 frames a second, by the shader at 54 and at 38, the page's thread with less to do and the GPU with too much. A pixel by a line read each
+  node of the grid for every cell it is a corner of, a hundred reads for thirty-six nodes, and once more for the ink.
+- **Now every node is read once**, a row at a time, by the shader of a body alone too, and the ink's end is looked for only where a mark says it may be. On the Pixel's GPU, ms a draw (`logs/b-234/2026-12-28-shaders-gpu-pixel-6a.log`):
+
+| | alone, before | now | joined, before | now |
+|---|---|---|---|---|
+| a chip | 0.46 | 0.49 | 0.83 | **0.54** |
+| a round button | 0.69 | 0.46 | 1.07 | **0.55** |
+| a snackbar | 1.42 | 1.03 | 1.96 | **1.48** |
+| a card | 1.36 | 1.19 | 2.14 | **1.50** |
+
+- **And the demo in the Pixel's Chrome**, the paths and the shader in turn, three runs each from 32 to 35 °C, twelve of a gesture a run (`logs/b-234/2026-12-29-pixel-6a-demo-in-turn.log`), intervals missed:
+
+| | by paths | by the shader |
+|---|---|---|
+| the round button's actions, out | 15 to 21 % | **6 to 8 %** |
+| and back | 6 to 10 % | 4 to 7 % |
+| the search, out | 15 to 38 % | **6 to 10 %** |
+| and back | 15 to 32 % | **7 to 8 %** |
+
+  Its frames come at 60 a second in all three. The bar, 2 %, is not reached: one long frame a gesture is left, 50 to 87 ms at the median, and the bodies on their way.
+- **Found on the way**: a node within half a step of a line was on one side of it here and on the other in the texture. A pixel far from every mark takes its side from one node now, so the marks are made from the values as the texture holds them.
 
 - [x] against the paths, a pair at eight gaps in both themes is within the body shader's own parity line, 0.5 %
 - [ ] on the Pixel 6a in Chrome a pair under a finger holds B-245's bar; the outlines looked at on the phone: done
