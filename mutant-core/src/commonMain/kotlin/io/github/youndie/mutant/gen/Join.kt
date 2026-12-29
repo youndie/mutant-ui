@@ -105,6 +105,20 @@ internal class JoinedBody {
     val highlight = JoinLines()
 }
 
+/** A joined body at the nodes of its field, in arrays that may be longer and are the next join's: the lines of [JoinedBody] are in them. */
+internal class JoinedValues(
+    /** The fill, inside below 0. */
+    val fill: FloatArray,
+    /** The joined shape whoever ends in it: the highlight's line is this one's. */
+    val deep: FloatArray,
+    /** How far past the fill's own edge a node is: no outline where it is above 0. */
+    val past: FloatArray,
+    /** What the body's shadow does not fall on. */
+    val shape: FloatArray,
+    /** How wide the outline is, dp. */
+    val ink: FloatArray,
+)
+
 /**
  * B-231: bodies near each other as one shape (research D26). Each keeps its own grid. At its nodes the bodies, without
  * their drips, are joined by a smooth minimum of the group's radius k, which makes the neck; the drips of each then run
@@ -184,6 +198,17 @@ internal class FieldJoin {
         draw(body, out)
         return true
     }
+
+    /**
+     * What [read] makes of the values [join] draws its lines from, at every node of [bodies]`[me]`'s field; null when no neighbour
+     * changes it. For the shader, which draws the lines itself (B-234).
+     */
+    fun <T> joined(
+        bodies: List<JoinBody>,
+        me: Int,
+        k: Double,
+        read: (JoinedValues) -> T,
+    ): T? = if (fields(bodies, me, k)) read(JoinedValues(values, deep, side, shape, wide)) else null
 
     /**
      * The joined values at [body]'s nodes into [deep]; into [values] the same as far as the body's fill goes, and into [side]

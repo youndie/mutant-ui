@@ -160,12 +160,41 @@ internal class Speckle(
 
 /** The paths of one frame, built once per tick. */
 internal class BodyPaths(
-    val contour: Path,
-    val highlight: Path,
-    val flowLines: Path,
-    /** Set where a neighbour changes the body: its contour then goes on past what it is alone (B-233). */
-    val joined: JoinedInk? = null,
+    contour: Path,
+    highlight: Path,
+    flowLines: Path,
+    joined: JoinedInk? = null,
 ) {
+    private var lines: Lines? = Lines(contour, highlight, flowLines, joined)
+    private var make: (() -> BodyPaths)? = null
+
+    /** B-234: what the shader draws a joined body from; null where it is to be drawn by paths. */
+    var texels: JoinTexels? = null
+        private set
+
+    /** A joined body the shader draws: its lines are made only if something asks for them, a press or a keyframe loss. */
+    constructor(texels: JoinTexels, lines: () -> BodyPaths) : this(Path(), Path(), Path()) {
+        this.texels = texels
+        this.lines = null
+        make = lines
+    }
+
+    private fun lines(): Lines = lines ?: checkNotNull(checkNotNull(make)().lines).also { lines = it }
+
+    val contour: Path get() = lines().contour
+    val highlight: Path get() = lines().highlight
+    val flowLines: Path get() = lines().flowLines
+
+    /** Set where a neighbour changes the body: its contour then goes on past what it is alone (B-233). */
+    val joined: JoinedInk? get() = lines().joined
+
+    private class Lines(
+        val contour: Path,
+        val highlight: Path,
+        val flowLines: Path,
+        val joined: JoinedInk?,
+    )
+
     companion object {
         fun of(frame: BodyFrame): BodyPaths =
             BodyPaths(frame.contour.toPath(), frame.highlight.toPath(), frame.flowLines.toPath(evenOdd = false))

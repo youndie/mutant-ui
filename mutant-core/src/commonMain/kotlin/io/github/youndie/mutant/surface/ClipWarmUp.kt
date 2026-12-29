@@ -30,6 +30,9 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import io.github.youndie.mutant.gen.DistanceField
+import io.github.youndie.mutant.gen.GenPath
+import io.github.youndie.mutant.gen.Slot
 
 /**
  * B-214: whether the first body drawn in the window compiles, ahead, the GPU programs Skia draws with under a clip path.
@@ -54,13 +57,17 @@ internal expect val warmsClipPrograms: Boolean
  */
 internal object ProgramWarmUp {
     private var step = 0
+    private var joint = 0
     private var warmer: LayoutCoordinates? = null
+
+    /** B-234: whether there are bodies that may join: the shader they are drawn by then is warmed too, before the rest. */
+    var joins = false
 
     // Read by the warmer alone, and moved after its step: the next frame draws it again, for the next step or for none.
     private var turn by mutableIntStateOf(0)
 
     /** Whether there is anything left to draw ahead. */
-    val due: Boolean get() = warmsClipPrograms && step < warmSteps.size
+    val due: Boolean get() = warmsClipPrograms && (step < warmSteps.size || (joins && joint < JOINED_KINDS))
 
     /** Draws the next step into [ds], the body at [at], which [body] draws; [goo] is a layer to blur in. */
     fun draw(
@@ -76,7 +83,11 @@ internal object ProgramWarmUp {
         turn
         val canvas = ds.drawContext.canvas
         canvas.saveLayer(Rect(0f, 0f, STRIP_WIDTH, WARM_SIDE), Paint().apply { alpha = WARM_ALPHA })
-        Warmed(goo, body).apply { warmSteps[step++](ds) }
+        if (joins && joint < JOINED_KINDS) {
+            ds.joined(joint++)
+        } else {
+            Warmed(goo, body).apply { warmSteps[step++](ds) }
+        }
         canvas.restore()
         turn++
     }
@@ -173,6 +184,30 @@ private class Warmed(
     /** An alpha-only image in a colour, as a body's still layers are. */
     fun DrawScope.tinted() = drawImage(alpha8, colorFilter = ColorFilter.tint(Color.White))
 }
+
+/**
+ * A joined body of nothing by its shader (B-234), in the four programs Skia makes of it: with flow lines and without, its edges on the
+ * pixel grid and between pixels, where they are smoothed.
+ */
+private fun DrawScope.joined(kind: Int) {
+    val side = 4
+    val none = ByteArray(side * side * 2)
+    val at = if (kind % 2 == 0) .5f else 0f
+    val brush =
+        bodyShaderBrush(
+            DistanceField(FloatArray(side * side) { 1f }, side, side, 0.0, 0.0, 1.5),
+            Slot(0.0, 0.0, 8.0, 8.0, 2.0, 2.0, .5, 1.0, false, 1.0, false, false, false, NOWHERE, NOWHERE),
+            BodyLook(Color.White, Color.White, Color.White, 3f, shadow = Color.White),
+            density,
+            StillImage(ImageBitmap(IMAGE_SIDE, IMAGE_SIDE), 0f, 0f, IntOffset.Zero),
+            if (kind >= 2) GenPath(listOf(intArrayOf(10, 10, 40, 10, 40, 40, 10, 40, 10, 10))) else GenPath.Empty,
+            JoinTexels(side, side, none, none, none, none, 0f),
+        ) ?: return
+    translate(at, at) { drawRect(brush, Offset.Zero, Size(WARM_SIDE - 1f, WARM_SIDE - 1f)) }
+}
+
+private const val JOINED_KINDS = 4
+private val NOWHERE = doubleArrayOf(0.0, 0.0, 0.0, 0.0)
 
 /** What is drawn ahead, a frame each, in the order the gestures are likely to come: four programs a step at most. */
 private val warmSteps: List<Warmed.(DrawScope) -> Unit> =

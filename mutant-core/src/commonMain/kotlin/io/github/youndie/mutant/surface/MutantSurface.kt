@@ -945,8 +945,9 @@ internal fun MutantSurface(
                     dead: io.github.youndie.mutant.gen.DeadPixels?,
                     tt: Double,
                     kk: Double,
+                    joined: BodyPaths? = null,
                 ): androidx.compose.ui.graphics.Brush? {
-                    val pic = pictureOf(g, f, tt, kk)
+                    val pic = pictureOf(g, f, tt, kk, joined)
                     val decor = pic.decor
                     if (decor.runningMosaic != null || decor.errorBlocks.isNotEmpty() || decor.bands.isNotEmpty() ||
                         decor.errorOutline != null || decor.brackets != null
@@ -998,7 +999,7 @@ internal fun MutantSurface(
                         } else {
                             f.flowLines
                         }
-                    return bodyShaderBrush(f.field, slot, pic.look, d, still, flow)
+                    return bodyShaderBrush(f.field, slot, pic.look, d, still, flow, joined?.texels)
                 }
 
                 // B-117: the body's still layers, drawn once for its instance and what they are drawn with.
@@ -1095,7 +1096,13 @@ internal fun MutantSurface(
                             f,
                             null,
                             lookOf(g, dead),
-                            if (joined == null) shaderOf(g, f, dead, next, 0.0) else null,
+                            if (joined == null ||
+                                joined.texels != null
+                            ) {
+                                shaderOf(g, f, dead, next, 0.0, joined)
+                            } else {
+                                null
+                            },
                             parts,
                             joined,
                         )
@@ -1526,7 +1533,7 @@ internal fun MutantSurface(
                     when {
                         member == null || parts.isEmpty() -> null
                         early != null && early.frame === frame && early.beside == parts -> early.joined
-                        else -> member.pathsWith(beside.map { it.g }, parts)
+                        else -> member.pathsWith(beside.map { it.g }, parts, onGpu && !hotPaths && !moving)
                     }
                 // B-86: what the window shows of the body now, in the surface's pixels; an image covering less is not drawn.
                 val shown = registry.surface?.takeIf { it.isAttached }?.let { view.shownOf(it) }
@@ -1548,7 +1555,13 @@ internal fun MutantSurface(
                                 aheadOf(g, dead, next, band, f)
                             } else {
                                 val nextParts = besideNext.mapIndexed { i, b -> b.part(checkNotNull(frames[i])) }
-                                val with = member.group.joinedAhead(besideNext.map { it.g }, nextParts)
+                                val with =
+                                    member.group
+                                        .joinedAhead(
+                                            besideNext.map { it.g },
+                                            nextParts,
+                                            onGpu && !decorNeedsPaths(g, next),
+                                        )
                                 aheadOf(g, dead, next, band, f, nextParts, with)
                             }
                         } else if (waits) {
@@ -1645,7 +1658,7 @@ internal fun MutantSurface(
                         }
                     return@drawWithCache drawTurn(slot, moment, g, pour, decor, joined)
                 }
-                if (joined != null) {
+                if (joined != null && (byPathsNow || joined.texels == null)) {
                     // Drawn below, from [joined].
                 } else if (byPathsNow) {
                     frame =
@@ -1654,8 +1667,9 @@ internal fun MutantSurface(
                         }
                 } else if (onGpu) {
                     val shaded =
-                        early?.shaded.takeIf { early?.frame === frame && early.inputs == lookOf(g, dead) }
-                            ?: shaderOf(g, frame, dead, t, k)
+                        early?.shaded.takeIf {
+                            early?.frame === frame && early.joined === joined && early.inputs == lookOf(g, dead)
+                        } ?: shaderOf(g, frame, dead, t, k, joined)
                     if (shaded != null) {
                         view.drawn = null
                         frameProbe?.invoke(early != null, false, frame.steadyWebs)
@@ -1667,17 +1681,22 @@ internal fun MutantSurface(
                         val byPathsPicture by lazy {
                             pictureOf(
                                 g,
-                                gen.frame(
-                                    g,
-                                    cache,
-                                    t,
-                                    kt,
-                                    pressed = pressedShape,
-                                    steadyWebs = steadyWebs,
-                                    pressHeat = k,
-                                ),
+                                if (joined != null) {
+                                    frame
+                                } else {
+                                    gen.frame(
+                                        g,
+                                        cache,
+                                        t,
+                                        kt,
+                                        pressed = pressedShape,
+                                        steadyWebs = steadyWebs,
+                                        pressHeat = k,
+                                    )
+                                },
                                 t,
                                 k,
+                                joined,
                             )
                         }
                         val byPaths: DrawScope.() -> Unit = {
@@ -1703,21 +1722,23 @@ internal fun MutantSurface(
                         return@drawWithCache moshBehind(moshScene, moshBody, snapshot = byPaths) {
                             scale(d, Offset.Zero) {
                                 translate(-ox, -oy) {
+                                    // B-234: a joined body goes on past the box it fills alone.
+                                    val more = joined?.texels?.spill ?: 0f
                                     drawRect(
                                         shaded,
-                                        Offset(ox - 16, oy - 19),
+                                        Offset(ox - 16 - more, oy - 19 - more),
                                         androidx.compose.ui.geometry.Size(
-                                            slot.w.toFloat() + 34,
-                                            (slot.h + maxOf(slot.over, g.slot.over)).toFloat() + 55,
+                                            slot.w.toFloat() + 34 + 2 * more,
+                                            (slot.h + maxOf(slot.over, g.slot.over)).toFloat() + 55 + 2 * more,
                                         ),
                                     )
                                 }
                             }
                         }
                     }
-                    // B-163: a frame built ahead with its paths is drawn as it is.
+                    // B-163: a frame built ahead with its paths is drawn as it is; so is a joined one, whose paths are the join's.
                     frame =
-                        frame.takeIf { (early?.frame === it || now0.kept) && !it.contour.isEmpty }
+                        frame.takeIf { joined != null || ((early?.frame === it || now0.kept) && !it.contour.isEmpty) }
                             ?: inFrame.of(g, t, kt, k, pressedShape, true) {
                                 gen.frame(
                                     g,

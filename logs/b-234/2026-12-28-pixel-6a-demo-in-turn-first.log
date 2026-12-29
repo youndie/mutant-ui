@@ -1,0 +1,35 @@
+# the shader's first form (N) against the paths (O), stopped after the fourth
+== 1 O 23:15:56 299
+[411,784,2.625,"visible"]
+T 16.8
+dial out       n 12 longest p50  74.2 max  90.6 first  85.0  missed 18.9 %  work p95 29.7
+dial in        n 12 longest p50  96.3 max 140.2 first  59.6  missed  7.7 %  work p95 24.2
+search out     n 12 longest p50  63.1 max  83.3 first  83.3  missed 11.8 %  work p95 26.4
+search back    n 12 longest p50  75.8 max 153.3 first  63.7  missed 11.1 %  work p95 24.4
+after 308
+== 2 N 23:17:20 308
+[411,784,2.625,"visible"]
+T 18.4
+dial out       n 12 longest p50  86.7 max 118.4 first  88.9  missed 22.5 %  work p95 24.0
+dial in        n 12 longest p50  80.5 max 133.3 first  80.9  missed 26.0 %  work p95 20.9
+search out     n 12 longest p50  78.2 max 121.0 first 121.0  missed 41.6 %  work p95 33.2
+search back    n 12 longest p50  82.2 max 124.5 first  75.6  missed 44.2 %  work p95 29.0
+after 318
+== 3 N 23:18:45 318
+[411,784,2.625,"visible"]
+T 26.4
+dial out       n 12 longest p50  98.5 max 138.3 first 105.7  missed 13.7 %  work p95 37.4
+dial in        n 12 longest p50 106.8 max 223.0 first 110.1  missed 14.9 %  work p95 30.7
+search out     n 12 longest p50  86.4 max 172.8 first  94.8  missed 18.2 %  work p95 37.3
+search back    n 12 longest p50  89.2 max 103.8 first  91.2  missed 19.8 %  work p95 32.7
+after 335
+== 4 O 23:23:15 343
+[411,784,2.625,"visible"]
+T 16.9
+dial out       n 12 longest p50  96.0 max 120.2 first  54.1  missed 16.1 %  work p95 28.7
+dial in        n 12 longest p50  74.0 max 203.7 first  52.4  missed  8.4 %  work p95 24.3
+search out     n 12 longest p50  70.9 max 103.9 first 103.9  missed 14.8 %  work p95 28.1
+search back    n 12 longest p50  86.2 max 120.5 first  81.9  missed 12.3 %  work p95 25.3
+after 341
+
+[killed]

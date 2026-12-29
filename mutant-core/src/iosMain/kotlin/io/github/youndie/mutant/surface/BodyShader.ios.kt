@@ -15,4 +15,5 @@ internal actual fun bodyShaderBrush(
     density: Float,
     still: StillImage?,
     flow: io.github.youndie.mutant.gen.GenPath,
+    join: JoinTexels?,
 ): Brush? = null

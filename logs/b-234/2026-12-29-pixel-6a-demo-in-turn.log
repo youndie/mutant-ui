@@ -1,0 +1,50 @@
+# the shader that reads a node once (N) against the paths (O)
+== 1 N 23:53:23 321
+[411,784,2.625,"visible"]
+T 16.7
+dial out       n 12 longest p50  81.6 max  90.4 first  75.2  missed  5.5 %  work p95 21.8
+dial in        n 12 longest p50  67.4 max 121.6 first 100.7  missed  4.1 %  work p95 15.8
+search out     n 12 longest p50  64.3 max  92.0 first  92.0  missed  6.2 %  work p95 24.2
+search back    n 12 longest p50  78.7 max 111.2 first  43.2  missed  7.3 %  work p95 17.8
+after 321
+== 2 O 23:54:47 321
+[411,784,2.625,"visible"]
+T 17.5
+dial out       n 12 longest p50  86.9 max 120.4 first  70.4  missed 21.4 %  work p95 33.2
+dial in        n 12 longest p50  90.0 max 134.0 first  78.1  missed  9.7 %  work p95 26.0
+search out     n 12 longest p50  82.3 max 112.9 first 112.9  missed 37.5 %  work p95 33.9
+search back    n 12 longest p50 102.7 max 176.6 first 128.2  missed 31.8 %  work p95 34.9
+after 332
+== 3 O 23:59:16 341
+[411,784,2.625,"visible"]
+T 16.8
+dial out       n 12 longest p50  88.3 max 113.0 first  96.6  missed 17.7 %  work p95 29.6
+dial in        n 12 longest p50  87.5 max 172.9 first 115.3  missed  6.2 %  work p95 22.8
+search out     n 12 longest p50  70.1 max  95.5 first  95.5  missed 14.7 %  work p95 27.3
+search back    n 12 longest p50  73.8 max 125.2 first  87.1  missed 14.5 %  work p95 28.0
+after 341
+== 4 N 00:03:44 347
+[411,784,2.625,"visible"]
+T 16.7
+dial out       n 12 longest p50  79.5 max  90.4 first  79.5  missed  6.4 %  work p95 22.7
+dial in        n 12 longest p50  75.4 max 119.0 first  98.8  missed  7.2 %  work p95 21.2
+search out     n 12 longest p50  50.9 max 104.0 first 104.0  missed  9.3 %  work p95 25.7
+search back    n 12 longest p50  66.9 max 117.7 first  68.8  missed  7.3 %  work p95 19.6
+after 345
+== 5 N 00:08:11 353
+[411,784,2.625,"visible"]
+T 16.7
+dial out       n 12 longest p50  79.8 max  95.2 first  86.3  missed  8.2 %  work p95 24.1
+dial in        n 12 longest p50  60.3 max 117.4 first  54.7  missed  5.8 %  work p95 20.1
+search out     n 12 longest p50  51.2 max  94.2 first  94.2  missed 10.1 %  work p95 26.2
+search back    n 12 longest p50  86.7 max 105.5 first  44.6  missed  8.0 %  work p95 19.1
+after 349
+== 6 O 00:12:37 351
+[411,784,2.625,"visible"]
+T 16.9
+dial out       n 12 longest p50  78.2 max 103.9 first 103.9  missed 15.2 %  work p95 29.8
+dial in        n 12 longest p50  86.4 max 140.3 first  87.7  missed  6.6 %  work p95 22.4
+search out     n 12 longest p50  68.2 max  94.6 first  94.6  missed 19.3 %  work p95 28.1
+search back    n 12 longest p50  88.4 max 144.9 first  60.8  missed 16.7 %  work p95 21.3
+after 349
+00:14:02

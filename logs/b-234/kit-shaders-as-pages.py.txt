@@ -1,0 +1,33 @@
+# The kit's own shaders as pages: BODY and JOINED (and what is tried instead) over real fields, timed as join/index.html does.
+import re,json,sys
+S='<scratch>/'
+def kt(path):
+    return open(path).read()
+B=kt(S+'wt234/mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/BodyShader.kt'); JF=kt(S+'wt234/mutant-core/src/commonMain/kotlin/io/github/youndie/mutant/surface/JoinShader.kt')
+body=B[B.index('BODY_SKSL: String = """')+len('BODY_SKSL: String = """'):B.rindex('"""')]
+C={'FIELD_STEPS':'16383.0','FLOW_BIN_DP':'2.0','FLOW_W':'1024','FLOW_SCALE':'64.0','MAX_FLOW_ENTRIES':'31','HIGHLIGHT_ISO':'(-3.4)','PAST_STEPS':'2047.0','PAST_REACH':'4.0','2 * PAST_REACH':'8.0','NODES_ACROSS':'6'}
+def sub(t):
+    t=re.sub(r'\$\{([^}]+)\}(\.0)?',lambda m:C[m[1]] if '.' in C[m[1]] or not m[2] else C[m[1]]+'.0',t)
+    return re.sub(r'\$([A-Z_]+)',lambda m:C[m[1]],t)
+body=sub(body)
+def reading(n):
+    a=body[body.index('reads its other fields too.\n')+len('reads its other fields too.\n'):body.index('// B-234: the end.')]
+    f='half4 node'+body[body.index('half4 node')+10:].split('\n')[0]+'\n'+a
+    return re.sub(r'\b(node|texel|sdist|field)\b',lambda m:m[0]+n,f)
+parts=re.findall(r'"""(.*?)"""',JF,re.S)
+joined=body[:body.index('half4 main(')]+sub(parts[0])+reading('Deep')+reading('Shape')+sub(parts[1])
+def glsl(k):
+    k=re.sub(r'uniform shader (\w+);',r'uniform highp sampler2D \1;',k)
+    # eval(...) with balanced brackets
+    o='';i=0
+    for m in re.finditer(r'\b(\w+)\.eval\(',k):
+        if m.start()<i: continue
+        o+=k[i:m.start()]; d=1; j=m.end()
+        while d: d+={'(':1,')':-1}.get(k[j],0); j+=1
+        o+=f'texelFetch({m[1]}, ivec2(floor({k[m.end():j-1]})), 0)'; i=j
+    k=o+k[i:]
+    for a,b in (('half4','vec4'),('float4','vec4'),('float2','vec2'),('half','float')): k=re.sub(r'\b'+a+r'\b',b,k)
+    k=k.replace('vec4 main(vec2 p)','vec4 shade(vec2 p)')
+    return '#version 300 es\nprecision highp float; precision highp int;\nuniform float H; uniform vec2 at; out vec4 o;\n'+k+'\nvoid main() { o = shade(vec2(gl_FragCoord.x, H - gl_FragCoord.y) / dens + at); }'
+if __name__=='__main__':
+    open(S+'body.glsl','w').write(glsl(body)); open(S+'joined.glsl','w').write(glsl(joined)); print(len(glsl(body)),len(glsl(joined)))

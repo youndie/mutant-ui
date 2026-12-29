@@ -1,0 +1,18 @@
+ANGLE (ARM, Mali-G78, OpenGL ES 3.2)
+chipA body0        87 kpx  0.46 ms  5.3 ns/px
+chipA body         87 kpx  0.49 ms  5.7 ns/px
+chipA joined0     107 kpx  0.83 ms  7.8 ns/px
+chipA joined      107 kpx  0.54 ms  5.0 ns/px
+fab body0          78 kpx  0.69 ms  8.8 ns/px
+fab body           78 kpx  0.46 ms  5.9 ns/px
+fab joined0        96 kpx  1.07 ms  11.1 ns/px
+fab joined         96 kpx  0.55 ms  5.7 ns/px
+snack body0       298 kpx  1.42 ms  4.8 ns/px
+snack body        298 kpx  1.03 ms  3.5 ns/px
+snack joined0     338 kpx  1.96 ms  5.8 ns/px
+snack joined      338 kpx  1.48 ms  4.4 ns/px
+card body0        387 kpx  1.36 ms  3.5 ns/px
+card body         387 kpx  1.19 ms  3.1 ns/px
+card joined0      431 kpx  2.14 ms  5.0 ns/px
+card joined       431 kpx  1.50 ms  3.5 ns/px
+differing bytes, new to old: chipA body 0, chipA joined 0; fab body 0, fab joined 0; snack body 0, snack joined 0; card body 48, card joined 48
