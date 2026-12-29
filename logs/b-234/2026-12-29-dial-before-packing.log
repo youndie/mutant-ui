@@ -1,0 +1,42 @@
+total 4867.316
+other               1063 ms  21.8 %   in the frame     711
+join                1042 ms  21.4 %   in the frame     819
+field columns        780 ms  16.0 %   in the frame      31
+group                471 ms   9.7 %   in the frame     326
+shader brush         433 ms   8.9 %   in the frame      62
+gpu flush            273 ms   5.6 %   in the frame     273
+morph                205 ms   4.2 %   in the frame     205
+program              168 ms   3.4 %   in the frame       0
+frame lines           97 ms   2.0 %   in the frame      15
+skia draw             81 ms   1.7 %   in the frame      44
+mosh                  52 ms   1.1 %   in the frame      52
+compose               49 ms   1.0 %   in the frame      49
+gc                    46 ms   1.0 %   in the frame       0
+drawBody              42 ms   0.9 %   in the frame      41
+layout                27 ms   0.5 %   in the frame      26
+still                 17 ms   0.3 %   in the frame      16
+tape                  13 ms   0.3 %   in the frame      13
+morph other            9 ms   0.2 %   in the frame       9
+
+    60 kotlin.DoubleArray.get < (root)
+    30 kotlin.FloatArray.get < (root)
+    15 wasm-function[2697] < wasm-function[2692] < wasm-function[4653] < wasm-function[3237]
+    13 kotlin.Array.get < (root)
+    13 texSubImage2D < _glTexSubImage2D < wasm-to-js < wasm-function[7764]
+    12 kotlin.FloatArray.set < (root)
+    11 .github.youndie.mutant.gen.roundedRectDistance < (root)
+    10 kotlin.wasm.internal.rangeCheck < (root)
+     9 kotlin.IntArray.get < (root)
+     8 .github.youndie.mutant.surface.readImagePixels < rface.SuspendFunction1_bound9_AJAAFFFAA.invoke < insics.startCoroutineUninterceptedOrReturnImpl < outines.intrinsics.<no name provided>.doResume
+     8 kotlin.createJsError < wasm-to-js < kotlin.Throwable.<init>_2593 < kotlin.Exception.<init>_24
+     8 wasm-function[271] < wasm-function[2001] < wasm-function[1681] < wasm-function[8509]
+     8 postTask < io.github.youndie.mutant.surface.send < wasm-to-js < outines.internal.resumeCancellableWithInternal
+     7 wasm-function[3810] < wasm-function[6007] < wasm-function[10920] < wasm-function[3966]
+     7 wasm-function[2692] < wasm-function[4653] < wasm-function[3237] < wasm-function[2430]
+     7 io.github.youndie.mutant.surface.standing < ithub.youndie.mutant.surface.BodyView.whereNow < e_ui_graphics_ColorZAAAAAAAAAAZAAAAZZAA.invoke < deImpl$getOrBuildCachedDrawBlock$lambda.invoke
+     7 wasm-function[10638] < wasm-function[2700] < wasm-function[2692] < wasm-function[4653]
+     6 io.github.youndie.mutant.gen.unequalCapsule < (root)
+     6 wasm-function[4632] < wasm-function[2001] < wasm-function[1681] < wasm-function[8509]
+     6 wasm-function[6000] < wasm-function[3808] < wasm-function[2185] < wasm-function[1079]
+     6 kotlin.collections.ArrayList.get < (root)
+     5 wasm-function[734] < wasm-function[734] < wasm-function[4766] < wasm-function[3313]

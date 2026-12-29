@@ -950,7 +950,7 @@ internal fun MutantSurface(
                 ): Boolean {
                     val decor = gen.decorOf(g, shownState, focused, 0.0, tt, colors)
                     return decor.runningMosaic != null || decor.errorBlocks.isNotEmpty() || decor.bands.isNotEmpty() ||
-                        decor.errorOutline != null || decor.brackets != null
+                        decor.errorOutline != null
                 }
 
                 // B-131: the shader's brush with every decoration, or null where the body keeps its paths: anything else
@@ -966,7 +966,7 @@ internal fun MutantSurface(
                     val pic = pictureOf(g, f, tt, kk, joined)
                     val decor = pic.decor
                     if (decor.runningMosaic != null || decor.errorBlocks.isNotEmpty() || decor.bands.isNotEmpty() ||
-                        decor.errorOutline != null || decor.brackets != null
+                        decor.errorOutline != null
                     ) {
                         return null
                     }
@@ -1752,6 +1752,8 @@ internal fun MutantSurface(
                                             (slot.h + maxOf(slot.over, g.slot.over)).toFloat() + 55 + 2 * more,
                                         ),
                                     )
+                                    // B-234: a focus's brackets stand outside the outline, over all of it.
+                                    if (focused) drawBrackets(g, colors.focus)
                                 }
                             }
                         }

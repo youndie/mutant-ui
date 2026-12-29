@@ -1,0 +1,42 @@
+total 4252.872
+other               1619 ms  38.1 %   in the frame    1280
+field columns        751 ms  17.7 %   in the frame      10
+join                 381 ms   9.0 %   in the frame     146
+shader brush         378 ms   8.9 %   in the frame       4
+gpu flush            254 ms   6.0 %   in the frame     254
+group                233 ms   5.5 %   in the frame      84
+program              152 ms   3.6 %   in the frame       0
+morph                115 ms   2.7 %   in the frame     114
+frame lines           90 ms   2.1 %   in the frame       4
+skia draw             69 ms   1.6 %   in the frame      32
+mosh                  49 ms   1.2 %   in the frame      49
+compose               44 ms   1.0 %   in the frame      44
+gc                    33 ms   0.8 %   in the frame       0
+tape                  26 ms   0.6 %   in the frame      26
+drawBody              22 ms   0.5 %   in the frame      21
+layout                17 ms   0.4 %   in the frame      17
+still                 13 ms   0.3 %   in the frame      11
+morph other            9 ms   0.2 %   in the frame       9
+
+   103 wasm-function[3763] < wasm-function[5880] < wasm-function[3757] < wasm-function[6481]
+   101 wasm-function[2147] < wasm-function[3763] < wasm-function[5880] < wasm-function[3757]
+    48 kotlin.DoubleArray.get < (root)
+    28 wasm-function[10751] < wasm-function[2147] < wasm-function[3763] < wasm-function[5880]
+    23 wasm-function[2697] < wasm-function[2692] < wasm-function[4653] < wasm-function[3237]
+    23 texSubImage2D < _glTexSubImage2D < wasm-to-js < wasm-function[7764]
+    20 wasm-function[12489] < wasm-function[939] < wasm-function[10751] < wasm-function[2147]
+    19 wasm-function[12470] < wasm-function[939] < wasm-function[10751] < wasm-function[2147]
+    18 kotlin.FloatArray.get < (root)
+    16 wasm-function[6341] < wasm-function[6337] < wasm-function[5886] < wasm-function[3763]
+    15 wasm-function[12489] < wasm-function[939] < wasm-function[2147] < wasm-function[3763]
+    15 wasm-function[939] < wasm-function[10751] < wasm-function[2147] < wasm-function[3763]
+    14 wasm-function[3758] < wasm-function[2147] < wasm-function[3763] < wasm-function[5880]
+    14 wasm-function[2692] < wasm-function[4653] < wasm-function[3237] < wasm-function[2430]
+    13 kotlin.FloatArray.set < (root)
+    12 wasm-function[15025] < wasm-function[271] < wasm-function[2001] < wasm-function[1681]
+    11 wasm-function[3761] < wasm-function[3763] < wasm-function[5880] < wasm-function[3757]
+    10 wasm-function[6237] < wasm-function[2779] < wasm-function[4854] < wasm-function[8546]
+    10 wasm-function[3761] < wasm-function[5879] < wasm-function[3763] < wasm-function[5880]
+    10 wasm-function[10770] < wasm-function[5886] < wasm-function[3763] < wasm-function[5880]
+     9 .github.youndie.mutant.gen.roundedRectDistance < (root)
+     9 wasm-function[6237] < wasm-function[2779] < wasm-function[2448] < wasm-function[8546]

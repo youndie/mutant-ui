@@ -122,7 +122,8 @@ column stands, 19 of 20. The JVM's and the Pixel's logs are in `logs/b-277/`, Sa
 ([B-281](B-281-less-garbage-on-the-jvm.md)). The logs are in `logs/b-278/`.
 
 **The collector's long pauses on the JVM** are skiko's, one every thirty seconds, and a flag of the JVM's takes them away ([B-281](B-281-less-garbage-on-the-jvm.md)); with it, read again on 2026-12-29 with the Mac left alone, the JVM on the M1 holds **19 of 20** over three runs, no pause of the collector over 15 ms among them. A press is not held, by one: two frames of 59 and 64 ms in one press of 96, in the
-first run, with neither the thread nor the collector at work: in that very second another tree of this repository was being checked out on the Mac. The other two runs have no such frame; that one is to be run again. The logs are in `logs/b-281/`, `-quiet-*`.
+first run, with neither the thread nor the collector at work: in that very second another tree of this repository was being checked out on the Mac. The other two runs have no such frame; so it was run again, and two more with it, at night with nothing else on the Mac: **19 of 20 once more**, a press held and the
+tabs not, by one frame of 62 ms in 63, again with nothing at work in it. Over all six runs such frames come some two a run, on whatever is being played. It is this Mac or Compose's window, not a kind of gesture; what it is was not looked into. The logs are in `logs/b-281/`, `-quiet-*`.
 
 **Chrome on the Pixel 6a, 2026-12-29: all 20 kinds held**, three processes of 11 visits, the floor holding in all, a change of screen by a hair ([B-280](B-280-the-blank-page-wakes-the-collector.md), which says on what condition); the logs are in `logs/b-280/`.
 

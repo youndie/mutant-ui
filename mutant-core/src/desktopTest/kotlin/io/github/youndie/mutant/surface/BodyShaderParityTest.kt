@@ -56,6 +56,7 @@ class BodyShaderParityTest {
         density: Float,
         print: Boolean,
         parts: Set<BodyPart> = skip,
+        focused: Boolean = false,
     ): BufferedImage {
         var out: BufferedImage? = null
         runComposeUiTest {
@@ -72,6 +73,7 @@ class BodyShaderParityTest {
                                 case.body,
                                 "b110/${case.name}",
                                 Modifier.offset(24.dp, 16.dp).size(case.w.dp, case.h.dp),
+                                focused = focused,
                             ) {}
                         }
                     }
@@ -168,5 +170,20 @@ class BodyShaderParityTest {
         File(dir, "shares.txt").writeText(lines.joinToString("\n") + "\n")
         println(lines.joinToString("\n"))
         assertTrue(worst <= 0.8, "a case over the line of 0.8 %: ${lines.joinToString("; ")}")
+    }
+
+    /** B-234: its brackets kept a whole body on paths, the widest of a page while its search is open. */
+    @Test
+    fun `a focused body is drawn by the shader too, its brackets over it`() {
+        for (case in cases) {
+            for (print in listOf(false, true)) {
+                val paths = render(case, onGpu = false, 2.625f, print, emptySet(), focused = true)
+                val shader = render(case, onGpu = true, 2.625f, print, emptySet(), focused = true)
+                val rest = render(case, onGpu = true, 2.625f, print, emptySet())
+                val s = share(paths, shader)
+                assertTrue(s in 1e-6..0.8, "${case.name}, print $print: $s %, 0 being the paths themselves")
+                assertTrue(share(shader, rest) > 0.1, "${case.name}: no brackets")
+            }
+        }
     }
 }

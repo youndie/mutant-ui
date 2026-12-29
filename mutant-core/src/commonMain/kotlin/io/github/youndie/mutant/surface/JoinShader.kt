@@ -1,9 +1,7 @@
 package io.github.youndie.mutant.surface
 
 import io.github.youndie.mutant.gen.JoinedValues
-import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
 
 /**
  * B-234: a joined body's values ([JoinedValues]) as the shader reads them, `RGB_565` textures on the grid of the body's own field. The
@@ -33,9 +31,16 @@ internal fun joinTexels(
 ): JoinTexels {
     val edge = ByteArray(nx * ny * 2)
     for (o in 0 until nx * ny) {
+        val x = v.past[o]
         val past =
-            ((v.past[o].coerceIn(-PAST_REACH, PAST_REACH) + PAST_REACH) / (2 * PAST_REACH) * PAST_STEPS).roundToInt()
-        val u = past shl 5 or min(31, max(0, (v.ink[o] * 4).roundToInt()))
+            if (x <= -PAST_REACH) {
+                0
+            } else if (x >= PAST_REACH) {
+                PAST_STEPS.toInt()
+            } else {
+                ((x + PAST_REACH) / (2 * PAST_REACH) * PAST_STEPS + .5f).toInt()
+            }
+        val u = past shl 5 or min(31, (v.ink[o] * 4 + .5f).toInt())
         edge[2 * o] = (u and 255).toByte()
         edge[2 * o + 1] = (u shr 8).toByte()
     }
