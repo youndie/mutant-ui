@@ -1,0 +1,8 @@
+# B-295: eight losses under a scroll in Safari 27.0.1 on the M1, a window at 2x, in turn; by steps-in-safari.mjs.txt. Steps: the frames of over 5.5 ms of work from 380 to 1400 ms of a gesture
+before  steps 61 work 7.4 gl 0.3 calls 523.1 | between 432 work 3.0 gl 0.2 calls 459.0
+after   steps 38 work 6.3 gl 0.4 calls 554.5 | between 452 work 3.1 gl 0.2 calls 462.7
+before  steps 63 work 7.4 gl 0.3 calls 530.4 | between 427 work 3.0 gl 0.1 calls 458.8
+after   steps 38 work 6.4 gl 0.4 calls 536.7 | between 452 work 3.1 gl 0.2 calls 462.8
+# the kit's own part of a step before, two times forty steps, us: the blocks and the words pulled, of it the words, the pixels stored, their copy
+px 241251 pull 1029 words 222 store 373 copy 44
+px 247449 pull 1151 words 222 store 420 copy 49

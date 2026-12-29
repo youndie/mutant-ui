@@ -32,3 +32,9 @@ internal actual fun imageOfPixels(
     b.copyPixelsFromBuffer(buffer)
     return b.asImageBitmap()
 }
+
+internal actual fun bandImageOf(
+    px: IntArray,
+    width: Int,
+    height: Int,
+): BandImage = BandImageInArray(px, width, height)

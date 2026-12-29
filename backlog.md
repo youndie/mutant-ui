@@ -70,7 +70,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (14)
+## Open (15)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -80,12 +80,13 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-234](docs/backlog/B-234-the-joined-body-by-the-shader.md) `[ ]` | A joined body drawn by the shader | P1 | M | B-233 |
 | [B-240](docs/backlog/B-240-the-morph-on-every-platform.md) `[ ]` | The morph holds the bar on every platform | P1 | M | B-216, B-234, B-236, B-237, B-239 |
 | [B-254](docs/backlog/B-254-the-warm-up-on-windows.md) `[ ]` | The warm-up of GPU programs, measured on Windows | P1 | S | B-227 |
+| [B-297](docs/backlog/B-297-the-first-visit-in-safari.md) `[ ]` | A first visit in Safari waits for its GPU programs | P1 | M | - |
 | [B-109](docs/backlog/B-109-bodies-as-vectors-in-the-browser.md) `[ ]` | Resting bodies as vectors in the browser | P2 | S | - |
 | [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P2 | M | - |
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
 | [B-283](docs/backlog/B-283-the-demo-of-joining-bodies.md) `[~]` | The demo shows bodies that join, wherever it is shown | P2 | L | - |
 | [B-294](docs/backlog/B-294-a-menu-opens-without-the-keyboard.md) `[ ]` | A menu opens on an iPhone without waking the keyboard | P2 | S | - |
-| [B-295](docs/backlog/B-295-the-loss-under-a-scroll-on-an-iphone.md) `[ ]` | The keyframe loss under a scroll in an iPhone's browser | P2 | S | - |
+| [B-295](docs/backlog/B-295-the-loss-under-a-scroll-on-an-iphone.md) `[~]` | The keyframe loss under a scroll in an iPhone's browser | P2 | S | - |
 | [B-296](docs/backlog/B-296-the-first-menu-in-an-iphones-browser.md) `[ ]` | The first menu of a page in an iPhone's browser | P2 | S | - |
 | [B-275](docs/backlog/B-275-menu-out-of-its-anchor.md) `[ ]` | A menu comes out of the button that opened it | P3 | L | B-240 |
 

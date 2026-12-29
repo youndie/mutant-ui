@@ -35,6 +35,44 @@ internal class BandPixels(
     internal val px = IntArray(width * height)
     private var image: ImageBitmap? = null
 
+    // B-295: the next step's pixels are worked out in [px] between two frames, the picture shown meanwhile being [image]; and [next]
+    // is those pixels handed over, but for what changed since.
+    private var ahead = false
+    private var next: BandImage? = null
+    private val since = ArrayList<IntArray>()
+
+    /** From here to [turn] what is drawn into the band is not shown. False where nothing was shown yet, which it would lose. */
+    fun goAhead(): Boolean {
+        if (image == null) return false
+        ahead = true
+        return true
+    }
+
+    /** Hands the band over as it is now, for the picture [turn] shows. */
+    fun handOver() {
+        if (!ahead) return
+        since.clear()
+        next = bandImageOf(px, width, height)
+    }
+
+    /** What was worked out ahead is shown from here on, with what is drawn into the band after. */
+    fun turn() {
+        if (!ahead) return
+        ahead = false
+        image = null
+    }
+
+    /** The pixels [x0] until [x1] of the rows [y0] until [y1] of the array are others now. */
+    private fun changed(
+        x0: Int = 0,
+        y0: Int = 0,
+        x1: Int = width,
+        y1: Int = height,
+    ) {
+        if (!ahead) image = null
+        if (next != null) since += intArrayOf(x0, y0, x1, y1)
+    }
+
     override fun paint(
         density: androidx.compose.ui.unit.Density,
         direction: androidx.compose.ui.unit.LayoutDirection,
@@ -51,7 +89,7 @@ internal class BandPixels(
         readImagePixels(bitmap, read)
         // Painted over what the band holds, as a strip's canvas would.
         for (i in px.indices) px[i] = over(read[i], px[i])
-        image = null
+        changed()
     }
 
     /** [piece]'s pixels ([width] × [height], as [readImagePixels] reads them) drawn over the band at [x], [y] (B-159). */
@@ -72,7 +110,7 @@ internal class BandPixels(
                 px[i] = over(piece[r * width + c], px[i])
             }
         }
-        image = null
+        changed()
     }
 
     /** [color] over the rectangle (its edges at pixel centres, as [drawRect]'s), without Skia (B-163). */
@@ -90,8 +128,16 @@ internal class BandPixels(
 
     override fun draw(scope: DrawScope) {
         if (height == 0 || width == 0) return
-        val img = image ?: imageOfPixels(px, width, height).also { image = it }
+        val img = image ?: made().also { image = it }
         scope.drawImage(img, Offset(0f, top.toFloat()))
+    }
+
+    private fun made(): ImageBitmap {
+        val given = next ?: return imageOfPixels(px, width, height)
+        for (r in since) given.put(px, r[0], r[1], r[2], r[3])
+        next = null
+        since.clear()
+        return given.image()
     }
 
     override fun drawRect(
@@ -125,7 +171,7 @@ internal class BandPixels(
                 for (y in y0 until y1) for (i in y * width + x0 until y * width + x1) px[i] = over(s, px[i])
             }
         }
-        image = null
+        changed(x0, y0, x1, y1)
     }
 
     override fun drawPart(
@@ -162,7 +208,12 @@ internal class BandPixels(
                 px[i] = if (copy) part[r * w + c] else over(part[r * w + c], px[i])
             }
         }
-        image = null
+        changed(
+            dx.coerceIn(0, width),
+            (dy - top).coerceIn(0, height),
+            (dx + w).coerceIn(0, width),
+            (dy - top + h).coerceIn(0, height),
+        )
     }
 
     private companion object {
@@ -227,6 +278,49 @@ internal expect fun readImagePixels(
     image: ImageBitmap,
     into: IntArray,
 )
+
+/** A band's pixels on their way to an image: all of them given at once, some again, and then drawn (B-295). */
+internal interface BandImage {
+    /** The columns [x0] until [x1] of the rows [y0] until [y1] once more, from [px], the whole band's. */
+    fun put(
+        px: IntArray,
+        x0: Int,
+        y0: Int,
+        x1: Int,
+        y1: Int,
+    )
+
+    /** The image; nothing is put after. */
+    fun image(): ImageBitmap
+}
+
+/** [px], [width] × [height], given over as they are now. */
+internal expect fun bandImageOf(
+    px: IntArray,
+    width: Int,
+    height: Int,
+): BandImage
+
+/** One that keeps the pixels in an array until they are drawn: where no band is kept in memory but by a test. */
+internal class BandImageInArray(
+    px: IntArray,
+    private val width: Int,
+    private val height: Int,
+) : BandImage {
+    private val own = px.copyOf()
+
+    override fun put(
+        px: IntArray,
+        x0: Int,
+        y0: Int,
+        x1: Int,
+        y1: Int,
+    ) {
+        if (x1 > x0) for (y in y0 until y1) px.copyInto(own, y * width + x0, y * width + x0, y * width + x1)
+    }
+
+    override fun image(): ImageBitmap = imageOfPixels(own, width, height)
+}
 
 /** An immutable image of [px] (as [readImagePixels] reads them), [width] × [height] (B-158). */
 internal expect fun imageOfPixels(
