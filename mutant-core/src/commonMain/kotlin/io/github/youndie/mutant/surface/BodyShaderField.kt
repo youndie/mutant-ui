@@ -2,6 +2,7 @@ package io.github.youndie.mutant.surface
 
 import io.github.youndie.mutant.gen.DistanceField
 import io.github.youndie.mutant.gen.GenPath
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -33,7 +34,19 @@ internal fun isoTexels(
     val near = IntArray(nx * ny)
     // The lines are looked for in the values as the texture holds them: a node within half a step of a line is on another side there than
     // here, and a pixel far from every mark takes its side from one node (B-234).
-    val steps = IntArray(nx * ny) { ((v[it].coerceIn(-32f, 32f) + 32f) / 64f * FIELD_STEPS).roundToInt() }
+    val steps = IntArray(nx * ny)
+    for (k in steps.indices) {
+        val x = v[k]
+        // Nothing here is below 0, so half more and cut is the rounding, without what `roundToInt` asks first.
+        steps[k] =
+            if (x <= -32f) {
+                0
+            } else if (x >= 32f) {
+                FIELD_STEPS.toInt()
+            } else {
+                ((x + 32f) / 64f * FIELD_STEPS + .5f).toInt()
+            }
+    }
 
     fun mark(
         iso: Float,
@@ -41,18 +54,23 @@ internal fun isoTexels(
         bit: Int,
         ends: FloatArray? = null,
     ) {
-        val line = ((iso + 32f) / 64f * FIELD_STEPS)
+        // No line lies on a step: below it is up to this one.
+        val under = floor((iso + 32f) / 64f * FIELD_STEPS).toInt()
         for (j in 0 until ny - 1) {
+            var o = j * nx
+            // The cell's left side is the right one of the cell before it.
+            var above = steps[o] <= under
+            var below = steps[o + nx] <= under
             for (i in 0 until nx - 1) {
-                val o = j * nx + i
-                val sa = steps[o] < line
-                if (sa == (steps[o + 1] < line) && sa == (steps[o + nx] < line) &&
-                    sa == (steps[o + nx + 1] < line)
-                ) {
-                    continue
-                }
-                if (ends != null && ends[o] <= 0 && ends[o + 1] <= 0 && ends[o + nx] <= 0 &&
-                    ends[o + nx + 1] <= 0
+                val aboveNext = steps[o + 1] <= under
+                val belowNext = steps[o + nx + 1] <= under
+                val same = above == below && above == aboveNext && above == belowNext
+                above = aboveNext
+                below = belowNext
+                val o0 = o++
+                if (same) continue
+                if (ends != null && ends[o0] <= 0 && ends[o0 + 1] <= 0 && ends[o0 + nx] <= 0 &&
+                    ends[o0 + nx + 1] <= 0
                 ) {
                     continue
                 }

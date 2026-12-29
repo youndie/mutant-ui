@@ -137,4 +137,21 @@ draws what [B-235](B-235-two-looks-in-one-body.md)'s paths do: an outline that e
 
 - [x] against the paths, a pair at eight gaps in both themes is within the body shader's own parity line, 0.5 %
 - [ ] on the Pixel 6a in Chrome a pair under a finger holds B-245's bar; the outlines looked at on the phone: done
-- [ ] a body on its way by the shader too: the next step
+
+## Iteration 3, 2026-12-29: a focus, and what is packed
+
+Where the page's thread went by then, headless Chrome on the M1, the search out and back six times and the round button's actions the same:
+
+- **A body with the focus was still drawn by paths**, for its four brackets, and while the search is open that is the widest body of the page: 986 ms of 4 253 went to playing it back. The brackets stand outside the outline and over all of it, so they are drawn over the shader's body.
+  `BodyShaderParityTest` holds three focused bodies to the line of any other. It is the focus of [B-223](B-223-a-hot-and-a-pouring-body-by-the-shader.md)'s list.
+- **A field is packed for its texture with less asked of every node**, by a joined body on every frame of a neighbour's move: 379 ms of the actions' run, from 483.
+
+| ms of the page's thread in 8.7 s | before this iteration | now |
+|---|---|---|
+| the search, out and back six times | 4 253 | **3 647** |
+| the round button's actions | 4 867 | 4 748 |
+
+**What is left of a move**, the actions' run: the joined values 900 ms, Skia playing the moving bodies' paths some 400, their lines 270, the values packed 380. So a body on its way by the shader would save some 670 and cost the packing of its own, and its mosaic and dead pixels, which move with it,
+would have to be made into an image on every frame. Whether that pays is to be read on the phone first, and the joined values are the larger part.
+
+- [ ] on the Pixel 6a in Chrome a pair under a finger holds B-245's bar: 6 to 10 % missed before this iteration, where the bar is 2
