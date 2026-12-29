@@ -165,3 +165,37 @@ Three processes of 11 visits at `78526ee5`, iOS 27.2.1, 120 Hz, T 8.33 ms, on a 
   first two, begun at fair. It is not B-284 either: `a81af59b` and `78526ee5`, two runs of three visits each in turn, have 82 and 94 such intervals a visit, and the later one has fewer of the thread's own, 39 from 57.
 - **A menu is slow by itself too**: it loses the most frames to the thread's own work, 2.3 %.
 - Left: the iPhone natively after [B-287](B-287-less-garbage-on-ios.md), and its Safari; Windows.
+
+## The iPhone 17's browsers, 2026-12-29: a first reading
+
+One process of 11 visits in each, at `ae02cb3d` as published, iOS 27.2.1, 60 Hz (T 17 ms by a clock of 1 ms), on a charger, the floor holding in both. Safari holds **15 of 20**, Chrome **17**. Both are WebKit, so where they differ is what one run cannot tell. The logs are in `logs/b-219/`, `2026-12-29-iphone-17-*`.
+No cell of the matrix: three processes each are asked for.
+
+| Gesture, intervals missed | Safari | Chrome |
+|---|---|---|
+| PressAndRelease | 1.28 %, **not held**: first run over 3 T, 78.0 ms | 0.00 % |
+| Pour | 0.07 % | 0.00 % |
+| Melt | 0.24 % | 0.15 % |
+| Slide | 0.32 % | 0.23 % |
+| Venom | 1.78 % | 1.28 % |
+| Tabs | 0.30 % | 0.15 % |
+| Carousel | 0.48 % | 0.14 % |
+| CardTunesInAndOut | 0.55 % | 0.16 % |
+| PullToRefresh | 0.21 % | 0.35 % |
+| ScrollAndFling | 2.83 %, **not held**: missed over 2 % | 1.79 % |
+| Menu | 0.30 %, **not held**: first run over 3 T, 79.0 ms | 0.15 %, **not held**: first run over 3 T, 106.0 ms |
+| Tooltip | 0.45 % | 0.15 % |
+| Snackbar | 0.16 % | 0.00 % |
+| ScreenChange | 0.89 % | 0.37 % |
+| Sheet | 0.68 % | 0.38 %, **not held**: over 3 T |
+| SheetDragged | 1.25 % | 0.56 % |
+| Drawer | 1.89 % | 1.72 % |
+| DrawerDragged | 2.34 %, **not held**: missed over 2 % | 1.70 % |
+| Dialog | 0.15 % | 0.22 % |
+| KeyframeLossUnderAScroll | 4.56 %, **not held**: missed over 2 % | 3.80 %, **not held**: missed over 2 % |
+
+- **The page's own work is 4 to 6 ms a frame at the median and 8 to 12 at p95**, of 17.
+- **In both the loss under a scroll is not held**, 3.8 and 4.6 %: a frame of 26 to 30 ms at each step of the loss, 14 to 18 of them the page's work ([B-295](B-295-the-loss-under-a-scroll-on-an-iphone.md)).
+- **In both the first menu of a page has a frame of 79 and 106 ms**, and no later one has; in Safari the first press too, 78 ms ([B-296](B-296-the-first-menu-in-an-iphones-browser.md)).
+- `Sheet` in Chrome: one interval of 96 ms in 21 gestures.
+- Left: two more processes of each; Windows. **The app natively holds 19 of 20**, three processes the same day, all but the menu: [B-287](B-287-less-garbage-on-ios.md), [B-294](B-294-a-menu-opens-without-the-keyboard.md).

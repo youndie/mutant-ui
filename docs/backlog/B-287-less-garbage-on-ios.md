@@ -1,7 +1,7 @@
 ---
 id: B-287
 title: "The collector does not take frames on an iPhone"
-status: open
+status: done
 priority: P0
 size: L
 stage: stage-7-smooth
@@ -63,5 +63,24 @@ they were made anew, five of them as long as the grid or longer, and let go at o
 thread are as many as with that floor, 15, and 7 % of them lie beside a collection, as many as chance puts there.
 
 - [x] on the simulator, by default: 40 collections a visit
-- [ ] on the iPhone 17: not read yet, the phone is the owner's to lend
+- [x] on the iPhone 17: below
 - [x] no golden moved
+
+## On the iPhone, 2026-12-29: 19 kinds of 20
+
+Three processes of eleven visits at `ae02cb3d`, iPhone 17, iOS 27.2.1, 120 Hz, on a charger, the floor holding in all (`logs/b-287/2026-12-29-iphone-17-*`), beside the first of the three before this item:
+
+| a visit | `78526ee5`, 28 December | now |
+|---|---|---|
+| collections | 512 | **49** |
+| their pauses | 214 ms | 43 to 46 ms |
+| intervals over 1.5 T | 129 | **5 to 6** |
+| of them with an idle thread, the collector's | 96 | **0** |
+| kinds held | 4 of 20 | **19 of 20** |
+
+- **The nineteen miss 0 to 0.28 %**, the three processes alike, the first at fair heat and the others at nominal.
+- **The one that is left is the menu**, 1.01 % missed but a frame of 25 ms or more at each opening. It is not the collector's: [B-294](B-294-a-menu-opens-without-the-keyboard.md).
+- The collections are a tenth of what they were, where a quarter was asked for, with the app's own collector as it comes: neither the sample nor the README names `GC.minHeapBytes`.
+
+- [x] on the iPhone 17, three runs: 49 collections a visit from 512, 19 kinds of 20 held
+

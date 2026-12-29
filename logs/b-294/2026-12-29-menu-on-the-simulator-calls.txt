@@ -1,0 +1,220 @@
+main total 37645
+=====
+164 kfun:androidx.compose.ui.window.PopupLayout#internal
+ 144 kfun:androidx.compose.ui.scene.ComposeContainer.ComposeContainer$createComposeSceneContext$1.createLayer#internal
+  126 kfun:androidx.compose.ui.scene.ComposeLayersViewController#attach(layer:androidx.compose.ui.scene.IosComposeSceneLayer){}
+   126 kfun:androidx.compose.ui.uikit#embedSubview__at__platform.UIKit.UIView(platform.UIKit.UIView){}
+    123 -[UIView(Internal) _addSubview:positioned:relativeTo:]
+     123 -[UIView _postMovedFromSuperview:]
+      123 -[NSISEngine withBehaviors:performModifications:]
+       120 __45-[UIView(Hierarchy) _postMovedFromSuperview:]_block_invoke
+        116 -[UIView(Internal) _didMoveFromWindow:toWindow:]
+         110 -[UIView(Internal) _didMoveFromWindow:toWindow:]
+          105 -[UIView(Internal) _didMoveFromWindow:toWindow:]
+           105 _6f72672e6a6574627261696e732e636f6d706f73652e75693a75692f6f70742f6275696c644167656e742f776f726b2f366330656161356231353731643237392f636f6d706f73652f756
+            105 kfun:androidx.compose.ui.scene.ComposeSceneLayerView#objc:didMoveToWindow
+             105 kfun:androidx.compose.ui.window.FocusedViewsList#addAndFocus(platform.UIKit.UIView){}
+              104 kfun:androidx.compose.ui.window.FocusedViewsList.onListHierarchyChanged$refocusOnLastViewInHierarchy#internal
+               104 -[UIView(Hierarchy) becomeFirstResponder]
+                91 -[UIResponder becomeFirstResponder]
+                 91 -[UIResponder(UIResponderInputViewAdditions) _reloadInputViewsFromFirstResponder:]
+                  90 -[UIKeyboardSceneDelegate _reloadInputViewsForResponder:force:fromBecomeFirstResponder:]
+                   90 -[_UIKeyboardFocusAssistant performWhenReadyForResponder:needsFocus:precedence:reason:readyTask:meanwhileTask:]
+                    90 __88-[UIKeyboardSceneDelegate _reloadInputViewsForResponder:force:fromBecomeFirstResponder:]_block_invoke
+                     85 -[UIKeyboardSceneDelegate _reloadInputViewsForKeyWindowSceneResponder:force:fromBecomeFirstResponder:]
+                      85 __102-[UIKeyboardSceneDelegate _reloadInputViewsForKeyWindowSceneResponder:force:fromBecomeFirstResponder:]_block_invoke.635
+                       85 -[UIKeyboardSceneDelegate setInputViews:]
+                        85 -[UIKeyboardSceneDelegate setInputViews:animated:]
+                         85 -[UIKeyboardSceneDelegate setInputViews:animationStyle:]
+                          84 -[_UIKeyboardFocusAssistant performWhenReadyForResponder:needsFocus:precedence:reason:readyTask:meanwhileTask:]
+                           84 __56-[UIKeyboardSceneDelegate setInputViews:animationStyle:]_block_invoke
+                            84 -[UIKeyboardSceneDelegate setKeyWindowSceneInputViews:animationStyle:]
+                             84 -[_UIKeyboardFocusAssistant performWhenReadyForResponder:needsFocus:precedence:reason:readyTask:meanwhileTask:]
+                              84 __70-[UIKeyboardSceneDelegate setKeyWindowSceneInputViews:animationStyle:]_block_invoke
+                               78 -[UIKeyboardSceneDelegate _setKeyWindowSceneInputViews:animationStyle:]
+                                63 -[UIKeyboardSceneDelegate prepareToMoveKeyboardForInputViewSet:animationStyle:]
+                                 31 -[_UIRemoteKeyboards prepareToMoveKeyboard:withIAV:isIAVRelevant:showing:notifyRemote:forScene:]
+                                  31 _CF_forwarding_prep_0
+                                   31 ___forwarding___
+                                    31 -[NSXPCConnection _sendInvocation:orArguments:count:methodSignature:selector:withProxy:]
+                                     31 -[BSNSXPCTransport sendMessage:]
+                                      27 -[BSNSXPCTransport _sendMessage:asNotification:]
+                                       27 -[BSNSXPCTransport _newMessageSessionWithReason:]
+                                        27 -[BSNSXPCTransport _newAcquiredAssertionWithAttributes:]
+                                         27 -[RBSAssertion acquireWithError:]
+                                          24 -[RBSConnection acquireAssertion:error:]
+                                           24 -[RBSXPCMessage invokeOnConnection:withReturnClass:error:]
+                                            24 -[RBSXPCMessage invokeOnConnection:withReturnCollectionClass:entryClass:error:]
+                                             24 -[RBSXPCMessage sendToConnection:error:]
+                                              24 xpc_connection_send_message_with_reply_sync
+                                               24 dispatch_mach_send_with_result_and_wait_for_reply
+                                                23 _dispatch_mach_send_and_wait_for_reply
+                                                 23 mach_msg
+                                                  23 mach_msg_overwrite
+                                                   23 mach_msg2_internal
+                                                    23 mach_msg2_trap
+                                 30 -[_UIRemoteKeyboards prepareToMoveKeyboard:withIAV:isIAVRelevant:showing:notifyRemote:forScene:]
+                                  29 -[_UIRemoteKeyboards signalToProxyKeyboardChanged:onCompletion:]
+                                   29 _NSXPCDistantObjectSimpleMessageSend2
+                                    29 -[NSXPCConnection _sendSelector:withProxy:arg1:arg2:]
+                                     29 -[NSXPCConnection _sendInvocation:orArguments:count:methodSignature:selector:withProxy:]
+                                      28 -[BSNSXPCTransport sendMessageWithReply:onQueue:replyHandler:]
+                                       28 -[BSNSXPCTransport _newMessageSessionWithReason:]
+                                        28 -[BSNSXPCTransport _newAcquiredAssertionWithAttributes:]
+                                         28 -[RBSAssertion acquireWithError:]
+                                          26 -[RBSConnection acquireAssertion:error:]
+                                           26 -[RBSXPCMessage invokeOnConnection:withReturnClass:error:]
+                                            26 -[RBSXPCMessage invokeOnConnection:withReturnCollectionClass:entryClass:error:]
+                                             26 -[RBSXPCMessage sendToConnection:error:]
+                                              26 xpc_connection_send_message_with_reply_sync
+                                               26 dispatch_mach_send_with_result_and_wait_for_reply
+                                                26 _dispatch_mach_send_and_wait_for_reply
+                                                 26 mach_msg
+                                                  26 mach_msg_overwrite
+                                                   26 mach_msg2_internal
+                                                    26 mach_msg2_trap
+                                10 -[UIKeyboardSceneDelegate prepareToMoveKeyboardForInputViewSet:animationStyle:]
+                                 10 -[UIInputViewSetPlacement remoteIntrinsicContentSizeForInputViewInSet:includingIAV:]
+                12 -[UIResponder becomeFirstResponder]
+                 12 -[UIResponder resignFirstResponder]
+  16 kfun:androidx.compose.ui.scene.ComposeLayersViewController#attach(layer:androidx.compose.ui.scene.IosComposeSceneLayer){}
+   16 -[UIView(Hierarchy) layoutBelowIfNeeded]
+    16 CA::Layer::update_if_needed_(CA::Transaction*, CA::LayerUpdateReason)
+     16 CA::Layer::perform_update_(CA::Layer*, CALayer*, unsigned int, CA::LayerUpdateReason, CA::Transaction*)
+      16 -[CALayer layoutSublayers]
+       14 -[UIView(CALayerDelegate) layoutSublayersOfLayer:]
+        14 ???
+         14 ???
+          11 _6f72672e6a6574627261696e732e636f6d706f73652e75693a75692f6f70742f6275696c644167656e742f776f726b2f366330656161356231353731643237392f636f6d706f73652f756
+           11 kfun:androidx.compose.ui.window.BackgroundInputView#objc:layoutSubviews
+ 13 kfun:androidx.compose.ui.scene.ComposeContainer.ComposeContainer$createComposeSceneContext$1.createLayer#internal
+  11 kfun:androidx.compose.ui.scene.ComposeSceneMediator#<init>(androidx.compose.ui.platform.FrameChoreographer;androidx.compose.ui.uikit.OnFocusBehavior;k
+=====
+161 kfun:androidx.compose.ui.scene.IosComposeSceneLayer#close(){}
+ 94 kfun:androidx.compose.ui.scene.ComposeContainer.ComposeContainer$createComposeSceneContext$1.ComposeContainer$createComposeSceneContext$1$createLayer$
+  94 kfun:androidx.compose.ui.scene.ComposeLayersViewController.hide#internal
+   84 -[UIView(Hierarchy) removeFromSuperview]
+    83 __UIViewWillBeRemovedFromSuperview
+     83 -[UIResponder resignFirstResponder]
+      83 -[UIResponder _finishResignFirstResponderFromBecomeFirstResponder:]
+       79 -[UIKeyboardSceneDelegate _reloadInputViewsForResponder:force:fromBecomeFirstResponder:]
+        79 -[_UIKeyboardFocusAssistant performWhenReadyForResponder:needsFocus:precedence:reason:readyTask:meanwhileTask:]
+         79 __88-[UIKeyboardSceneDelegate _reloadInputViewsForResponder:force:fromBecomeFirstResponder:]_block_invoke
+          74 -[UIKeyboardSceneDelegate _reloadInputViewsForKeyWindowSceneResponder:force:fromBecomeFirstResponder:]
+           73 __102-[UIKeyboardSceneDelegate _reloadInputViewsForKeyWindowSceneResponder:force:fromBecomeFirstResponder:]_block_invoke.635
+            73 -[UIKeyboardSceneDelegate setInputViews:]
+             73 -[UIKeyboardSceneDelegate setInputViews:animated:]
+              73 -[UIKeyboardSceneDelegate setInputViews:animationStyle:]
+               73 -[_UIKeyboardFocusAssistant performWhenReadyForResponder:needsFocus:precedence:reason:readyTask:meanwhileTask:]
+                73 __56-[UIKeyboardSceneDelegate setInputViews:animationStyle:]_block_invoke
+                 73 -[UIKeyboardSceneDelegate setKeyWindowSceneInputViews:animationStyle:]
+                  73 -[_UIKeyboardFocusAssistant performWhenReadyForResponder:needsFocus:precedence:reason:readyTask:meanwhileTask:]
+                   73 __70-[UIKeyboardSceneDelegate setKeyWindowSceneInputViews:animationStyle:]_block_invoke
+                    65 -[UIKeyboardSceneDelegate _setKeyWindowSceneInputViews:animationStyle:]
+                     57 -[UIKeyboardSceneDelegate prepareToMoveKeyboardForInputViewSet:animationStyle:]
+                      30 -[_UIRemoteKeyboards prepareToMoveKeyboard:withIAV:isIAVRelevant:showing:notifyRemote:forScene:]
+                       28 -[_UIRemoteKeyboards signalToProxyKeyboardChanged:onCompletion:]
+                        28 _NSXPCDistantObjectSimpleMessageSend2
+                         28 -[NSXPCConnection _sendSelector:withProxy:arg1:arg2:]
+                          27 -[NSXPCConnection _sendInvocation:orArguments:count:methodSignature:selector:withProxy:]
+                           27 -[BSNSXPCTransport sendMessageWithReply:onQueue:replyHandler:]
+                            27 -[BSNSXPCTransport _newMessageSessionWithReason:]
+                             26 -[BSNSXPCTransport _newAcquiredAssertionWithAttributes:]
+                              25 -[RBSAssertion acquireWithError:]
+                               23 -[RBSConnection acquireAssertion:error:]
+                                23 -[RBSXPCMessage invokeOnConnection:withReturnClass:error:]
+                                 23 -[RBSXPCMessage invokeOnConnection:withReturnCollectionClass:entryClass:error:]
+                                  23 -[RBSXPCMessage sendToConnection:error:]
+                                   23 xpc_connection_send_message_with_reply_sync
+                                    23 dispatch_mach_send_with_result_and_wait_for_reply
+                                     23 _dispatch_mach_send_and_wait_for_reply
+                                      23 mach_msg
+                                       23 mach_msg_overwrite
+                                        23 mach_msg2_internal
+                                         23 mach_msg2_trap
+                      24 -[_UIRemoteKeyboards prepareToMoveKeyboard:withIAV:isIAVRelevant:showing:notifyRemote:forScene:]
+                       24 _CF_forwarding_prep_0
+                        23 ___forwarding___
+                         23 -[NSXPCConnection _sendInvocation:orArguments:count:methodSignature:selector:withProxy:]
+                          23 -[BSNSXPCTransport sendMessage:]
+                           23 -[BSNSXPCTransport _sendMessage:asNotification:]
+                            23 -[BSNSXPCTransport _newMessageSessionWithReason:]
+                             23 -[BSNSXPCTransport _newAcquiredAssertionWithAttributes:]
+                              23 -[RBSAssertion acquireWithError:]
+                               23 -[RBSConnection acquireAssertion:error:]
+                                23 -[RBSXPCMessage invokeOnConnection:withReturnClass:error:]
+                                 23 -[RBSXPCMessage invokeOnConnection:withReturnCollectionClass:entryClass:error:]
+                                  23 -[RBSXPCMessage sendToConnection:error:]
+                                   23 xpc_connection_send_message_with_reply_sync
+                                    23 dispatch_mach_send_with_result_and_wait_for_reply
+                                     22 _dispatch_mach_send_and_wait_for_reply
+                                      22 mach_msg
+                                       22 mach_msg_overwrite
+                                        22 mach_msg2_internal
+                                         22 mach_msg2_trap
+   10 -[UIView(Hierarchy) removeFromSuperview]
+    10 __UIViewWasRemovedFromSuperview
+     10 -[UIView _postMovedFromSuperview:]
+      10 -[NSISEngine withBehaviors:performModifications:]
+ 67 kfun:androidx.compose.ui.scene.ComposeContainer.ComposeContainer$createComposeSceneContext$1.ComposeContainer$createComposeSceneContext$1$createLayer$
+  67 kfun:androidx.compose.ui.scene.ComposeContainer.onFocusConditionsChanged#internal
+   67 kfun:androidx.compose.ui.scene.ComposeSceneMediator#<set-isFocusEnabled>(kotlin.Boolean){}
+    67 kfun:androidx.compose.ui.scene.ComposeSceneMediator.focusOverlayViewIfNeeded#internal
+     67 -[UIView(Hierarchy) becomeFirstResponder]
+      67 -[UIResponder becomeFirstResponder]
+       67 -[UIResponder(UIResponderInputViewAdditions) _reloadInputViewsFromFirstResponder:]
+        64 -[UIKeyboardSceneDelegate _reloadInputViewsForResponder:force:fromBecomeFirstResponder:]
+         64 -[_UIKeyboardFocusAssistant performWhenReadyForResponder:needsFocus:precedence:reason:readyTask:meanwhileTask:]
+          64 __88-[UIKeyboardSceneDelegate _reloadInputViewsForResponder:force:fromBecomeFirstResponder:]_block_invoke
+           59 -[UIKeyboardSceneDelegate _reloadInputViewsForKeyWindowSceneResponder:force:fromBecomeFirstResponder:]
+            59 __102-[UIKeyboardSceneDelegate _reloadInputViewsForKeyWindowSceneResponder:force:fromBecomeFirstResponder:]_block_invoke.635
+             59 -[UIKeyboardSceneDelegate setInputViews:]
+              59 -[UIKeyboardSceneDelegate setInputViews:animated:]
+               58 -[UIKeyboardSceneDelegate setInputViews:animationStyle:]
+                58 -[_UIKeyboardFocusAssistant performWhenReadyForResponder:needsFocus:precedence:reason:readyTask:meanwhileTask:]
+                 58 __56-[UIKeyboardSceneDelegate setInputViews:animationStyle:]_block_invoke
+                  58 -[UIKeyboardSceneDelegate setKeyWindowSceneInputViews:animationStyle:]
+                   58 -[_UIKeyboardFocusAssistant performWhenReadyForResponder:needsFocus:precedence:reason:readyTask:meanwhileTask:]
+                    58 __70-[UIKeyboardSceneDelegate setKeyWindowSceneInputViews:animationStyle:]_block_invoke
+                     50 -[UIKeyboardSceneDelegate _setKeyWindowSceneInputViews:animationStyle:]
+                      40 -[UIKeyboardSceneDelegate prepareToMoveKeyboardForInputViewSet:animationStyle:]
+                       19 -[_UIRemoteKeyboards prepareToMoveKeyboard:withIAV:isIAVRelevant:showing:notifyRemote:forScene:]
+                        19 -[_UIRemoteKeyboards signalToProxyKeyboardChanged:onCompletion:]
+                         19 _NSXPCDistantObjectSimpleMessageSend2
+                          19 -[NSXPCConnection _sendSelector:withProxy:arg1:arg2:]
+                           19 -[NSXPCConnection _sendInvocation:orArguments:count:methodSignature:selector:withProxy:]
+                            18 -[BSNSXPCTransport sendMessageWithReply:onQueue:replyHandler:]
+                             18 -[BSNSXPCTransport _newMessageSessionWithReason:]
+                              18 -[BSNSXPCTransport _newAcquiredAssertionWithAttributes:]
+                               18 -[RBSAssertion acquireWithError:]
+                                15 -[RBSConnection acquireAssertion:error:]
+                                 15 -[RBSXPCMessage invokeOnConnection:withReturnClass:error:]
+                                  14 -[RBSXPCMessage invokeOnConnection:withReturnCollectionClass:entryClass:error:]
+                                   14 -[RBSXPCMessage sendToConnection:error:]
+                                    14 xpc_connection_send_message_with_reply_sync
+                                     14 dispatch_mach_send_with_result_and_wait_for_reply
+                                      14 _dispatch_mach_send_and_wait_for_reply
+                                       14 mach_msg
+                                        14 mach_msg_overwrite
+                                         14 mach_msg2_internal
+                                          14 mach_msg2_trap
+                       18 -[_UIRemoteKeyboards prepareToMoveKeyboard:withIAV:isIAVRelevant:showing:notifyRemote:forScene:]
+                        18 _CF_forwarding_prep_0
+                         18 ___forwarding___
+                          18 -[NSXPCConnection _sendInvocation:orArguments:count:methodSignature:selector:withProxy:]
+                           18 -[BSNSXPCTransport sendMessage:]
+                            18 -[BSNSXPCTransport _sendMessage:asNotification:]
+                             18 -[BSNSXPCTransport _newMessageSessionWithReason:]
+                              18 -[BSNSXPCTransport _newAcquiredAssertionWithAttributes:]
+                               18 -[RBSAssertion acquireWithError:]
+                                18 -[RBSConnection acquireAssertion:error:]
+                                 18 -[RBSXPCMessage invokeOnConnection:withReturnClass:error:]
+                                  18 -[RBSXPCMessage invokeOnConnection:withReturnCollectionClass:entryClass:error:]
+                                   18 -[RBSXPCMessage sendToConnection:error:]
+                                    17 xpc_connection_send_message_with_reply_sync
+                                     17 dispatch_mach_send_with_result_and_wait_for_reply
+                                      17 _dispatch_mach_send_and_wait_for_reply
+                                       17 mach_msg
+                                        17 mach_msg_overwrite
+                                         17 mach_msg2_internal
+                                          17 mach_msg2_trap
