@@ -42,6 +42,7 @@ import io.github.youndie.mutant.components.MutantTooltipBox
 import io.github.youndie.mutant.icons.MutantIcons
 import io.github.youndie.mutant.illustration.MutantIllustration
 import io.github.youndie.mutant.illustration.MutantIllustrationKind
+import io.github.youndie.mutant.sample.scroll.steadyVerticalScroll
 
 // The sections of Communication, in the catalogue's order (`SpecCatalogue.kt`); `ComponentsPage` lays them out.
 

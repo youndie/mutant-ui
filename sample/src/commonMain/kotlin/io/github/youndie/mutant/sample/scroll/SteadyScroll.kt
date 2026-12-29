@@ -1,4 +1,4 @@
-package io.github.youndie.mutant.sample
+package io.github.youndie.mutant.sample.scroll
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState

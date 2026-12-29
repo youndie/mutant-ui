@@ -17,6 +17,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import io.github.youndie.mutant.sample.scroll.steadyVerticalScroll
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue

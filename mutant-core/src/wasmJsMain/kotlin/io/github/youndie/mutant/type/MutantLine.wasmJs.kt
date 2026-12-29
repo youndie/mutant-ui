@@ -13,7 +13,12 @@ private val unhinted by lazy {
     PlatformTextStyle(
         null,
         PlatformParagraphStyle(
-            FontRasterizationSettings(FontSmoothing.AntiAlias, FontHinting.None, subpixelPositioning = true, autoHintingForced = false),
+            FontRasterizationSettings(
+                FontSmoothing.AntiAlias,
+                FontHinting.None,
+                subpixelPositioning = true,
+                autoHintingForced = false,
+            ),
         ),
     )
 }

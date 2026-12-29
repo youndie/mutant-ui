@@ -22,7 +22,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.youndie.mutant.components.MutantChip
-import io.github.youndie.mutant.sample.steadyVerticalScroll
+import io.github.youndie.mutant.sample.scroll.steadyVerticalScroll
 import io.github.youndie.mutant.theme.MutantTheme
 import io.github.youndie.mutant.tokens.MutantPalettes
 

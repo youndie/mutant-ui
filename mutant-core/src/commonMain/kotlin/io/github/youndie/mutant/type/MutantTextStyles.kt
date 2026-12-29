@@ -28,8 +28,12 @@ public class MutantTextStyles internal constructor(
 ) {
     /** Handjet, for screen and dialog titles: the design sets them at 22, 24, 26 or 28. */
     public fun display(size: TextUnit = 26.sp): TextStyle =
-        TextStyle(fontFamily = fonts?.display, fontSize = size, color = colors.text, platformStyle = platformTextRaster())
-            .cssLine(MutantFaceMetrics.Handjet)
+        TextStyle(
+            fontFamily = fonts?.display,
+            fontSize = size,
+            color = colors.text,
+            platformStyle = platformTextRaster(),
+        ).cssLine(MutantFaceMetrics.Handjet)
 
     /** Handjet tracked 1, for on-screen lines, counters and badges: 14, 16, 18 or 20, in the theme's OSD amber. */
     public fun osd(size: TextUnit = 20.sp): TextStyle =

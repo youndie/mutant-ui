@@ -26,6 +26,7 @@ import io.github.youndie.mutant.components.MutantLinearProgress
 import io.github.youndie.mutant.components.MutantListItem
 import io.github.youndie.mutant.components.MutantPullToRefresh
 import io.github.youndie.mutant.icons.MutantIcons
+import io.github.youndie.mutant.sample.scroll.steadyVerticalScroll
 import io.github.youndie.mutant.theme.MutantTheme
 import kotlinx.coroutines.delay
 
