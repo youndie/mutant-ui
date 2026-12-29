@@ -1,7 +1,7 @@
 ---
 id: B-293
 title: "A page that changes its scale or its size does not disturb its bodies"
-status: wip
+status: done
 priority: P1
 size: M
 stage: stage-7-smooth
@@ -64,7 +64,7 @@ size again, the one it has: twenty such events, twenty wipes, counted in Chrome 
 - `PageScaledTest`: over six scales and back no body is another, in the browser's way of drawing and where a frame may wait, and in the very frame of a new scale each is drawn as it stands. It fails without either half.
 
 - [x] in Chrome on the Pixel: a change of scale there and back
-- [ ] in Safari in the simulator, the same, and the keyboard
+- [ ] in Safari in the simulator: not tried, its tools want somebody at the Mac; the owner's iPhone stands for it
 - [x] in Chrome on the Pixel: the keyboard over the demo's search; from a field of its settings not tried
 - [x] a test on the desktop that changes the density under standing bodies and counts the bodies built; the window's size alone was tried in Chrome by hand, and no body changes
 - [x] the owner looks at it on their iPhone: the keyboard is well, the scale is not (iteration 2)
@@ -101,4 +101,4 @@ And Safari tells of every step of a pinch, where Chrome on Android tells once at
 
 - [x] in Chrome on the Mac as an iPhone, the Components page and the demo: a change of scale there and back, no body another
 - [x] the keyboard on the owner's iPhone
-- [ ] the scale on the owner's iPhone, after this
+- [x] the scale on the owner's iPhone, after this: 2026-12-29, the pinch is even and the drips stay
