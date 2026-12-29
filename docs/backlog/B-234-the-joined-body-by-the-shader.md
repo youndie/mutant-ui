@@ -154,4 +154,20 @@ Where the page's thread went by then, headless Chrome on the M1, the search out 
 **What is left of a move**, the actions' run: the joined values 900 ms, Skia playing the moving bodies' paths some 400, their lines 270, the values packed 380. So a body on its way by the shader would save some 670 and cost the packing of its own, and its mosaic and dead pixels, which move with it,
 would have to be made into an image on every frame. Whether that pays is to be read on the phone first, and the joined values are the larger part.
 
-- [ ] on the Pixel 6a in Chrome a pair under a finger holds B-245's bar: 6 to 10 % missed before this iteration, where the bar is 2
+- [ ] on the Pixel 6a in Chrome a pair under a finger holds B-245's bar: 3.5 to 5.6 % missed, where the bar is 2
+
+**On the phone**, 2026-12-29, and a correction. The recorder of the demo's gestures, a script beside the repository, lost a frame whenever the page had no moment between two of them, and read three frames of 25 ms as one of 75. So the table of iteration 2 is wrong in its numbers, "one long frame a gesture" among them;
+the motion bench counts in another way and is not touched. Read again by one that loses none (`logs/b-234/demo-frames.mjs.txt`), each run begun with a cool case
+([B-211](B-211-two-levels-of-frame-work-in-the-phones-chrome.md)), two runs a build, twelve of a gesture a run, intervals of over 25 ms:
+
+| | by paths | by the shader | and with this iteration |
+|---|---|---|---|
+| the round button's actions, out | 19.3 and 19.4 % | 6.3 and 4.1 % | **4.4 and 4.0 %** |
+| and back | 6.5 and 6.9 | 3.7 and 3.9 | **4.0 and 3.9** |
+| the search, out | 16.6 and 16.0 | 6.5 and 7.6 | **5.6 and 4.0** |
+| and back | 13.9 and 14.5 | 6.7 and 5.1 | **3.5 and 3.7** |
+| frames a second over the run | 54 | 58 | **59** |
+
+- **On a hot phone too the shader is the better**: at a case of 44 °C and the GPU at 202 MHz the demo runs at 31 to 33 frames a second by it and at 26 to 27 by paths.
+- **What is left** is two or three frames of 25 to 35 ms a gesture: in the first 200 ms, where the move begins, and, of the search, about 550 ms in, where it ends.
+

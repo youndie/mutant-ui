@@ -16,6 +16,8 @@
 // B-107: DEVICE=1 measures in Chrome on a phone attached over adb instead: the build is served through `adb reverse`,
 // the page opened as a new tab of the phone's Chrome through its DevTools socket, nothing emulated or throttled. The phone
 // keeps its screen on while plugged in, and Chrome must be open on it. The wheel scene has no meaning there.
+// B-211: a phone whose case is past 39 °C lowers its clocks, and a scene's work a frame goes from 5.5 to 9.5 ms and more. Two builds
+// compare only while the phone's own status stands at 0, printed beside each scene; past it no difference of theirs is resolved.
 //
 // Needs `./gradlew :sample:wasmJsBrowserDistribution` first and Google Chrome. Not part of `make check`.
 import { spawn, execSync } from 'node:child_process';
@@ -24,6 +26,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { tempChromeProfile } from './chrome-profile.mjs';
+import { heatLine, phoneHeat } from './phone-heat.mjs';
 
 const [out, roundsArg, sceneMsArg, scenesArg] = process.argv.slice(2);
 if (!out) throw new Error('usage: frame-bench-browser.mjs <out-dir> [rounds] [scene-ms] [Scene,Scene]');
@@ -188,6 +191,7 @@ const header = [
   ...(DEVICE ? [
     `# device: ${adbProp('ro.product.model')} (${adbProp('ro.product.device')}), Android ${adbProp('ro.build.version.release')}, build ${adbProp('ro.build.id')}`,
     `# device power: ${battery}`,
+    `# ${heatLine(phoneHeat(ADB))}`,
     `# browser: ${version.Browser}, on the device (its viewport in the sample printed below), nothing emulated or throttled`,
   ] : []),
   `# driver host: ${sh('sysctl -n hw.model')}, ${sh('sysctl -n hw.ncpu')} cores, ${sh('sysctl -n hw.memsize') / 2 ** 30} GB, macOS ${sh('sw_vers -productVersion')}`,
@@ -237,8 +241,8 @@ for (let round = 1; round <= ROUNDS; round++) {
     }
     const m1 = await metrics();
     const busy = (m1.TaskDuration - m0.TaskDuration) / (m1.Timestamp - m0.Timestamp);
-    // B-111: the battery's temperature after the scene, in °C, as heat costs the phone frames.
-    const temp = DEVICE ? +sh(`${ADB} shell dumpsys battery | grep temperature`).replace(/\D/g, '') / 10 : NaN;
+    // B-211: the phone's own word on its heat after the scene, as heat costs it frames.
+    const heat = DEVICE ? phoneHeat(ADB) : null;
     // B-140: the big cores' (cpu6, cpu7) current and maximum frequency after the scene, in MHz: a phone that throttles
     // lowers the maximum.
     const freq = DEVICE ? sh(`${ADB} shell 'cat /sys/devices/system/cpu/cpu6/cpufreq/scaling_cur_freq /sys/devices/system/cpu/cpu6/cpufreq/scaling_max_freq'`).split(/\s+/).map(v => Math.round(+v / 1000)).join('/') : '';
@@ -267,7 +271,7 @@ for (let round = 1; round <= ROUNDS; round++) {
       busy,
     };
     (results[scene] ??= []).push({ round, ...r });
-    console.log(`round ${round} ${scene.padEnd(17)} ${r.fps.toFixed(1).padStart(5)} f/s  interval p95 ${r.ivP95.toFixed(1).padStart(6)}  >16.7 ${(100 * r.over17).toFixed(2).padStart(6)} %  >33 ${(100 * r.over33).toFixed(2).padStart(6)} %  work p50 ${r.workP50.toFixed(2).padStart(6)} p95 ${r.workP95.toFixed(2).padStart(6)}  LoAF ${r.loaf} (${r.loafMs.toFixed(0)} ms)  busy ${(100 * busy).toFixed(1).padStart(5)} %${DEVICE ? `  ${temp.toFixed(1)} °C  big ${freq} MHz` : ''}${scene === 'ComponentsWheel' ? `  wheel ${wheels} events, scrolled ${s} px` : ''}`);
+    console.log(`round ${round} ${scene.padEnd(17)} ${r.fps.toFixed(1).padStart(5)} f/s  interval p95 ${r.ivP95.toFixed(1).padStart(6)}  >16.7 ${(100 * r.over17).toFixed(2).padStart(6)} %  >33 ${(100 * r.over33).toFixed(2).padStart(6)} %  work p50 ${r.workP50.toFixed(2).padStart(6)} p95 ${r.workP95.toFixed(2).padStart(6)}  LoAF ${r.loaf} (${r.loafMs.toFixed(0)} ms)  busy ${(100 * busy).toFixed(1).padStart(5)} %${DEVICE ? `  heat ${heat.status}, ${heat.skin.toFixed(1)} °C  big ${freq} MHz` : ''}${scene === 'ComponentsWheel' ? `  wheel ${wheels} events, scrolled ${s} px` : ''}`);
   }
 }
 writeFileSync(join(out, 'frames.csv'), csv.join('\n') + '\n');

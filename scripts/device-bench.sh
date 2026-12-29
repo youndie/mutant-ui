@@ -75,6 +75,7 @@ case "${1:-}" in
     out="$2"
     visits="${3:-11}"
     mkdir -p "$(dirname "$out")"
+    node "$(dirname "$0")/phone-heat.mjs" || true   # B-211: a run begun on a phone that holds itself back is no reading
     start --es mode motion --es commit "$(commit)" --ei visits "$visits"
     wait_done $((visits * 100 + 60))
     "$ADB" pull "$FILES/frames.csv" "$out"

@@ -1,0 +1,9 @@
+# each run begun with a cool case; its heat and clocks beside it
+S=<scratch>; export ANDROID_ADB_SERVER_PORT=5039 ANDROID_SERIAL=<serial>
+heat(){ adb shell 'dumpsys thermalservice' 2>/dev/null | awk '/^Thermal Status/{s=$3} /Current temperatures/{c=1} c&&!k&&/Temperature\{mValue.*VIRTUAL-SKIN/{split($0,a,/mValue=|,/); k=a[2]} END{printf "%s %.1f",s,k}'; }
+n=0; for arm in ${ARMS:-N P B P N B}; do n=$((n+1)); case $arm in P) d=$S/round7/dist3;; B) d=$S/round7/dist234b;; N) d=$S/round7/dist293v;; esac; o=$S/round7/${TAG:-cool}$n$arm; mkdir -p $o
+adb shell am force-stop com.android.chrome; [ -n "$HOT" ] || for w in $(seq 90); do set -- $(heat); [ "$1" = 0 ] && awk "BEGIN{exit !($2<=${SKIN:-35.5})}" && break; sleep 10; done
+adb shell dumpsys window 2>/dev/null | grep -q "isKeyguardShowing=false" || { echo locked; exit 1; }
+echo "== $n $arm $(date +%T) heat $(heat)"
+( while :; do echo "$(date +%s) $(adb shell 'cat /sys/devices/platform/1c500000.mali/cur_freq /sys/devices/system/cpu/cpufreq/policy6/scaling_cur_freq /sys/devices/system/cpu/cpufreq/policy6/scaling_max_freq | tr "\n" " "') $(heat)"; sleep 1; done > $o/clocks.txt ) & l=$!
+node $S/demof.mjs $d $o $S/n1.json; kill $l; python3 $S/demo.py $o/frames.json | grep -vE "^(tab|row|open|shut)"; echo "after $(heat)"; done; adb shell am force-stop com.android.chrome; date +%T

@@ -70,6 +70,7 @@ mutants on those tests alone, in about a minute, and a survivor then is one they
 measures the published site, by `https`: from plain `http` Safari runs without its JIT (B-252).
 `node scripts/gpu-programs.mjs` tells which GPU programs Chrome links inside a gesture of it (B-227): none may; a new kind of
 drawing is added to `ProgramWarmUp`'s steps.
+A run on the Pixel counts only if `node scripts/phone-heat.mjs` says status 0 before it (B-211): past a case of 39 °C the phone lowers its clocks, to a third by 44.
 `node scripts/page-scaled.mjs` tells whether the page is the same page at another scale (B-293): a change to the browser's text, scroll or canvas is run through it.
 
 **Builds run on this Mac, not on the Linux box** (research D12). The project is not in

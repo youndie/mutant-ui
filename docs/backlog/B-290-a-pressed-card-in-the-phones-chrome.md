@@ -1,7 +1,7 @@
 ---
 id: B-290
 title: "A pressed card in the phone's Chrome"
-status: open
+status: dropped
 priority: P2
 size: M
 stage: stage-7-smooth
@@ -33,3 +33,6 @@ set right by all three. The bar is 2 % of intervals missed. **A press and its re
 
 **By all the runs**, 2026-12-29: a card 12.8 % and a button 1.5 over the evening's three, in two of which the page's thread was a third to twice as slow as in the other. Then a press and its release missed 1.19 % over the three runs that count, so the kind is **held** in the matrix ([B-280](B-280-the-blank-page-wakes-the-collector.md)). What is
 left here is the slower level the phone is at for whole runs ([B-211](B-211-two-levels-of-frame-work-in-the-phones-chrome.md)): the item is done when the kind is held there too.
+
+**Dropped**, 2026-12-29: the slower level is a hot phone, its clocks at a third ([B-211](B-211-two-levels-of-frame-work-in-the-phones-chrome.md)), and on a cool one the kind is held in three runs. What would make it cheaper on both is
+asked by [B-223](B-223-a-hot-and-a-pouring-body-by-the-shader.md) and [B-234](B-234-the-joined-body-by-the-shader.md).

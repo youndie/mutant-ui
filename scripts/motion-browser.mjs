@@ -7,7 +7,8 @@
 // headless  Google Chrome without a window, 1280 x 814 at 2x: a proxy, no cell of research D27's matrix (the default)
 // chrome    Google Chrome in a window of its own, on a fresh profile; leave it in front
 // safari    Safari, a tab in the window it has; leave it in front
-// android   Chrome on the phone attached over adb, a tab of its own; the screen is to stay on
+// android   Chrome on the phone attached over adb, a tab of its own; the screen is to stay on. Its heat is printed before and after: a run
+//           begun on a phone that holds itself back is no reading (B-211)
 // windows   Chrome on the Windows machine WINDOWS names to ssh (winpc by default), in a window of its own on the desktop of
 //           whoever is signed in there, on a fresh profile; leave it in front
 // iphone    Safari on the iPhone connected to this Mac (DEVICE, if there are several), unlocked, on this network. It opens the
@@ -24,6 +25,7 @@ import { networkInterfaces, tmpdir } from 'node:os';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { tempChromeProfile } from './chrome-profile.mjs';
+import { heatLine } from './phone-heat.mjs';
 
 const [out, visitsArg, where = 'headless'] = process.argv.slice(2);
 if (!out || !['headless', 'chrome', 'safari', 'android', 'windows', 'iphone', 'open'].includes(where)) {
@@ -136,6 +138,7 @@ if (where === 'headless' || where === 'chrome') {
 } else if (where === 'safari') {
   sh('open', '-a', 'Safari', at('127.0.0.1'));
 } else if (where === 'android') {
+  console.log(heatLine());
   sh(ADB, 'reverse', `tcp:${port}`, `tcp:${port}`);
   sh(ADB, 'shell', 'input keyevent KEYCODE_WAKEUP');
   // The shell on the phone reads the address once more: its & has to stay inside quotes.
@@ -156,7 +159,10 @@ let timer;
 const text = await Promise.race([frames, new Promise(r => { timer = setTimeout(r, limit, null); })]);
 clearTimeout(timer);
 await profile?.close();
-if (where === 'android') sh(ADB, 'reverse', '--remove', `tcp:${port}`);
+if (where === 'android') {
+  sh(ADB, 'reverse', '--remove', `tcp:${port}`);
+  console.log(heatLine());
+}
 server.closeAllConnections();
 server.close();
 if (!text) {

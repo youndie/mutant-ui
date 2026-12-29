@@ -70,7 +70,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 
 <!-- BEGIN INDEX -->
 
-## Open (17)
+## Open (13)
 
 | Task | | Priority | Size | Blocked by |
 |---|---|---|---|---|
@@ -84,15 +84,11 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 | [B-293](docs/backlog/B-293-a-page-that-changes-its-size-in-the-browser.md) `[~]` | A page that changes its scale or its size does not disturb its bodies | P1 | M | - |
 | [B-109](docs/backlog/B-109-bodies-as-vectors-in-the-browser.md) `[ ]` | Resting bodies as vectors in the browser | P2 | S | - |
 | [B-132](docs/backlog/B-132-the-shader-rounds-its-contour.md) `[ ]` | The shader rounds its contour as the paths do | P2 | M | - |
-| [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[ ]` | Two levels of frame work in the phone's Chrome | P2 | S | - |
 | [B-224](docs/backlog/B-224-the-shader-on-ios-and-android.md) `[ ]` | The body shader on iOS and on Android 13 and later | P2 | M | B-219 |
 | [B-283](docs/backlog/B-283-the-demo-of-joining-bodies.md) `[~]` | The demo shows bodies that join, wherever it is shown | P2 | L | - |
-| [B-290](docs/backlog/B-290-a-pressed-card-in-the-phones-chrome.md) `[ ]` | A pressed card in the phone's Chrome | P2 | M | - |
-| [B-291](docs/backlog/B-291-the-carousels-next-card-in-the-phones-chrome.md) `[ ]` | The carousel's next card in the phone's Chrome | P2 | S | - |
-| [B-292](docs/backlog/B-292-a-panel-under-a-finger-in-the-phones-chrome.md) `[ ]` | A panel under a finger in the phone's Chrome | P2 | M | - |
 | [B-275](docs/backlog/B-275-menu-out-of-its-anchor.md) `[ ]` | A menu comes out of the button that opened it | P3 | L | B-240 |
 
-## Closed (276)
+## Closed (280)
 
 **Goldens and references regenerate deterministically; the port matches the goldens on every target; the floor and the frame cost have measured numbers**
 
@@ -306,6 +302,7 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-208](docs/backlog/B-208-the-paused-press-shader-test-in-seconds.md) `[x]` - The paused press's shader test runs in seconds
 - [B-209](docs/backlog/B-209-the-accessibility-test-in-seconds.md) `[x]` - The sample's accessibility test runs in seconds
 - [B-210](docs/backlog/B-210-the-slowest-tests-in-seconds.md) `[x]` - The slowest tests run well under their one-minute limit
+- [B-211](docs/backlog/B-211-two-levels-of-frame-work-in-the-phones-chrome.md) `[x]` - Two levels of frame work in the phone's Chrome
 - [B-212](docs/backlog/B-212-the-place-key-in-common-metadata.md) `[x]` - The place key compiles in common metadata
 - [B-213](docs/backlog/B-213-the-phone-alone-in-the-browser.md) `[x]` - The Demo's phone alone in the browser, for a page to embed
 - [B-214](docs/backlog/B-214-the-first-loss-compiles-ahead.md) `[x]` - The first keyframe loss stops the page while Skia compiles its programs
@@ -376,6 +373,9 @@ own branches and commits without asking (`CLAUDE.md`, «Workflow»).
 - [B-286](docs/backlog/B-286-the-carousel-goes-to-its-next-card.md) `[x]` - The carousel goes to its next card within two frames
 - [B-288](docs/backlog/B-288-what-comes-during-a-keyframe-loss.md) `[x]` - What comes or moves during a keyframe loss keeps its body
 - [B-289](docs/backlog/B-289-the-late-instance-test-on-a-busy-machine.md) `[x]` - LateInstanceTest passes on a machine with no core to spare
+- [B-290](docs/backlog/B-290-a-pressed-card-in-the-phones-chrome.md) `[-]` - A pressed card in the phone's Chrome
+- [B-291](docs/backlog/B-291-the-carousels-next-card-in-the-phones-chrome.md) `[-]` - The carousel's next card in the phone's Chrome
+- [B-292](docs/backlog/B-292-a-panel-under-a-finger-in-the-phones-chrome.md) `[-]` - A panel under a finger in the phone's Chrome
 
 **Bodies in a group join, part, bud and become one another on every host within the same bar**
 
