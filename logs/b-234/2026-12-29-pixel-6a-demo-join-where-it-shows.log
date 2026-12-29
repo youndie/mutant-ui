@@ -1,0 +1,48 @@
+# B-234, iteration 4: the demo in the Pixel 6a's Chrome, twelve of a gesture a run, by demo-cool.sh.txt; each run begun at a case of 35.5 °C. N: main; X: main with 2026-12-29-join-where-it-shows.patch.txt. A sixth run, of main, was given up: the phone was wanted.
+# run, frames a second; missed %/longest ms of: dial out, dial in, search out, search back; the clocks and the heat
+late1X fps 59.4  2.3/ 27  2.5/ 27  4.2/ 32  3.3/ 27 | GPU MHz 510, big cap 1745..2802, heat 0->1 skin 35.5->42.2
+late2N fps 58.9  3.5/ 32  2.1/ 27  4.7/ 30  3.2/ 32 | GPU MHz 510, big cap 1745..2802, heat 0->1 skin 35.5->41.9
+late3N fps 59.2  4.9/ 31  1.4/ 30  4.4/ 30  3.3/ 27 | GPU MHz 510, big cap 1745..2802, heat 0->1 skin 35.5->42.0
+late4X fps 59.2  4.2/ 32  4.4/ 29  5.7/ 35  3.2/ 31 | GPU MHz 510, big cap 1745..2802, heat 0->1 skin 35.5->42.1
+late5X fps 59.2  4.3/ 29  3.5/ 29  3.9/ 33  4.1/ 27 | GPU MHz 510, big cap 1745..2802, heat 0->1 skin 35.5->42.1
+
+== 1 X 10:32:04 heat 0 35.5
+[411,784,2.625,"visible"]
+T 16.6
+dial out       n 12 longest p50  26.8 max  36.2 first  31.5  missed  2.5 %  work p95 22.9
+dial in        n 12 longest p50  27.0 max  49.6 first  49.1  missed  2.5 %  work p95 27.3
+search out     n 12 longest p50  32.2 max  50.0 first  43.8  missed  4.2 %  work p95 24.8
+search back    n 12 longest p50  27.4 max  44.0 first  27.1  missed  3.3 %  work p95 40.7
+after 1 42.2
+== 2 N 10:39:56 heat 0 35.5
+[411,784,2.625,"visible"]
+T 16.7
+dial out       n 12 longest p50  31.6 max  60.6 first  23.2  missed  3.5 %  work p95 47.2
+dial in        n 12 longest p50  27.2 max  39.5 first  29.6  missed  2.1 %  work p95 26.6
+search out     n 12 longest p50  30.0 max  50.0 first  50.0  missed  4.7 %  work p95 24.1
+search back    n 12 longest p50  31.5 max  49.7 first  49.7  missed  3.2 %  work p95 37.0
+after 1 41.9
+== 3 N 10:46:43 heat 0 35.5
+[411,784,2.625,"visible"]
+T 16.6
+dial out       n 12 longest p50  30.8 max  39.8 first  35.1  missed  4.9 %  work p95 39.9
+dial in        n 12 longest p50  29.6 max  35.5 first  23.2  missed  1.4 %  work p95 26.3
+search out     n 12 longest p50  30.4 max  50.4 first  36.5  missed  4.7 %  work p95 27.6
+search back    n 12 longest p50  27.5 max  40.5 first  36.8  missed  3.4 %  work p95 43.9
+after 1 42.0
+== 4 X 10:53:41 heat 0 35.5
+[411,784,2.625,"visible"]
+T 16.6
+dial out       n 12 longest p50  31.8 max  46.6 first  34.3  missed  4.2 %  work p95 27.4
+dial in        n 12 longest p50  29.3 max  35.2 first  28.2  missed  4.5 %  work p95 29.0
+search out     n 12 longest p50  35.3 max  42.9 first  41.5  missed  5.7 %  work p95 29.1
+search back    n 12 longest p50  31.1 max  38.9 first  30.6  missed  3.2 %  work p95 41.9
+after 1 42.1
+== 5 X 11:01:09 heat 0 35.5
+[411,784,2.625,"visible"]
+T 16.6
+dial out       n 12 longest p50  29.2 max  57.0 first  34.4  missed  4.3 %  work p95 27.5
+dial in        n 12 longest p50  28.9 max  62.8 first  28.7  missed  3.5 %  work p95 27.4
+search out     n 12 longest p50  32.7 max  46.1 first  46.1  missed  3.9 %  work p95 23.7
+search back    n 12 longest p50  26.9 max  41.5 first  28.3  missed  4.1 %  work p95 50.3
+after 1 42.1

@@ -171,3 +171,31 @@ the motion bench counts in another way and is not touched. Read again by one tha
 - **On a hot phone too the shader is the better**: at a case of 44 °C and the GPU at 202 MHz the demo runs at 31 to 33 frames a second by it and at 26 to 27 by paths.
 - **What is left** is two or three frames of 25 to 35 ms a gesture: in the first 200 ms, where the move begins, and, of the search, about 550 ms in, where it ends.
 
+## Iteration 4, 2026-12-29: the join made cheaper, and not taken
+
+**Where a late frame's time goes**, the round button's actions coming out in the Pixel's Chrome, by a trace with the functions' names, the 23 frames of over 20 ms in the first 350 ms of four gestures: 24.0 ms a frame.
+
+| ms a frame | |
+|---|---|
+| the joined values of the bodies (`FieldJoin.fields`) | **7.7** |
+| Skia, the pictures played back and sent to the GPU | 4.4 |
+| the lines drawn from the values, the frames of the bodies on their way, what is beside each | 4.0 |
+| Compose: the composition, the layout | 1.7 |
+| the rest, scattered | 6.2 |
+
+**What was tried**: a node that lies under the body it comes out of is not worked out (5 000 of 8 000 dear ones as the actions set out), a neighbour's row is found once a row, a strand is asked for only near one, and arrays are copied where they were filled.
+In headless Chrome on the M1 the join came to some four fifths of its time. Held to the old one at every node of the demo's joins and of every joined test, it gave the same values to the bit wherever anything shows.
+
+**On the phone it does not show**, runs begun at a case of 35.5 °C, twelve of a gesture a run, intervals missed (`logs/b-234/2026-12-29-pixel-6a-demo-join-where-it-shows.log`):
+
+| | `main`, two runs | with it, three |
+|---|---|---|
+| the round button's actions, out | 3.5 and 4.9 % | 2.3, 4.2 and 4.3 % |
+| and back | 2.1 and 1.4 | 2.5, 4.4 and 3.5 |
+| the search, out | 4.7 and 4.4 | 4.2, 5.7 and 3.9 |
+| and back | 3.2 and 3.3 | 3.3, 3.2 and 4.1 |
+
+- **Not taken**, the owner's word: 1 to 2 ms of a frame of 24 do not bring it under 16.7, and the code is a hundred lines longer. The change is kept as `logs/b-234/2026-12-29-join-where-it-shows.patch.txt`, with its test.
+- **So the bar is not reached by any one part made cheaper.** A late frame has 7 ms too many, and only the join is as large as that. What would take it away whole is the join worked out on the GPU, from the neighbours' own textures: a large change, and the phone's GPU is what a hot phone has least of
+  ([B-211](B-211-two-levels-of-frame-work-in-the-phones-chrome.md)).
+- Tried and wrong: a tighter rule for a neighbour too far to be felt. It leaves out as many nodes again, moves what is told of the fill's end, and saves nothing to be measured.
